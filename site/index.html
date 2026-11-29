@@ -538,13 +538,13 @@ const REPO = location.hostname.endsWith(".github.io")
   ? `${location.hostname.split(".")[0]}/${location.pathname.split("/")[1]}` : "Velcorn/Chat-RPG-Stats";
 const WATCH_FORM = `https://github.com/${REPO}/issues/new?template=watchlist.yml`;
 
-const requestedSeason = new URLSearchParams(location.search).get("s") || "";
-const SEASON_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedSeason) ? requestedSeason : "";
-const DATA_ROOT = SEASON_ID ? `seasons/${SEASON_ID}/` : "";
+const DEFAULT_SEASON = "beta";
+const requestedSeason = new URLSearchParams(location.search).get("s");
+let SEASON_ID = "";
 let SEASONS = { current: { id: "current", label: "Aktuelle Saison" }, archives: [] };
 const cache = {};
 function load(path) {
-  const key = DATA_ROOT + path;
+  const key = SEASON_ID ? `seasons/${SEASON_ID}/${path}` : path;
   if (!cache[key]) {
     cache[key] = fetch("data/" + key).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
     cache[key].catch(() => delete cache[key]);
@@ -1482,7 +1482,7 @@ function shareText(p, login) {
   const f = p.forecast, g = p.guild;
   return [`${p.name}: Ausrüstungswert ${fmtInt(p.gear)}` + (p.day == null ? "" : ` (${signed(p.day)} in 24 Stunden)`),
     `${f.exact ? "Rang" : "etwa Rang"} ${fmtInt(f.rank)}, mehr Ausrüstung als ${fmtDec(p.standing.better, 1)} % der Spieler` + (g ? `, Gilde ${g.name}` : ""),
-    `${location.origin}${location.pathname}#/spieler/${encodeURIComponent(login)}`].join("\n");
+    `${location.origin}${location.pathname}?s=${SEASON_ID || "current"}#/spieler/${encodeURIComponent(login)}`].join("\n");
 }
 // "Das bin ich": the player's login stays in this browser only (localStorage, never sent anywhere); the start page then
 // shows the player's own line first.
@@ -2747,14 +2747,14 @@ async function viewTopLapse() {
 }
 
 // The site's own releases are separate from the measured game rule changes.
-async function viewSiteChanges(s) {
+async function viewSiteChanges() {
   const intro = card("Änderungen der Seite",
     el("p", {}, "Hier stehen die Änderungen dieser Statistikseite. Änderungen der Spielregeln findest du unter ",
-      el("a", { href: "#/spiel/regeln" }, "Spiel, Regeln"), "."),
-    el("p", { class: "value" }, `Aktuelle Version: ${s.version || "unbekannt"}`));
+      el("a", { href: "#/spiel/regeln" }, "Spiel, Regeln"), "."));
   try {
-    const entries = await load("changelog.json");
-    intro.append(el("p", { class: "note" }, `Stand: ${entries[0]?.date || "unbekannt"}`));
+    const entries = await loadBase("changelog.json");
+    intro.append(el("p", { class: "value" }, `Aktuelle Version: ${entries[0]?.version || "unbekannt"}`),
+      el("p", { class: "note" }, `Stand: ${entries[0]?.date || "unbekannt"}`));
     return [el("section", { class: "site-changelog" }, intro, ...entries.map((entry) =>
       card(`${entry.date} | Version ${entry.version}`, ...entry.groups.flatMap((group) => [
         ...(group.title ? [el("h3", {}, group.title)] : []),
@@ -3438,6 +3438,8 @@ const SECTIONS = {
 };
 async function initSeasons() {
   try { SEASONS = await loadBase("seasons.json"); } catch { /* first build before the season index exists */ }
+  const season = requestedSeason ?? DEFAULT_SEASON;
+  SEASON_ID = season !== "current" && SEASONS.archives.some((s) => s.id === season) ? season : "";
   const pick = $("season");
   pick.replaceChildren(el("option", { value: "live" }, SEASONS.current?.label || "Aktuelle Saison"),
     el("option", { value: "report" }, "Saisonbericht"),
@@ -3446,7 +3448,7 @@ async function initSeasons() {
     if (pick.value.startsWith("archive:")) {
       location.href = `${location.pathname}?s=${encodeURIComponent(pick.value.slice(8))}#/saison`;
     } else {
-      location.href = `${location.pathname}${pick.value === "report" ? "#/saison" : "#/start"}`;
+      location.href = `${location.pathname}${pick.value === "report" ? "#/saison" : "?s=current#/start"}`;
     }
   });
 }
@@ -3455,7 +3457,8 @@ async function route() {
   $("suggest").hidden = true; $("q").value = "";
   const [, name, arg] = location.hash.split("/");
   const view = name === "spieler" ? "player" : SECTIONS[name] ? name : "start";
-  $("season").value = SEASON_ID ? `archive:${SEASON_ID}` : view === "saison" || view === "abspann" ? "report" : "live";
+  const report = (view === "saison" || view === "abspann") && (!SEASON_ID || requestedSeason === null);
+  $("season").value = report ? "report" : SEASON_ID ? `archive:${SEASON_ID}` : "live";
   for (const a of document.querySelectorAll("header .tabs a")) a.toggleAttribute("aria-current", a.dataset.view === view);
   let s;
   try { s = await load("summary.json"); }
@@ -3501,8 +3504,10 @@ async function route() {
     gameLink("/markt", "Markt"), ", ", gameLink("/kanaele", "Kanäle"), ".");
   window.scrollTo(0, 0);
 }
-window.addEventListener("hashchange", route);
-initSeasons().then(route);
+initSeasons().then(() => {
+  window.addEventListener("hashchange", route);
+  route();
+});
 </script>
 <div id="tapTip" hidden></div>
 </body>

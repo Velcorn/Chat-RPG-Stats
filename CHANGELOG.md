@@ -48,6 +48,10 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 
 - Im Saisonmenü zeigt "Beta" den eingefrorenen Stand nach dem letzten Bosssieg.
 
+### Behoben
+
+- Bis zum Start von Season 1 öffnet die Seite das Beta-Archiv. "Aktuelle Saison" bleibt im Menü verfügbar, und geteilte Spielerlinks öffnen dieselbe Saison.
+
 ## 2026.10.30 (30.10.2026)
 
 ### Neu

@@ -46,7 +46,8 @@ Zeitplan (alle 5 Min., von 1 bis 9 Uhr alle 15) -> src/collect.py -> Zweig "data
 3. **Bauen** (`src/build.py`): spielt alle Tagesdateien ab und schreibt `summary.json` (Ranglisten, Gilden, Saisonangabe, Kämpfe, `stats` und `eras` aus `src/fightstats.py`, `channel_stats`, `rules`, `power_board`, `first_kills`, `guild_fights`, `economy`),
    `players.json` (Suchindex), `builds.json` (seit 0.29.0: ATK, DEF, SUP und Ausrüstungswert jedes Spielers mit bekannter
    Verteilung, ohne Namen, für die Werte-Karte), `timelapse.json` (seit 0.46.0, `src/timelapse.py`: alle sechs Stunden der Ausrüstungswert je Perzentil, der Anteil der Spieler je Wert in Stufen von 20 und der Durchschnitt, für alle aktiven Spieler und jede Gilde ab 10 Aktiven, dazu die Grenze zur Top 100; ein Spieler zählt ab dem Zeitpunkt, an dem der Verlauf seinen Wert kennt, und die Frames beginnen dort, wo von mindestens 80 % der heutigen aktiven Spieler ein Wert vorliegt, weil die Profile außerhalb der Top 100 nach und nach gelesen werden; deshalb Anteile statt Anzahlen) und eine Datei `p/<name>.json` pro Spieler.
-4. **Veröffentlichen:** die Action lädt die Dateien samt `site/index.html` auf GitHub Pages. Besucher lesen nur diese
+4. **Veröffentlichen:** die Action lädt die Dateien samt `site/index.html` auf GitHub Pages. Schlägt die Veröffentlichung
+   fehl, folgt nach 30 Sekunden ein zweiter Versuch. Besucher lesen nur diese
    fertigen Dateien; ihre Zahl ändert nichts an den Anfragen ans Spiel.
 
 Ab 0.45.1 sammelte er während der Beta rund um die Uhr, ohne Rücksicht auf die Spielzeit des Spiels (bis 0.45.0 nur von 7 bis 24 Uhr; die

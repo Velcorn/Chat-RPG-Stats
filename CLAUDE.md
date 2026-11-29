@@ -76,7 +76,8 @@ Python modules live in `src/` (flat, no package; tests and tools need `PYTHONPAT
 - `docs/funktionsweise.md`: German detail: data flow, storage, watchlist, every calculation. README stays short.
 - `.pre-commit-config.yaml` (prek: ruff, tests, hygiene, plain punctuation), `.github/workflows/ci.yml` (hooks + coverage; writes
   the coverage badge with `.github/badge.py` to the `badges` branch, don't commit there), `.github/dependabot.yml`.
-- `.github/workflows/collect.yml` (`collect`): manual collection and Pages deployment on matching pushes. The GitHub
+- `.github/workflows/collect.yml` (`collect`): manual collection and Pages deployment on matching pushes. A failed
+  deployment is retried once after 30 seconds. The GitHub
   schedule returns at the Season 1 cutover. The host's systemd timer (`deploy/chat-rpg-stats-collect.{service,timer}`)
   is paused between seasons.
 

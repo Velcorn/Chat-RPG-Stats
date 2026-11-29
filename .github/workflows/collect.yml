@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 15
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.2.0
@@ -84,8 +84,16 @@ jobs:
         if: steps.build.outcome == 'success'
         with:
           path: _site
+      # Pages can briefly fail to find the uploaded artifact.
       - id: deploy
         if: steps.build.outcome == 'success'
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - name: Erneut veröffentlichen
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+      - id: deploy_retry
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v5
 
   # The second half of a run: the profiles (watchlist, the board's top 100 once a day, a slice of the other active

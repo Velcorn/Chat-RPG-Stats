@@ -74,11 +74,11 @@ def report(previous: dict | None, current: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def save_samples(data: Path, responses: dict[str, bytes]) -> None:
-    samples = data / "season1_samples"
+def save_samples(directory: Path, responses: dict[str, bytes]) -> None:
+    samples = directory / "season1_samples"
     if samples.exists():
         return
-    with TemporaryDirectory(dir=data) as temp:
+    with TemporaryDirectory(dir=directory) as temp:
         batch = Path(temp) / samples.name
         batch.mkdir()
         for name, raw in responses.items():
@@ -90,7 +90,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
-    baseline = Path("data/season_watch.json")
+    baseline = Path("watch/season_watch.json")
     previous = json.loads(baseline.read_text("utf-8")) if baseline.exists() else None
     if previous is not None and "launched" in previous:
         print("Startsignal für Season 1 bereits gespeichert.")

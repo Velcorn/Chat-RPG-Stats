@@ -55,8 +55,8 @@ Python modules live in `src/` (flat, no package; tests and tools need `PYTHONPAT
 - `src/collect.py`: one run (about 17 requests plus one per new fight plus the profile sweep, ~55; two parts since 0.23.0: `--part core` is published first, `--part profiles` (`read_profiles`, `profiles_state`, record line `part: "profiles"`) runs in the workflow's second job and shows on the next run's page): `snapshot` (the requests), `state_from` (flat current state, incl. the watchlist's gear per slot), `record` (only the changes).
   Writes `data/days/YYYY-MM-DD.jsonl` (one line per run) and `data/state.json` on the `data` branch.
 - `src/season_watch.py` and `.github/workflows/season-watch.yml`: check the public leaderboard, rules, and combat
-  history once an hour (three requests) for the launch of Season 1. The main branch holds `data/season_watch.json`
-  and the first raw responses in `data/season1_samples/`. The workflow reports the first signal on the `season-watch`
+  history once an hour (three requests) for the launch of Season 1. The main branch holds `watch/season_watch.json`
+  and the first raw responses in `watch/season1_samples/`. The workflow reports the first signal on the `season-watch`
   issue and records its UTC time as `launched`. Later runs skip requests and writes. The workflow can then be disabled.
   `tests/test_season_watch.py` uses fixtures.
 - `src/backfill.py` (2026.10.27): one-off, by hand: re-reads the reports of the last ~6 days for the pay spread (`pg`) and loot counts (`lt`) into `days/<day>-backfill.jsonl` of the data branch (a `part: "backfill"` record `History` merges, not a run).

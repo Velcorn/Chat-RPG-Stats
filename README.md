@@ -25,7 +25,8 @@ nichts in den Chat. Kein offizielles Angebot des Spiels.
 Die Beta endete am 28.10.2026. Der erste Sammelstand mit dem letzten Bosssieg (18:15:54 Uhr Berliner Zeit) ist als Beta-Archiv verfügbar.
 Die planmäßige Sammlung pausiert bis zur Umstellung auf Season 1. Eine separate GitHub Action
 prüft bis zum ersten Startsignal für Season 1 stündlich drei öffentliche Schnittstellen und meldet das Signal als
-Issue. Danach kann der Workflow deaktiviert werden.
+Issue. Der Vergleichsstand liegt in `watch/season_watch.json`, die Originalantworten zum Start liegen in
+`watch/season1_samples/`. Danach kann der Workflow deaktiviert werden.
 
 | Prüfung | Quelle | Anfragen pro Stunde |
 |---|---|---|

@@ -65,8 +65,8 @@ class SeasonWatchTests(unittest.TestCase):
 
     def test_run_keeps_first_raw_samples_and_only_updates_on_signal(self):
         responses = beta_responses()
-        baseline = Path("data/season_watch.json")
-        samples = Path("data/season1_samples")
+        baseline = Path("watch/season_watch.json")
+        samples = Path("watch/season1_samples")
         report = Path("report.md")
 
         def fetch(endpoint, accept):
@@ -97,7 +97,7 @@ class SeasonWatchTests(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in samples.iterdir()), sorted(f"{n}.json" for n in responses))
 
     def test_run_skips_checks_and_writes_after_launch(self):
-        baseline = Path("data/season_watch.json")
+        baseline = Path("watch/season_watch.json")
         report = Path("report.md")
         saved = dict(season_watch.fingerprint(beta_responses()), launched="2026-11-29T12:00:00+00:00")
         original = json.dumps(saved).encode()

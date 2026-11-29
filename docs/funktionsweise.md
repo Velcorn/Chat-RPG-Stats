@@ -12,12 +12,12 @@ zurück. Der Workflow `.github/workflows/season-watch.yml` ruft
 GET-Anfragen mit dem User-Agent des Sammlers an Rangliste, Spielregeln und Kampfarchiv. Fällt die Schnittstelle aus,
 endet der Lauf still.
 
-Der erste Lauf schreibt den Vergleichsstand nach `data/season_watch.json` im Hauptzweig. Er enthält die sortierten
+Der erste Lauf schreibt den Vergleichsstand nach `watch/season_watch.json` im Hauptzweig. Er enthält die sortierten
 JSON-Schlüsselpfade der Rangliste und des Kampfarchivs sowie die obersten Schlüssel der Regeln. Dazu kommen die
 Anzahl der Ranglisten- und Kampfeinträge und die Zahl der Spieler mit Level über 1 oder Ausrüstungswert über 0.
 Ändern sich die Felder der Rangliste oder der Regeln, hat ein Spieler einen dieser Werte erreicht oder enthält das
 Kampfarchiv einen Eintrag, erkennt der Lauf ein Startsignal. Er aktualisiert den Vergleichsstand, speichert darin den
-UTC-Zeitpunkt als `launched` und legt die drei Originalantworten in `data/season1_samples/` ab. Die Action meldet die
+UTC-Zeitpunkt als `launched` und legt die drei Originalantworten in `watch/season1_samples/` ab. Die Action meldet die
 geänderten Felder in einem Issue mit dem Label `season-watch` oder ergänzt ein bereits offenes Issue als Kommentar.
 Ohne Startsignal bleibt der Vergleichsstand nach dem ersten Lauf unverändert. Sobald `launched` gesetzt ist, enden
 spätere Läufe mit einem Hinweis ohne Anfragen, Bericht oder Änderungen an den gespeicherten Dateien. Der Workflow

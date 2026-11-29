@@ -1,10 +1,7 @@
 name: collect
 
 on:
-  schedule:
-    # Every 15 minutes, round the clock (the game's play window moves now and then, the data does not mind the night).
-    # (The host's systemd timer is the one that really runs it; this is the fallback.)
-    - cron: "*/15 * * * *"
+  # Restore the collection schedule at the Season 1 cutover.
   workflow_dispatch:
     inputs:
       full_top:

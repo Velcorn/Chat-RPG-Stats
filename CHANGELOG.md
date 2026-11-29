@@ -42,6 +42,12 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 | 0.45.10 | 2026.10.15 |
 | 0.45.9 | 2026.10.15 |
 
+## 2026.11.29 (29.11.2026)
+
+### Neu
+
+- Im Saisonmenü zeigt "Beta" den eingefrorenen Stand nach dem letzten Bosssieg.
+
 ## 2026.10.30 (30.10.2026)
 
 ### Neu

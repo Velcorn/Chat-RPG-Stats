@@ -22,7 +22,8 @@ nichts in den Chat. Kein offizielles Angebot des Spiels.
 
 ## Was erfasst wird
 
-Seit dem Ende der Beta am 28.10.2026 pausiert die Sammlung. Die Seite zeigt den letzten Stand. Eine GitHub Action
+Die Beta endete am 28.10.2026. Der erste Sammelstand mit dem letzten Bosssieg (18:15:54 Uhr Berliner Zeit) ist als Beta-Archiv verfügbar.
+Die planmäßige Sammlung pausiert bis zur Umstellung auf Season 1. Eine separate GitHub Action
 prüft bis zum ersten Startsignal für Season 1 stündlich drei öffentliche Schnittstellen und meldet das Signal als
 Issue. Danach kann der Workflow deaktiviert werden.
 
@@ -76,7 +77,7 @@ HTML-Datei ohne Build-Schritt.
 uv run python src/collect.py --data data    # ein Lauf
 PYTHONPATH=src uv run python -m season_watch    # Start von Season 1 prüfen
 uv run python src/build.py --data data --out _site   # die Dateien für die Seite
-PYTHONPATH=src uv run python src/archive.py --data data --id beta-2026 --label "Beta 2026"  # Saisonende
+PYTHONPATH=src uv run python src/archive.py --data data --id beta --label "Beta"  # Saisonende
 uv run python -m http.server -d _site            # ansehen unter http://localhost:8000
 PYTHONPATH=src uv run python -m unittest discover tests
 uv run ruff check

@@ -1,7 +1,7 @@
 # CLAUDE.md
 
-Public, read-only stats dashboard for the Twitch chat RPG at rpg.sola.rip. The beta collector is paused, and the
-static GitHub Pages site shows its final snapshot. The Season 1 watcher makes three public requests per hour until it records launch.
+Public, read-only stats dashboard for the Twitch chat RPG at rpg.sola.rip. The beta collector is paused. The Beta archive freezes data commit `c570cce3`, the first snapshot with
+the final boss win (2026-10-28 18:15:54 Berlin time). The Season 1 watcher makes three public requests per hour until it records launch.
 See README.md (German) for what the dashboard shows and how it calculates.
 
 ## Principles
@@ -76,9 +76,9 @@ Python modules live in `src/` (flat, no package; tests and tools need `PYTHONPAT
 - `docs/funktionsweise.md`: German detail: data flow, storage, watchlist, every calculation. README stays short.
 - `.pre-commit-config.yaml` (prek: ruff, tests, hygiene, plain punctuation), `.github/workflows/ci.yml` (hooks + coverage; writes
   the coverage badge with `.github/badge.py` to the `badges` branch, don't commit there), `.github/dependabot.yml`.
-- `.github/workflows/collect.yml` (name `collect`, disabled since the beta ended): collector schedule, data branch, Pages deploy.
-  GitHub's schedule fired once a day on 30.09.2026, so `deploy/chat-rpg-stats-collect.{service,timer}` (systemd user timer
-  on the operator's machine) dispatches the workflow every 15 minutes, 7-24 Berlin time.
+- `.github/workflows/collect.yml` (`collect`): manual collection and Pages deployment on matching pushes. The GitHub
+  schedule returns at the Season 1 cutover. The host's systemd timer (`deploy/chat-rpg-stats-collect.{service,timer}`)
+  is paused between seasons.
 
 ## Game API facts
 

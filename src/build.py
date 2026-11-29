@@ -27,7 +27,8 @@ from timelapse import timelapse, top_lapse
 DAY = 86400
 BOARD_LAG = 12 * 3600  # the board shows the plain gear score only a few frames after GEAR_SINCE
 BOARD_GRID = 2 * 3600  # the top-100 time lapse has a frame every two hours
-SEASON_END = datetime(2026, 10, 28, 18, 0, tzinfo=ZoneInfo("Europe/Berlin")).timestamp()  # the final boss
+# First snapshot after the final boss win.
+SEASON_END = datetime(2026, 10, 28, 18, 15, 54, tzinfo=ZoneInfo("Europe/Berlin")).timestamp()
 PEERS_MIN = 8
 PEERS_CLASS_MIN = 20  # class peers for the stat bars: within 10 % of the gear score, else this many nearest
 PEERS_BAND = 4  # class peers from which on the stat bars show the band (10 % to 90 %)

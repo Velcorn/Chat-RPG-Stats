@@ -2,6 +2,10 @@ __pycache__/
 .venv/
 _site/
 data/
+!/data/
+/data/*
+!/data/season_watch.json
+!/data/season1_samples/
 .ruff_cache/
 .coverage
 CLAUDE.local.md

@@ -1,7 +1,8 @@
 # CLAUDE.md
 
-Public, read-only stats dashboard for the Twitch chat RPG at rpg.sola.rip. A GitHub Action collects public data every
-15 minutes and publishes a static page on GitHub Pages. See README.md (German) for what it shows and how it calculates.
+Public, read-only stats dashboard for the Twitch chat RPG at rpg.sola.rip. The beta collector is paused, and the
+static GitHub Pages site shows its final snapshot. The Season 1 watcher makes three public requests per hour until it records launch.
+See README.md (German) for what the dashboard shows and how it calculates.
 
 ## Principles
 
@@ -53,6 +54,11 @@ Python modules live in `src/` (flat, no package; tests and tools need `PYTHONPAT
 
 - `src/collect.py`: one run (about 17 requests plus one per new fight plus the profile sweep, ~55; two parts since 0.23.0: `--part core` is published first, `--part profiles` (`read_profiles`, `profiles_state`, record line `part: "profiles"`) runs in the workflow's second job and shows on the next run's page): `snapshot` (the requests), `state_from` (flat current state, incl. the watchlist's gear per slot), `record` (only the changes).
   Writes `data/days/YYYY-MM-DD.jsonl` (one line per run) and `data/state.json` on the `data` branch.
+- `src/season_watch.py` and `.github/workflows/season-watch.yml`: check the public leaderboard, rules, and combat
+  history once an hour (three requests) for the launch of Season 1. The main branch holds `data/season_watch.json`
+  and the first raw responses in `data/season1_samples/`. The workflow reports the first signal on the `season-watch`
+  issue and records its UTC time as `launched`. Later runs skip requests and writes. The workflow can then be disabled.
+  `tests/test_season_watch.py` uses fixtures.
 - `src/backfill.py` (2026.10.27): one-off, by hand: re-reads the reports of the last ~6 days for the pay spread (`pg`) and loot counts (`lt`) into `days/<day>-backfill.jsonl` of the data branch (a `part: "backfill"` record `History` merges, not a run).
 - `src/fightstats.py`: fight statistics for `summary.json` -> `stats` (death share in won fights and per fight (`fallen`), roles, power vs recommendation, hours, channels); only sums per fight, never per player; `payout`/`payout_rows`/`payout_csv`/`loot`/`loot_rows`/`loot_csv` (2026.10.27, the page Kämpfe > Beute from `collect.loot_digest` (`lt`): counts per fight, never who got what), `pooled` (2026.10.27, `collect.pay_group` keeps each fight's pay spread as `pg`, no names): the silver a fighter got per fight type (mean, std, variance, min, median, max) for the page Kämpfe > Auszahlung and `data/payout.csv|json`.
 - `src/build.py`: replays the day files (`History`, incl. rules log and live share per channel), computes pace, player forecasts, peers, guild standing, fight odds, publishes `seasons.json` and immutable generated archives; writes
@@ -70,7 +76,7 @@ Python modules live in `src/` (flat, no package; tests and tools need `PYTHONPAT
 - `docs/funktionsweise.md`: German detail: data flow, storage, watchlist, every calculation. README stays short.
 - `.pre-commit-config.yaml` (prek: ruff, tests, hygiene, plain punctuation), `.github/workflows/ci.yml` (hooks + coverage; writes
   the coverage badge with `.github/badge.py` to the `badges` branch, don't commit there), `.github/dependabot.yml`.
-- `.github/workflows/collect.yml` (name `collect`): schedule (4-22 UTC, collect.py skips outside 7-24 Berlin), data branch, Pages deploy.
+- `.github/workflows/collect.yml` (name `collect`, disabled since the beta ended): collector schedule, data branch, Pages deploy.
   GitHub's schedule fired once a day on 30.09.2026, so `deploy/chat-rpg-stats-collect.{service,timer}` (systemd user timer
   on the operator's machine) dispatches the workflow every 15 minutes, 7-24 Berlin time.
 

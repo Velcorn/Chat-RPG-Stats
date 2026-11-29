@@ -22,9 +22,18 @@ nichts in den Chat. Kein offizielles Angebot des Spiels.
 
 ## Was erfasst wird
 
-(Seit dem Saisonende am 28.10.2026 sammelt niemand mehr, die Seite zeigt den letzten Stand.) Ein Sammler läuft etwa alle 5 Minuten, rund um die Uhr, von 1 bis 9 Uhr nur alle 15 Minuten (die Spielzeit des Spiels ändert sich ab und zu, nachts ändert sich meist nichts)
-als GitHub Action und fragt die öffentlichen Schnittstellen der Seite ab, dieselben, die sie selbst ohne Anmeldung
-zeigt:
+Seit dem Ende der Beta am 28.10.2026 pausiert die Sammlung. Die Seite zeigt den letzten Stand. Eine GitHub Action
+prüft bis zum ersten Startsignal für Season 1 stündlich drei öffentliche Schnittstellen und meldet das Signal als
+Issue. Danach kann der Workflow deaktiviert werden.
+
+| Prüfung | Quelle | Anfragen pro Stunde |
+|---|---|---|
+| Felder der Rangliste, Level und Ausrüstungswert | `/api/leaderboard` | 1 |
+| Felder der Spielregeln | `/api/rules` | 1 |
+| Neue Kämpfe | `/api/combat/history` | 1 |
+
+Während der Beta lief der Sammler etwa alle 5 Minuten, von 1 bis 9 Uhr alle 15 Minuten. Er fragte die öffentlichen
+Schnittstellen ab, die das Spiel selbst ohne Anmeldung zeigt.
 
 | Daten | Quelle | Anfragen pro Lauf |
 |---|---|---|
@@ -40,7 +49,7 @@ zeigt:
 | Spieler auf der Beobachtungsliste | Spielerseite | 1 pro Spieler |
 | Top 100 der Rangliste (ohne Liste) | Spielerseite | 100 einmal am Tag im ersten Lauf, sonst nur, wessen Ausrüstungswert sich seit dem letzten Profil geändert hat (etwa 6 je Lauf) |
 
-Ein Lauf macht also etwa 75 Anfragen (rund 16 für Ranglisten, Gilden, Kämpfe und Kanäle, die zuerst auf die Seite kommen, den Rest für Profile danach) und eine pro neuem Kampf, im Abstand von 2 Sekunden. Bei 12 Läufen pro Stunde (von 1 bis 9 Uhr 4)
+Ein Sammellauf machte etwa 75 Anfragen (rund 16 für Ranglisten, Gilden, Kämpfe und Kanäle, die zuerst auf die Seite kamen, den Rest für Profile danach) und eine pro neuem Kampf, im Abstand von 2 Sekunden. Bei 12 Läufen pro Stunde (von 1 bis 9 Uhr 4)
 (224 am Tag) kommt über den Tag eine entsprechend große Zahl zusammen, egal wie viele Leute die Seite ansehen: Besucher lesen nur fertige Dateien. Die Seite nennt diese Zahl
 im Fuß (gemessen am letzten Lauf, mal 224 Läufe am Tag). Jede Anfrage nennt
 das Projekt im User-Agent. Ist die Seite nicht erreichbar, fällt der Lauf aus. Gespeichert wird nur, was sich geändert hat.
@@ -65,6 +74,7 @@ HTML-Datei ohne Build-Schritt.
 
 ```
 uv run python src/collect.py --data data    # ein Lauf
+PYTHONPATH=src uv run python -m season_watch    # Start von Season 1 prüfen
 uv run python src/build.py --data data --out _site   # die Dateien für die Seite
 PYTHONPATH=src uv run python src/archive.py --data data --id beta-2026 --label "Beta 2026"  # Saisonende
 uv run python -m http.server -d _site            # ansehen unter http://localhost:8000
@@ -73,8 +83,8 @@ uv run ruff check
 uv run prek install                              # Git-Hooks: ruff, Tests, Dateihygiene, einfache Satzzeichen
 ```
 
-Eigene Kopie (Fork): unter Settings -> Pages als Quelle "GitHub Actions" wählen, die Action "collect"
-einmal von Hand starten. Danach läuft sie nach Zeitplan.
+Eigene Kopie (Fork): unter Settings -> Pages als Quelle "GitHub Actions" wählen. Während der Beta ließ sich die
+Sammlung über die Action "collect" von Hand starten.
 
 Die Action `CI` prüft jeden Push und jeden Pull Request (dieselben Hooks wie lokal, dazu die Testabdeckung, aus der das
 Badge oben entsteht). Neue Fassungen der Actions und Abhängigkeiten werden als Änderungsvorschläge geprüft.

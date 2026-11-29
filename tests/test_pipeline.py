@@ -672,7 +672,33 @@ class AbspannSummaryTests(unittest.TestCase):
         import build
         pipe = Pipeline()
         pipe.run(snap({"karni": [member("a", 100)]}, board=[("a", 100, 1, 1, 1)]), T0)
-        before = pipe.build(build.SEASON_END - 1)[0]["season"]
-        after = pipe.build(build.SEASON_END + 1)[0]["season"]
+        before = pipe.build(build.BETA_END - 1)[0]["season"]
+        after = pipe.build(build.BETA_END + 1)[0]["season"]
         self.assertEqual((before["ended"], before["end"]), (False, None))
-        self.assertEqual((after["ended"], after["end"]), (True, build.SEASON_END))
+        self.assertEqual((after["ended"], after["end"]), (True, build.BETA_END))
+
+    def test_season1_build_uses_its_own_history_and_keeps_publishing_beta(self):
+        pipe = Pipeline()
+        pipe.run(snap({}, board=[("a", 100, 100, 0, 0)]), T0)
+        beta = season_archive.archive(pipe.data, "beta", "Beta")
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            empty = build.build(pipe.data, out, now=build.BETA_END + 1, season="season1")
+            self.assertIsNone(empty["since"])
+            self.assertEqual(empty["rules"]["now"], {})
+            self.assertEqual((empty["season"]["ended"], empty["season"]["end"]), (False, None))
+            self.assertNotIn("board", empty)
+            collection = pipe.data / "collections" / "season1"
+            days = collection / "days"
+            days.mkdir(parents=True)
+            start = build.BETA_END + 2
+            rules = {"maxLevel": 60}
+            (collection / "state.json").write_text(json.dumps({"rules": rules}), "utf-8")
+            (days / "2026-10-28.jsonl").write_text(json.dumps({"t": start, "rules": rules}) + "\n", "utf-8")
+            current = build.build(pipe.data, out, season="season1", season_end=start)
+            self.assertEqual((current["since"], current["rules"]["now"]), (start, rules))
+            self.assertEqual((current["season"]["ended"], current["season"]["end"]), (True, start))
+            target = out / "data"
+            self.assertFalse((target / "builds.json").exists())
+            archived = json.loads((target / "seasons" / "beta" / "summary.json").read_text("utf-8"))
+            self.assertEqual((archived["season"], archived["board"][0]["gear"]), (beta, 100))

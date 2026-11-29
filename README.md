@@ -23,7 +23,8 @@ nichts in den Chat. Kein offizielles Angebot des Spiels.
 ## Was erfasst wird
 
 Die Beta endete am 28.10.2026. Der erste Sammelstand mit dem letzten Bosssieg (18:15:54 Uhr Berliner Zeit) ist als Beta-Archiv verfügbar.
-Bis zur Umstellung auf Season 1 öffnet die Seite das Beta-Archiv. Die aktuellen Daten sind über "Aktuelle Saison" im Saisonmenü oder `?s=current` erreichbar.
+Bis zur Umstellung auf Season 1 öffnet die Seite das Beta-Archiv. "Aktuelle Saison" im Saisonmenü
+(`?s=current`) zeigt die Spielregeln. Ranglisten, Ausrüstungsrechner und Spendenstatistiken der Beta sind im Archiv (`?s=beta`) verfügbar.
 Die planmäßige Sammlung pausiert bis zur Umstellung auf Season 1. Eine separate GitHub Action
 prüft bis zum ersten Startsignal für Season 1 stündlich drei öffentliche Schnittstellen und meldet das Signal als
 Issue. Der Vergleichsstand liegt in `watch/season_watch.json`, die Originalantworten zum Start liegen in

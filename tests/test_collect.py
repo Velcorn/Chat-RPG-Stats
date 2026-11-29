@@ -344,6 +344,33 @@ class MainTests(unittest.TestCase):
         lines = (data / "days" / "2026-09-30.jsonl").read_text().splitlines()
         self.assertEqual([json.loads(line).get("part") for line in lines], [None, "profiles"])
 
+    def test_season1_parts_start_fresh_without_touching_beta(self):
+        _, data, _, _ = self.run_main(now=self.NOON)
+        beta = data / "state.json"
+        old = {**json.loads(beta.read_text()), "fight_last": 834, "detail_last": 834, "sweep_after": "z",
+               "first_kills": [["old"]], "boss_rec": {"old": 100}, "watch": {"old": {}},
+               "days": {name: "2026-09-30" for name in (*collect.DAILY, "top")}}
+        beta.write_text(json.dumps(old))
+        beta_day = data / "days" / "2026-09-30.jsonl"
+        original_history = beta_day.read_bytes()
+        fixture = {**snap({"karni": [member("a", 100)]}), "fights": [{"id": 1}], "details": {1: {}}}
+        snapshot = mock.Mock(return_value=fixture)
+        self.run_main(now=self.NOON, args=("--season", "season1", "--part", "core"), data=data, snapshot=snapshot)
+        _, _, after, daily, sweep, top, part, previous = snapshot.call_args.args
+        self.assertEqual((after, sweep, top, part, previous), (0, "", "2026-09-30", "core", {}))
+        self.assertEqual(daily, dict.fromkeys(collect.DAILY, "2026-09-30"))
+        season1 = data / "collections" / "season1"
+        fresh = json.loads((season1 / "state.json").read_text())
+        self.assertEqual((fresh["fight_last"], fresh["detail_last"]), (1, 1))
+        self.assertEqual((fresh["first_kills"], fresh["boss_rec"], fresh["watch"]), ([], {}, {}))
+        self.run_main(now=self.NOON, args=("--season", "season1", "--part", "profiles"),
+                      data=data, snapshot=snapshot)
+        self.assertEqual(snapshot.call_args.args[-1], fresh)
+        lines = (season1 / "days" / "2026-09-30.jsonl").read_text().splitlines()
+        self.assertEqual([json.loads(line).get("part") for line in lines], [None, "profiles"])
+        self.assertEqual(json.loads(beta.read_text()), old)
+        self.assertEqual(beta_day.read_bytes(), original_history)
+
     def test_it_collects_at_night_too(self):
         _, data, out, _ = self.run_main(now=self.NIGHT)
         self.assertTrue((data / "state.json").exists())

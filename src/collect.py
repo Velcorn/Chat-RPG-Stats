@@ -20,6 +20,8 @@ from pathlib import Path
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
+from seasons import COLLECTIONS, collection_dir
+
 BASE = "https://rpg.sola.rip"
 BERLIN = ZoneInfo("Europe/Berlin")
 PAUSE = 2.0
@@ -491,6 +493,7 @@ def record(snap: dict, prev: dict, cur: dict, t: int) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, default=Path("data"))
+    ap.add_argument("--season", choices=COLLECTIONS, default="beta")
     ap.add_argument("--watchlist", type=Path, default=Path("watchlist.txt"))
     ap.add_argument("--full-top", action="store_true", help="read the top 100 in this run even if it was read today")
     ap.add_argument("--part", choices=("all", "core", "profiles"), default="all",
@@ -498,7 +501,8 @@ def main() -> int:
     args = ap.parse_args()
     now = datetime.now(BERLIN)
     site = Site()
-    state_file = args.data / "state.json"
+    data = collection_dir(args.data, args.season)
+    state_file = data / "state.json"
     prev = json.loads(state_file.read_text("utf-8")) if state_file.exists() else {}
     if args.part == "profiles" and not prev.get("boards"):
         print("Noch kein Stand, keine Profile zu lesen.")
@@ -519,7 +523,7 @@ def main() -> int:
     rec["req"] = site.requests  # the site shows the load it puts on the game
     if args.part == "profiles":
         rec["part"] = "profiles"  # the second half of a run: not another run, its requests add to the run's
-    days = args.data / "days"
+    days = data / "days"
     days.mkdir(parents=True, exist_ok=True)
     with (days / f"{now:%Y-%m-%d}.jsonl").open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(rec, ensure_ascii=False, separators=(",", ":")) + "\n")

@@ -14,21 +14,18 @@ import statistics
 import time
 import tomllib
 from collections import defaultdict
-from datetime import datetime
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import collect
 import fightstats
 from finale import abspann, finale
 from observed import observed
+from seasons import BETA_END, COLLECTIONS, collection_dir
 from timelapse import timelapse, top_lapse
 
 DAY = 86400
 BOARD_LAG = 12 * 3600  # the board shows the plain gear score only a few frames after GEAR_SINCE
 BOARD_GRID = 2 * 3600  # the top-100 time lapse has a frame every two hours
-# First snapshot after the final boss win.
-SEASON_END = datetime(2026, 10, 28, 18, 15, 54, tzinfo=ZoneInfo("Europe/Berlin")).timestamp()
 PEERS_MIN = 8
 PEERS_CLASS_MIN = 20  # class peers for the stat bars: within 10 % of the gear score, else this many nearest
 PEERS_BAND = 4  # class peers from which on the stat bars show the band (10 % to 90 %)
@@ -217,11 +214,30 @@ def board_gap(i: int, scores: list, rows: list) -> dict | None:
     return {"ahead": i == 0, "tie": True, "amount": abs(other - mine)}
 
 
-def build(data: Path, out: Path, now: float | None = None, include_archives: bool = True) -> dict:
-    h = History(replay(data / "days"))
-    state = json.loads((data / "state.json").read_text("utf-8"))
-    now = now or h.last or time.time()
+def build(data: Path, out: Path, now: float | None = None, include_archives: bool = True, *,
+          season: str = "beta", season_end: int | None = None) -> dict:
+    collection = collection_dir(data, season)
+    state_file = collection / "state.json"
+    state = json.loads(state_file.read_text("utf-8")) if season == "beta" or state_file.exists() else {}
+    h = History(replay(collection / "days"))
+    if now is None:
+        now = h.last or time.time()
     manifest = season_manifest(data)
+    if season == "beta" and season_end is None:
+        season_end = BETA_END
+    ended = season_end is not None and now >= season_end
+    summary = {"generated": int(now), "version": project_version(), "since": h.first, "runs": h.runs,
+               "season": {**manifest.get("current", {}), "start": h.first, "archived": False,
+                          "end": season_end if ended else None, "ended": ended},
+               "rules": {"now": state.get("rules", {}), "log": h.rules_log[::-1][:60],
+                         "since": h.first if state.get("rules") else None}}
+    if season == "season1":
+        # Only the rules have a confirmed schema so far.
+        prepare_output(out, summary)
+        if include_archives:
+            publish_archives(data, out / "data", manifest)
+        return summary
+
     players, details, guilds = state["players"], state["details"], state["guilds"]
     gear = {login: p["gs"] for login, p in players.items() if p.get("gs") is not None}
     order = sorted(gear.values(), reverse=True)
@@ -309,10 +325,7 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
     pay_rows = fightstats.payout_rows(h.fights, h.fightx)
     loot_rows = fightstats.loot_rows(h.fights, h.fightx)
     summary_stats = fightstats.fight_stats(h.fights, h.fightx, now, boss_rec=boss_rec)
-    summary = {"generated": int(now), "version": project_version(), "since": h.first, "runs": h.runs,
-               "season": {**manifest.get("current", {}), "start": h.first, "archived": False,
-                          "end": SEASON_END if now >= SEASON_END else None, "ended": now >= SEASON_END},
-               "load": {"per_run": h.requests,
+    summary |= {"load": {"per_run": h.requests,
                         "runs_per_day": collect.RUNS_PER_DAY},
                "players": len(players),
                "ranked": len(gear),
@@ -337,21 +350,14 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
                "first_kills": state.get("first_kills", []),
                "channels": state.get("channels", {}),
                "channel_stats": channel_stats(h, state, summary_stats["channels"]),
-               "rules": {"now": state.get("rules", {}), "log": h.rules_log[::-1][:60],
-                         "since": h.first if state.get("rules") else None},
                "guild_boss": {"guilds": len(guilds), "wins": sum(g.get("boss_wins") or 0 for g in guilds.values()),
                               "losses": sum(g.get("boss_losses") or 0 for g in guilds.values())},
                "economy": economy(h, now),
                "finale": finale(h, players, GEAR_SINCE + BOARD_LAG),
                "abspann": abspann(h, {g["login"]: g for g in guild_rows})}
 
-    target = out / "data"
-    if target.exists():
-        shutil.rmtree(target)
-    (target / "p").mkdir(parents=True)
-    write(target / "summary.json", summary)
-    write(target / "changelog.json", parse_changelog(
-        (Path(__file__).resolve().parent.parent / "CHANGELOG.md").read_text("utf-8")))
+    target = prepare_output(out, summary)
+    (target / "p").mkdir()
     write(target / "players.json", [
         [login, p.get("name") or login, p["gs"], p.get("guild"), bool(p.get("active"))]
         for login, p in sorted(players.items(), key=lambda kv: gear_order(kv[0])) if p.get("gs") is not None])
@@ -376,6 +382,17 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
     if include_archives:
         publish_archives(data, target, manifest)
     return summary
+
+
+def prepare_output(out: Path, summary: dict) -> Path:
+    target = out / "data"
+    if target.exists():
+        shutil.rmtree(target)
+    target.mkdir(parents=True)
+    write(target / "summary.json", summary)
+    write(target / "changelog.json", parse_changelog(
+        (Path(__file__).resolve().parent.parent / "CHANGELOG.md").read_text("utf-8")))
+    return target
 
 
 def recent_fights(h: History, n: int = 50) -> list[dict]:
@@ -600,12 +617,17 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, default=Path("data"))
     ap.add_argument("--out", type=Path, default=Path("_site"))
+    ap.add_argument("--season", choices=COLLECTIONS, default="beta")
+    ap.add_argument("--season-end", type=int, help="Unix-Zeit des Saisonendes")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     shutil.copy(Path(__file__).parent.parent / "site" / "index.html", args.out / "index.html")
     shutil.copytree(Path(__file__).parent.parent / "site" / "fonts", args.out / "fonts", dirs_exist_ok=True)
-    summary = build(args.data, args.out)
-    print(f"{summary['players']} Spieler, {summary['runs']} Läufe, {summary['fights']['total']} Kämpfe")
+    summary = build(args.data, args.out, season=args.season, season_end=args.season_end)
+    if args.season == "beta":
+        print(f"{summary['players']} Spieler, {summary['runs']} Läufe, {summary['fights']['total']} Kämpfe")
+    else:
+        print(f"{len(summary['rules']['now'])} Regeln, {summary['runs']} Läufe")
 
 
 if __name__ == "__main__":

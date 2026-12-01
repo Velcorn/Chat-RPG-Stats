@@ -19,7 +19,7 @@
       "[].support"
     ],
     "entries": 25,
-    "progressed": 0
+    "progressed": 2
   },
   "rules": {
     "keys": [
@@ -79,5 +79,6 @@
   "combat_history": {
     "keys": [],
     "entries": 0
-  }
+  },
+  "launched": "2026-12-01T02:27:44.066445+00:00"
 }

@@ -42,6 +42,12 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 | 0.45.10 | 2026.10.15 |
 | 0.45.9 | 2026.10.15 |
 
+## 2026.12.10 (10.12.2026)
+
+### Behoben
+
+- Kämpfe > Beute und Kämpfe > Auszahlung luden nicht mehr (Fehler beim Bau der Download-Links für CSV und JSON).
+
 ## 2026.12.09 (09.12.2026)
 
 ### Neu

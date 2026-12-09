@@ -545,6 +545,7 @@ const DEFAULT_SEASON = "current";
 const requestedSeason = new URLSearchParams(location.search).get("s");
 let SEASON_ID = "";
 const isBetaView = () => SEASON_ID === "beta";
+const dataRoot = () => SEASON_ID ? `seasons/${SEASON_ID}/` : "";  // the season the page shows, for direct links
 let SEASONS = { current: { id: "current", label: "Aktuelle Saison" }, archives: [] };
 const cache = {};
 function load(path) {
@@ -2016,7 +2017,7 @@ function guildFightsCard(s) {
 // ---- what a fight drops: pieces per fight and per 100 fighters, from the fights' loot counts (no names) ----
 function viewLoot(s) {
   const types = (s.loot || []).filter((t) => t.n >= 1).sort((a, b) => (b.per100 ?? -1) - (a.per100 ?? -1));
-  const dl = (name, text) => el("a", { href: `data/${DATA_ROOT}loot.${name}`, download: `beute.${name}` }, text);
+  const dl = (name, text) => el("a", { href: `data/${dataRoot()}loot.${name}`, download: `beute.${name}` }, text);
   if (!types.length) return [card("Was ein Kampf droppt", el("p", { class: "note" },
     "Die Beute gibt es für die Kämpfe der letzten Tage vor dem 27.10.2026 und alle neuen; ältere Berichte löscht das Spiel nach einer Woche. Sobald Kämpfe mit Beutedaten da sind, steht hier, wie viele Stücke in welcher Stufe fallen und wie viele Spieler eines Kampfes eines bekommen."))];
   const max = Math.max(...types.map((t) => t.per100 || 0)) || 1;
@@ -2113,7 +2114,7 @@ function viewPayout(s) {
   if (!types.length) return [card("Was ein Kampf einbringt", el("p", { class: "note" }, "Noch keine Auszahlungen erfasst."))];
   const byMean = [...types].sort((a, b) => b.alive.mean - a.alive.mean), box = el("div", { class: "chart" });
   requestAnimationFrame(() => payoutChart(box, byMean));
-  const dl = (name, text) => el("a", { href: `data/${DATA_ROOT}payout.${name}`, download: `auszahlung.${name}` }, text);
+  const dl = (name, text) => el("a", { href: `data/${dataRoot()}payout.${name}`, download: `auszahlung.${name}` }, text);
   return [
     card("Was ein Kampf einbringt", el("p", { class: "note" },
       "Silber je Kämpfer, so wie der Kampfbericht es nennt (Gold und Silber zusammen). Jeder Kampf zählt einmal, mit dem Mittel derer, die am Ende standen; ",

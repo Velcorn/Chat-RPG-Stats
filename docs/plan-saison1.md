@@ -15,5 +15,5 @@ Umsetzung laut CLAUDE.md: Claude plant und prüft, Codex baut (Prompt in `.mocku
 
 - [ ] Item-Level und Seltenheit je Platz (Beobachtungsliste), Gildengebäude im Vergleich.
 - [ ] **Talentbäume aller Klassen:** kein öffentlicher Endpunkt (nur `/api/me/talents`, angemeldet, eigene Klasse).
-      Nur nach Entscheidung des Betreibers, als einmal von Hand geprüfte Tabelle wie `FORMS`; offen, ob ein
-      Klassenwechsel die gelernten Talente zurücksetzt.
+      Nur nach Entscheidung des Betreibers, als einmal von Hand geprüfte Tabelle wie `FORMS`. Ein Klassenwechsel
+      setzt die Talente zurück (Spielhilfe, Stand 09.12.2026).

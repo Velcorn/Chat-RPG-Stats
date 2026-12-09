@@ -354,7 +354,8 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
                               "losses": sum(g.get("boss_losses") or 0 for g in guilds.values())},
                "economy": economy(h, now),
                "finale": finale(h, players, GEAR_SINCE + BOARD_LAG),
-               "abspann": abspann(h, {g["login"]: g for g in guild_rows})}
+               "abspann": abspann(h, {g["login"]: g for g in guild_rows}),
+               "classes": class_mix(players, details)}
 
     target = prepare_output(out, summary)
     (target / "p").mkdir()
@@ -518,6 +519,40 @@ def main_stat(d: dict) -> str:
     return max(("atk", "def", "sup"), key=lambda k: d[k])
 
 
+# Season 1: the spec decides the role (the game's spec list, /api/me/klasse); every other spec deals damage.
+SPEC_ROLES = {"SCHUTZ": "TANK", "HEILIG": "HEAL"}
+
+
+def class_mix(players: dict, details: dict) -> dict | None:
+    """Season 1: classes, specs and the roles they make among the active players with a read profile, overall and
+    per guild, with their median level and mean item level. None before any profile names a class (Beta)."""
+    rows = [(login, d) for login, d in details.items()
+            if "lvl" in d and players.get(login, {}).get("active")]
+    if not any(d.get("cls") for _, d in rows):
+        return None
+    chosen = [(login, d) for login, d in rows if d.get("cls")]
+    groups: dict[tuple, list] = defaultdict(list)
+    for _, d in chosen:
+        groups[(d["cls"], d.get("spec"))].append(d)
+    specs = [{"cls": c, "spec": s, "role": SPEC_ROLES.get(s, "FIGHTER"), "n": len(ds),
+              "share": rounded(100 * len(ds) / len(chosen), 1),
+              "lvl": rounded(statistics.median(d["lvl"] for d in ds), 1),
+              "ilvl": rounded(statistics.mean(d.get("ilvl") or 0 for d in ds), 1)}
+             for (c, s), ds in sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0][0], kv[0][1] or ""))]
+    roles: dict[str, int] = defaultdict(int)
+    for r in specs:
+        roles[r["role"]] += r["n"]
+    guilds: dict[str, dict] = defaultdict(lambda: {"n": 0, "classes": defaultdict(int), "roles": defaultdict(int)})
+    for login, d in chosen:
+        if g := players[login].get("guild"):
+            guilds[g]["n"] += 1
+            guilds[g]["classes"][d["cls"]] += 1
+            guilds[g]["roles"][SPEC_ROLES.get(d.get("spec"), "FIGHTER")] += 1
+    return {"n": len(chosen), "none": len(rows) - len(chosen), "specs": specs, "roles": dict(roles),
+            "guilds": {g: {"n": v["n"], "classes": dict(v["classes"]), "roles": dict(v["roles"])}
+                       for g, v in sorted(guilds.items(), key=lambda kv: -kv[1]["n"])}}
+
+
 def class_peers(login: str, g: int, players: dict, details: dict, with_split: list) -> dict | None:
     """The players with the same main stat and a similar gear score (within 10 % or 10 points, else the nearest
     PEERS_CLASS_MIN): per stat the median and the band [10 %, 90 %] (from PEERS_BAND players on)."""
@@ -593,6 +628,12 @@ def player_page(login, h, state, now, rank, paces, with_split, top100_gear, top1
                                 if info.get("gear") and p.get("gear") else None)}
 
     watch = state.get("watch", {}).get(login)
+    d = details.get(login, {})
+    # Season 1: level, class, spec, the five stats (Stärke, Beweglichkeit, Intelligenz, Ausdauer, Rüstung) and the
+    # mean item level from the profile; the worn items come with the watchlist entry.
+    profile = {k: d.get(k) for k in ("lvl", "cls", "spec", "attrs", "ilvl")} if "lvl" in d else None
+    if profile:
+        profile["role"] = SPEC_ROLES.get(d.get("spec"), "FIGHTER") if d.get("spec") else None
     standing = {"better": rounded(100 * bisect.bisect_left(gear_sorted, g) / len(gear_sorted), 1),
                 "of": len(gear_sorted)}
     return {"login": login, "standing": standing, "name": p.get("name") or login, "gear": g, "power": p.get("gear"),
@@ -603,6 +644,7 @@ def player_page(login, h, state, now, rank, paces, with_split, top100_gear, top1
             "board_rank": on_board,
             "split": {k: details.get(login, {}).get(k) for k in ("atk", "def", "sup", "silver", "quests")},
             "peers": split,
+            "profile": profile,
             "series": {"gear": gear_series(h.gs[login]), "rank": rank_series(h.rank.get(login, [])),
                        "silver": [[t, d.get("silver")] for t, d in h.details.get(login, [])
                                   if d.get("silver") is not None]},

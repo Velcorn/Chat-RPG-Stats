@@ -194,8 +194,10 @@
   .rolebar .rseg { display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; min-width: 4px; }
   .rseg.atk, .rkey.atk { background: var(--atk); } .rseg.def, .rkey.def { background: var(--def); } .rseg.sup, .rkey.sup { background: var(--sup); }
   .rolebar .rn { text-align: right; font-size: 12px; }
+  .rolebar.wide { grid-template-columns: 96px minmax(0, 1fr) 76px; }
+  .rolebar .rl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .legend .rkey { width: 10px; height: 10px; border-radius: 2px; }
-  @media (max-width: 640px) { .rolebar { grid-template-columns: 52px minmax(0, 1fr); } .rolebar .rn { display: none; } }
+  @media (max-width: 640px) { .rolebar, .rolebar.wide { grid-template-columns: 72px minmax(0, 1fr); } .rolebar .rn { display: none; } }
   .chart svg { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
   .chart .glow { fill: none; stroke: var(--series-1); stroke-width: 7; opacity: .28; }
   .chart .line2 { fill: none; stroke: var(--series-2); stroke-width: 2; stroke-dasharray: 6 4; stroke-linejoin: round; }
@@ -1554,7 +1556,7 @@ function gearHero(p) {
       gap ? el("span", { class: "muted" }, gap) : null,
       p.pace == null ? null : el("span", { class: "muted", title: "Durchschnitt der letzten 7 Tage" }, `${signed(p.pace, 1)} / Tag`)),
     el("div", { class: "srs" }, ...rows),
-    cls && sp ? el("p", { class: "note" }, `Strich: Median von ${cls.n} Spielern mit gleichem Hauptwert (${cls.main.toUpperCase()}) und ähnlichem Wert${cls.band ? ", Band: mittlere 80 %" : ""}.`) : null);
+    isBetaView() && cls && sp ? el("p", { class: "note" }, `Strich: Median von ${cls.n} Spielern mit gleichem Hauptwert (${cls.main.toUpperCase()}) und ähnlichem Wert${cls.band ? ", Band: mittlere 80 %" : ""}.`) : null);
 }
 
 // What a player's gear line can be compared with: the top-100 border, place 1, the next place up, anyone.
@@ -1617,6 +1619,8 @@ async function viewPlayer(s, login) {
       p.active === false ? el("span", { class: "tag" }, "laut Gilde inaktiv") : null,
       gameLink(`/spieler/${login}`, "Im Spiel"), el("a", { href: `#/abspann/${encodeURIComponent(login)}` }, "Abspann"), shareButton(p, login), meButton(login)),
     el("div", { class: "grid two" }, hero, chartCard("Ausrüstungswert", p.series.gear, { until: s.generated, compare: gearCompare(s, p, login) })),
+    !isBetaView() && p.profile ? profileCard(p.profile) : null,
+    !isBetaView() && p.watch && p.watch.items ? itemsCard(p.watch.items) : null,
     hasGear ? gearCard(p.watch.slots, p.power) : null,
     hasGear ? upgradePlanCard(p.watch.slots) : null,
     // Prognose (Endstand once the season is over) and Gilde in one card, side by side
@@ -2500,6 +2504,81 @@ async function viewGame(s, sub) {
   }
   if (sub === "verbessern") return viewUpgrade(s);
   if (sub === "regeln") return [...viewRules(s), ...await viewChanges(s)];
+  if (sub === "klassen") return viewClasses(s);
+}
+// ---- Season 1: classes, specs and roles ----
+const ATTRS = ["Stärke", "Beweglichkeit", "Intelligenz", "Ausdauer", "Rüstung"];
+const ATTRS_SHORT = ["STÄ", "BEW", "INT", "AUS", "RÜS"];  // the game's own short names, for the narrow bar labels
+const CLASS_MAIN = { KRIEGER: 0, SCHURKE: 1, JAEGER: 1, MAGIER: 2, PRIESTER: 2 };  // index into ATTRS
+const RARITY = { GEWOEHNLICH: "Gewöhnlich", SELTEN: "Selten", EPISCH: "Episch", LEGENDAER: "Legendär" };
+const S1_SLOTS = [["WEAPON", "Waffe"], ["SHIELD", "Schild"], ["HELMET", "Helm"], ["CHESTPLATE", "Brustpanzer"],
+  ["GLOVES", "Handschuhe"], ["LEGGINGS", "Beinschutz"], ["BOOTS", "Stiefel"], ["RING", "Ring"], ["RING_2", "Ring"]];
+// Level, class, spec, role and the five stats from the profile (Season 1); the class's main stat is marked.
+function profileCard(pr) {
+  const attrs = pr.attrs || [];
+  const max = Math.max(1, ...attrs) * 1.1, main = CLASS_MAIN[pr.cls];
+  return card("Figur", el("div", { class: "grid two" },
+    el("dl", { class: "facts" },
+      el("dt", {}, "Stufe"), el("dd", {}, pr.lvl == null ? "-" : fmtInt(pr.lvl)),
+      el("dt", {}, "Klasse"), el("dd", {}, pr.cls ? classLabel(pr.cls) : "noch keine (kommt mit dem ersten Kampf)"),
+      el("dt", {}, "Spezialisierung"), el("dd", {}, pr.spec ? `${specLabel(pr.spec)} (${roleLabel(pr.role === "HEAL" ? "SUPPORT" : pr.role)})` : "-")),
+    attrs.length ? el("div", { class: "srs" }, ...ATTRS.map((name, i) => el("div", { class: "sr " + (i === main ? "atk" : "def"), title: i === main ? "Hauptwert der Klasse" : "" },
+      el("span", { title: name }, ATTRS_SHORT[i]), el("div", { class: "bar" }, el("div", { style: `width:${100 * (attrs[i] || 0) / max}%` })), el("b", {}, fmtInt(attrs[i] || 0))))) : el("span")),
+    el("p", { class: "note" }, "Stärke, Beweglichkeit, Intelligenz, Ausdauer und Rüstung mit Ausrüstung und Talenten, wie das Profil sie zeigt; hervorgehoben der Hauptwert der Klasse."));
+}
+// The worn items (watchlist only): [name, item level, rarity, str, agi, int, sta, armor, set, main stat, type, durability, bound].
+function itemsCard(items) {
+  const rows = S1_SLOTS.filter(([k]) => items[k]).map(([k, label]) => [label, items[k]]);
+  if (!rows.length) return null;
+  const stats = (it) => ATTRS.map((n, i) => it[3 + i] ? `${n} ${fmtInt(it[3 + i])}` : null).filter(Boolean).join(", ") || "-";
+  return card("Getragene Ausrüstung", el("div", { class: "scroll" }, table([
+    { label: "Platz", get: ([l]) => l },
+    { label: "Stück", get: ([, it]) => it[0] },
+    { label: "Item-Level", short: "iLvl", num: true, get: ([, it]) => fmtInt(it[1]) },
+    { label: "Seltenheit", sm: false, get: ([, it]) => RARITY[it[2]] || it[2] || "-" },
+    { label: "Werte", sm: false, get: ([, it]) => stats(it) },
+    { label: "Haltbarkeit", sm: false, num: true, get: ([, it]) => it[11] == null ? "-" : `${fmtInt(it[11])} %` },
+  ], rows)), el("p", { class: "note" }, `${rows.length} von 9 Plätzen belegt. Nur für Spieler auf der Beobachtungsliste.`));
+}
+const CLASS_LABELS = { KRIEGER: "Krieger", SCHURKE: "Schurke", JAEGER: "Jäger", MAGIER: "Magier", PRIESTER: "Priester" };
+const SPEC_LABELS = { SCHUTZ: "Schutz", WAFFEN: "Waffen", MEUCHELN: "Meucheln", TAEUSCHUNG: "Täuschung",
+  TREFFSICHERHEIT: "Treffsicherheit", TIERHERRSCHAFT: "Tierherrschaft", FEUER: "Feuer", FROST: "Frost",
+  HEILIG: "Heilig", SCHATTEN: "Schatten" };
+// The role follows the spec; the colors are the Beta's (DEF tank, ATK damage, SUP support/heal).
+const S1_ROLES = [["TANK", "Schutz", "def"], ["FIGHTER", "Schaden", "atk"], ["HEAL", "Heilung", "sup"]];
+const classLabel = (c) => CLASS_LABELS[c] || c || "-";
+const specLabel = (s) => SPEC_LABELS[s] || s || "-";
+function roleBar(label, roles, n) {
+  const pc = wholePercents(S1_ROLES.map(([k]) => roles[k] || 0));
+  return el("div", { class: "rolebar wide" }, el("span", { class: "rl", title: label }, label),
+    el("div", { class: "rtrack" }, ...S1_ROLES.map(([k, name, cls], i) => roles[k]
+      ? el("span", { class: `rseg ${cls}`, style: `flex:${roles[k]}`, title: `${name}: ${roles[k]} von ${n}` }, pc[i] >= 8 ? `${pc[i]} %` : "") : null)),
+    el("span", { class: "muted rn" }, `${fmtInt(n)} Spieler`));
+}
+function viewClasses(s) {
+  const c = s.classes;
+  if (!c) return [card("Klassen", el("p", { class: "note" }, "Noch keine Klassen erfasst."))];
+  const legend = el("div", { class: "legend" }, ...S1_ROLES.map(([, name, cls]) => el("span", {}, el("i", { class: `rkey ${cls}` }), name)));
+  const guilds = Object.entries(c.guilds).filter(([, g]) => g.n >= 5);
+  const classKeys = Object.keys(CLASS_LABELS);
+  return [
+    card("Rollen", roleBar("Alle", c.roles, c.n), ...guilds.map(([g, v]) => roleBar(g, v.roles, v.n)), legend,
+      el("p", { class: "note" }, `Aktive Spieler mit gelesenem Profil und gewählter Klasse: ${fmtInt(c.n)}, dazu ${fmtInt(c.none)} noch ohne Klasse. `
+        + "Die Rolle folgt der Spezialisierung: Schutz (Krieger) zieht die Treffer, Heilig (Priester) heilt, alle anderen machen Schaden. Gilden ab 5 erfassten Spielern.")),
+    card("Klassen und Spezialisierungen", el("div", { class: "scroll" }, table([
+      { label: "Klasse", get: (r) => classLabel(r.cls) },
+      { label: "Spezialisierung", get: (r) => specLabel(r.spec) },
+      { label: "Rolle", sm: false, get: (r) => roleLabel(r.role === "HEAL" ? "SUPPORT" : r.role) },
+      { label: "Spieler", num: true, get: (r) => fmtInt(r.n) },
+      { label: "Anteil", num: true, get: (r) => pctv(r.share) },
+      { label: "Ø Stufe", num: true, title: "Median der Stufe", get: (r) => fmtDec(r.lvl, 1) },
+    ], c.specs))),
+    guilds.length ? card("Klassen je Gilde", el("div", { class: "scroll" }, table([
+      { label: "Gilde", get: ([g]) => g },
+      ...classKeys.map((k) => ({ label: CLASS_LABELS[k], num: true, get: ([, v]) => v.classes[k] ? `${fmtInt(v.classes[k])} (${fmtDec(100 * v.classes[k] / v.n, 0)} %)` : "-" })),
+      { label: "Erfasst", num: true, get: ([, v]) => fmtInt(v.n) },
+    ], guilds)), el("p", { class: "note" }, "Anzahl und Anteil an den erfassten Spielern der Gilde.")) : null,
+  ].filter(Boolean);
 }
 function viewRules(s) {
   const now = s.rules.now;
@@ -3506,7 +3585,7 @@ const SECTIONS = {
                render: viewRanks },
   gilden: { subs: (s) => [["vergleich", "Vergleich"], ["zeitraffer", "Zeitraffer"], ...s.guilds.map((g) => [g.login, g.name || g.login])], render: viewGuild,
             dropdown: true },
-  spiel: { subs: () => [["regeln", "Regeln"], ...(isBetaView() ? [["hoechstwerte", "Höchstwerte"], ["formen", "Formen"], ["spezial", "Spezialitems"], ["verbessern", "Verbessern"]] : [])],
+  spiel: { subs: () => [["regeln", "Regeln"], ...(isBetaView() ? [] : [["klassen", "Klassen"]]), ...(isBetaView() ? [["hoechstwerte", "Höchstwerte"], ["formen", "Formen"], ["spezial", "Spezialitems"], ["verbessern", "Verbessern"]] : [])],
            alias: { aenderungen: "regeln", ausruestung: "hoechstwerte", maximum: "hoechstwerte" }, render: viewGame },
   kaempfe: { subs: () => [["uebersicht", "Übersicht"], ["kraft", "Kampfkraft"], ["auszahlung", "Auszahlung"], ["beute", "Beute"], ["letzte", "Letzte Kämpfe"]],
              render: viewFights },

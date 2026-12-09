@@ -57,6 +57,11 @@ haben dieselben Felder wie in der Beta (geprüft am 09.12.2026 vor dem Start; ne
 Anfrage, damit der erste Sammelstand und mit ihm der Saisonbeginn der Seite der Start selbst ist. Beim ersten Lauf sind
 Kampf- und Detailcursor, Profilcache, erste Bosssiege und Empfehlungen leer.
 
+Der Bau fasst daraus `summary.classes` zusammen (`build.class_mix`): Klassen, Spezialisierungen und die Rollen, die
+daraus folgen (`build.SPEC_ROLES`: Schutz zieht die Treffer, Heilig heilt, alle anderen machen Schaden), unter den
+aktiven Spielern mit gelesenem Profil, gesamt und je Gilde. Die Spielerseite bekommt `profile` (Stufe, Klasse,
+Spezialisierung, Rolle, die fünf Werte); die Seite zeigt sie unter Spiel, Klassen und auf jeder Spielerseite.
+
 Season 1 ersetzt Angriff, Verteidigung und Unterstützung durch Stärke, Beweglichkeit, Intelligenz, Ausdauer und
 Rüstung, dazu Klassen und Stücke mit Item-Level und Seltenheit. Die Rangliste führt weiter `attack`, `defense`, `support`
 und `gearScore` als Abbildung dieser Werte (ein Stab mit Intelligenz 5 und Ausdauer 3 steht dort als Unterstützung 3);

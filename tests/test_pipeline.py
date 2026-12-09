@@ -716,3 +716,22 @@ class AbspannSummaryTests(unittest.TestCase):
             self.assertEqual((current["players"], current["board"][0]["gear"]), (1, 100))
             self.assertEqual((current["season"]["ended"], current["since"]), (False, T0))
             self.assertTrue((Path(tmp) / "data" / "builds.json").exists())
+            self.assertIsNone(current["classes"])  # no class in any profile (Beta-like data)
+
+    def test_season1_class_mix_and_player_profile(self):
+        players = {"a": {"active": True, "guild": "karni"}, "b": {"active": True, "guild": "karni"},
+                   "c": {"active": True, "guild": "tolkin"}, "d": {"active": False, "guild": "karni"},
+                   "e": {"active": True, "guild": "karni"}}
+        details = {"a": {"lvl": 5, "cls": "JAEGER", "spec": "TIERHERRSCHAFT", "ilvl": 2},
+                   "b": {"lvl": 3, "cls": "PRIESTER", "spec": "HEILIG", "ilvl": 1},
+                   "c": {"lvl": 7, "cls": "KRIEGER", "spec": "SCHUTZ", "ilvl": 3},
+                   "d": {"lvl": 9, "cls": "MAGIER", "spec": "FEUER"},  # inactive: not counted
+                   "e": {"lvl": 1, "cls": None, "spec": None}}  # no class yet
+        mix = build.class_mix(players, details)
+        self.assertEqual((mix["n"], mix["none"]), (3, 1))
+        self.assertEqual(mix["roles"], {"FIGHTER": 1, "HEAL": 1, "TANK": 1})
+        self.assertEqual(mix["guilds"]["karni"], {"n": 2, "classes": {"JAEGER": 1, "PRIESTER": 1},
+                                                  "roles": {"FIGHTER": 1, "HEAL": 1}})
+        self.assertEqual({r["spec"]: r["role"] for r in mix["specs"]},
+                         {"TIERHERRSCHAFT": "FIGHTER", "HEILIG": "HEAL", "SCHUTZ": "TANK"})
+        self.assertIsNone(build.class_mix(players, {"a": {"atk": 3, "def": 1, "sup": 0}}))  # Beta profiles

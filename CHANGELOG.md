@@ -52,6 +52,7 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 ### Geändert
 
 - Ohne Saisonauswahl öffnet die Seite die aktuelle Saison statt des Beta-Archivs. Höchstwerte, Formen, Spezialitems und Verbessern gelten für die Beta und stehen nur im Archiv.
+- In Season 1 zeigt die Seite keine Aufteilung auf ATK, DEF und SUP mehr (Rangliste, Spielerseite, Rollen in der Top 100, Verteilungskarte) und keine Schadensminderung nach Verteidigung: Season 1 rechnet mit fünf Werten, und die Rolle folgt der Spezialisierung. Im Beta-Archiv bleibt alles wie gehabt.
 
 ## 2026.11.29 (29.11.2026)
 

@@ -1332,9 +1332,10 @@ function viewRanks(s, sub) {
       { label: "Abstand", num: true, title: "Rückstand auf den Platz davor. Bei gleichem Ausrüstungswert in Silber", get: gapCell },
       { label: "24 h", num: true, title: "Änderung des Ausrüstungswerts", get: (r) => delta(r.day) },
       { label: "Pro Tag", num: true, sm: false, title: "Ausrüstungswert, Durchschnitt der letzten 7 Tage", get: (r) => r.pace == null ? "-" : fmtDec(r.pace) },
-      { label: "ATK", num: true, sm: false, get: (r) => fmtInt(r.atk) },
-      { label: "DEF", num: true, sm: false, get: (r) => fmtInt(r.def) },
-      { label: "SUP", num: true, sm: false, get: (r) => fmtInt(r.sup) },
+      // Season 1's board shows its five stats only as this old mapping: the columns stay in the Beta archive
+      ...(isBetaView() ? [{ label: "ATK", num: true, sm: false, get: (r) => fmtInt(r.atk) },
+        { label: "DEF", num: true, sm: false, get: (r) => fmtInt(r.def) },
+        { label: "SUP", num: true, sm: false, get: (r) => fmtInt(r.sup) }] : []),
     ], s.board),
     el("p", { class: "note" }, "Bei gleichem Ausrüstungswert entscheidet das Silber: wer mehr hat, steht weiter oben. Der Abstand zeigt, wie weit es bis zum Platz davor fehlt, bei Gleichstand in Silber. Platz 1 hat keinen: sein Vorsprung ist der Rückstand von Platz 2."),
   ];
@@ -1538,7 +1539,7 @@ function gearHero(p) {
   const max = Math.max(1, ...["atk", "def", "sup"].flatMap((k) => [sp ? sp[k] : 0, cls ? (cls.band ? cls.band[k][1] : cls.med[k]) : 0])) * 1.1;
   const at = (v) => `${100 * v / max}%`;
   const clsName = cls && `${cls.n} ${cls.n === 1 ? "Spieler" : "Spielern"} mit ${{ atk: "ATK", def: "DEF", sup: "SUP" }[cls.main]} als Hauptwert um ${fmtInt(cls.gear)} Punkte`;
-  const rows = sp ? [["ATK", "atk"], ["DEF", "def"], ["SUP", "sup"]].map(([label, k]) => el("div", { class: `sr ${k}` }, label,
+  const rows = !isBetaView() ? [] : sp ? [["ATK", "atk"], ["DEF", "def"], ["SUP", "sup"]].map(([label, k]) => el("div", { class: `sr ${k}` }, label,
     el("div", { class: "bar" }, el("div", { style: `width:${100 * sp[k] / max}%` }),
       cls && cls.band ? el("i", { class: "band", style: `left:${at(cls.band[k][0])};width:${at(cls.band[k][1] - cls.band[k][0])}`, title: `10 bis 90 %: ${fmtInt(cls.band[k][0])} bis ${fmtInt(cls.band[k][1])}` }) : null,
       cls ? el("i", { class: "peer", style: `left:${at(cls.med[k])}`, title: `Median von ${clsName}: ${fmtInt(cls.med[k])}` }) : null),
@@ -1609,7 +1610,7 @@ async function viewPlayer(s, login) {
       `#${fmtInt(g.donation_rank)} mit ${fmtSilver(g.donated)}` + (g.donation_gap ? `, ${fmtSilver(g.donation_gap)} bis zum nächsten` : "")))
     : el("p", { class: "note" }, "In keiner Gilde.");
 
-  const split = p.split && p.split.atk != null ? p.split : null;
+  const split = isBetaView() && p.split && p.split.atk != null ? p.split : null;  // the DEF curve is the Beta's
   const hasGear = p.watch && p.watch.slots && Object.keys(p.watch.slots).length;
   const out = [
     el("div", { class: "head start" }, el("h1", {}, p.name), g ? el("a", { href: `#/gilden/${g.login}` }, g.name) : null,
@@ -1631,8 +1632,8 @@ async function viewPlayer(s, login) {
       card("Statistik", el("dl", { class: "facts" },
         STAT_ROWS.flatMap(([name, fn]) => [el("dt", {}, name), el("dd", {}, fn(st))])),
         // the damage reduction directly above its curve
-        el("dl", { class: "facts redfacts" },
-          el("dt", {}, "Schadensminderung"), el("dd", {}, `${fmtInt(p.watch.survival)} %, Leben ${fmtInt(p.watch.life)}`)),
+        isBetaView() ? el("dl", { class: "facts redfacts" },
+          el("dt", {}, "Schadensminderung"), el("dd", {}, `${fmtInt(p.watch.survival)} %, Leben ${fmtInt(p.watch.life)}`)) : null,
         split ? (() => { const b = el("div", { class: "chart redchart" }); requestAnimationFrame(() => reductionCurve(b, split.def, p.watch.survival)); return b; })() : null,
         split ? el("p", { class: "note" }, `Mehr Verteidigung bringt immer weniger: +10 DEF = +${fmtDec(gainPer10(split.def), 1)} Punkte.`) : null)));
   } else {
@@ -1644,7 +1645,7 @@ async function viewPlayer(s, login) {
   fold.addEventListener("toggle", () => {
     if (!fold.open || fold.dataset.built) return;
     fold.dataset.built = "1";
-    fold.append(el("div", { class: "grid two" }, buildMapCard(split, p.gear),
+    fold.append(el("div", { class: "grid two" }, isBetaView() ? buildMapCard(split, p.gear) : null,
       distributionCard("Ausrüstungswert der aktiven Spieler", [{ v: p.gear, label: `${p.name}: ${fmtInt(p.gear)}`, cls: "me" }, { v: s.top100.gear, label: `Platz 100: ${fmtInt(s.top100.gear)}`, cls: "ref" }], null, s.guilds)));
   });
   out.push(fold);
@@ -1796,7 +1797,7 @@ function viewStart(s) {
         { label: "Ø Ausrüstungswert", num: true, get: (g) => fmtDec(g.avg_gear, 1) },
       ], guilds), more("#/gilden/vergleich", "Gilden im Vergleich")] : el("p", { class: "note" }, "Noch keine Gilden mit mindestens 10 aktiven Mitgliedern.")),
     ),
-    ...[roleMixCard(s)].filter(Boolean),
+    ...[isBetaView() ? roleMixCard(s) : null].filter(Boolean),  // Season 1: the spec decides the role, not the gear
     distributionCard("Ausrüstungswert der aktiven Spieler", [{ v: s.top100.gear, label: `Platz 100: ${fmtInt(s.top100.gear)}`, cls: "ref" }],
       "Jeder Balken zählt die aktiven Spieler mit diesem Ausrüstungswert; der Strich ist die Grenze zur Top 100 (aller Spieler). Alle Reiter haben dieselbe Achse der Ausrüstungswerte.", s.guilds),
     card("Zuletzt", el("dl", { class: "facts" },

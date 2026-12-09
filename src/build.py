@@ -231,8 +231,8 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
                           "end": season_end if ended else None, "ended": ended},
                "rules": {"now": state.get("rules", {}), "log": h.rules_log[::-1][:60],
                          "since": h.first if state.get("rules") else None}}
-    if season == "season1":
-        # Only the rules have a confirmed schema so far.
+    if "players" not in state:
+        # Before the first collection run of a season there is nothing but (at most) the rules.
         prepare_output(out, summary)
         if include_archives:
             publish_archives(data, out / "data", manifest)
@@ -624,7 +624,7 @@ def main() -> None:
     shutil.copy(Path(__file__).parent.parent / "site" / "index.html", args.out / "index.html")
     shutil.copytree(Path(__file__).parent.parent / "site" / "fonts", args.out / "fonts", dirs_exist_ok=True)
     summary = build(args.data, args.out, season=args.season, season_end=args.season_end)
-    if args.season == "beta":
+    if "players" in summary:
         print(f"{summary['players']} Spieler, {summary['runs']} Läufe, {summary['fights']['total']} Kämpfe")
     else:
         print(f"{len(summary['rules']['now'])} Regeln, {summary['runs']} Läufe")

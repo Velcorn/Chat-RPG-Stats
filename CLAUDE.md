@@ -1,7 +1,8 @@
 # CLAUDE.md
 
-Public, read-only stats dashboard for the Twitch chat RPG at rpg.sola.rip. The beta collector is paused. The Beta archive freezes data commit `c570cce3`, the first snapshot with
-the final boss win (2026-10-28 18:15:54 Berlin time). The Season 1 watcher makes three public requests per hour until it records launch.
+Public, read-only stats dashboard for the Twitch chat RPG at rpg.sola.rip. Season 1 is collected since its start (2026-12-09 16:00 Berlin
+time, `seasons.STARTS`). The Beta archive freezes data commit `c570cce3`, the first snapshot with
+the final boss win (2026-10-28 18:15:54 Berlin time).
 See README.md (German) for what the dashboard shows and how it calculates.
 
 ## Principles
@@ -54,12 +55,13 @@ Python modules live in `src/` (flat, no package; tests and tools need `PYTHONPAT
 
 - `src/collect.py`: one run (about 17 requests plus one per new fight plus the profile sweep, ~55; two parts since 0.23.0: `--part core` is published first, `--part profiles` (`read_profiles`, `profiles_state`, record line `part: "profiles"`) runs in the workflow's second job and shows on the next run's page): `snapshot` (the requests), `state_from` (flat current state, incl. the watchlist's gear per slot), `record` (only the changes).
   Writes `data/days/YYYY-MM-DD.jsonl` (one line per run) and `data/state.json` on the `data` branch. The
-  collector and build share `--season` paths in `src/seasons.py`. The dormant `season1` path is
-  `data/collections/season1/`, with its own state and day files. Both workflow jobs still use the Beta path.
+  collector and build share `--season` paths in `src/seasons.py`. The live `season1` path is
+  `data/collections/season1/`, with its own state and day files; both workflow jobs, the watchlist sync and the build
+  use it. `seasons.STARTS` skips runs (no requests) before a season's start.
 - `src/season_watch.py` and `.github/workflows/season-watch.yml`: check the public leaderboard, rules, and combat
   history once an hour (three requests) for the launch of Season 1. The main branch holds `watch/season_watch.json`
   and the first raw responses in `watch/season1_samples/`. The workflow reports the first signal on the `season-watch`
-  issue and records its UTC time as `launched`. Later runs skip requests and writes. The workflow can then be disabled.
+  issue and records its UTC time as `launched` (2026-12-01). Disabled since the cutover on 2026-12-09.
   `tests/test_season_watch.py` uses fixtures.
 - `src/backfill.py` (2026.10.27): one-off, by hand: re-reads the reports of the last ~6 days for the pay spread (`pg`) and loot counts (`lt`) into `days/<day>-backfill.jsonl` of the data branch (a `part: "backfill"` record `History` merges, not a run).
 - `src/fightstats.py`: fight statistics for `summary.json` -> `stats` (death share in won fights and per fight (`fallen`), roles, power vs recommendation, hours, channels); only sums per fight, never per player; `payout`/`payout_rows`/`payout_csv`/`loot`/`loot_rows`/`loot_csv` (2026.10.27, the page Kämpfe > Beute from `collect.loot_digest` (`lt`): counts per fight, never who got what), `pooled` (2026.10.27, `collect.pay_group` keeps each fight's pay spread as `pg`, no names): the silver a fighter got per fight type (mean, std, variance, min, median, max) for the page Kämpfe > Auszahlung and `data/payout.csv|json`.
@@ -70,11 +72,13 @@ Python modules live in `src/` (flat, no package; tests and tools need `PYTHONPAT
 - Guilds without members but with a treasury are read too (`collect.snapshot`); `build` keeps them out of `guilds` and only counts their boss results in `guild_boss`.
 - `src/finale.py` (2026.10.25): the season review's story for `summary.json` -> `finale` and (2026.10.28) the credits film's data `summary.json` -> `abspann` (`overtakes`, `growth`, `builds`, `guild_gear`; played by `viewAbspann` in `site/index.html`); `finale` (`top_story`: highest score over time, who reached it first, who held it how long; `records`: donors, Kampfkraft), from `History` only.
 - `src/archive.py`: at a season boundary, builds the final public dataset and copies it to `data/seasons/<id>/`, then updates `data/seasons.json`. It refuses to replace an existing archive and does not reset live collection state.
-- Season UI uses `DEFAULT_SEASON` in `site/index.html` to open `beta` when `?s=` is absent and the archive is listed.
-  Set it to `"current"` at the Season 1 cutover. `?s=current` shows the start page, rules (with Season 1 German
-  labels and help), and changelog. Beta routes, including shared player links and the season report, use the
+- Season UI: `DEFAULT_SEASON` in `site/index.html` is `"current"` (Season 1). The current view is the full dashboard
+  once `summary.json` has a `board`; before the first run with players it shows only start, rules (Season 1 German
+  labels and help) and changelog. The Beta item catalogs (`hoechstwerte`, `formen`, `spezial`, `verbessern`) stay
+  archive-only (`isBetaView`). Beta routes, including shared player links and the season report, use the
   data in `data/seasons/beta/`. The site changelog uses the current build's `data/changelog.json`.
-  The Season 1 build publishes rules and copies the archive from the data root. It has no default end date.
+  The build publishes only the rules while the season's state has no `players`; it copies the archive from the data
+  root. Season 1 has no default end date.
   The Beta cutoff is `seasons.BETA_END`. The build accepts `--season-end` in Unix seconds.
 - `src/watchlist.py` + `watchlist.txt`: the list (channel owners by default, others opt-in), changed by the issue form via `.github/workflows/watchlist.yml`; below the marker line `collect.AUTO_MARK` the board's top 100, rewritten by `watchlist.sync` (`--sync`, a step of `collect.yml`) whenever they change. Only the part above the marker is read in every run.
 - `collect.stat_digest`/`player_stats` (0.27.0): per fight the fighters counted by role and stat in steps of 10 (`sx`, no names), `fightstats.stat_curves` sums the won boss fights per boss for the Kampfkraft page.
@@ -83,10 +87,9 @@ Python modules live in `src/` (flat, no package; tests and tools need `PYTHONPAT
 - `docs/funktionsweise.md`: German detail: data flow, storage, watchlist, every calculation. README stays short.
 - `.pre-commit-config.yaml` (prek: ruff, tests, hygiene, plain punctuation), `.github/workflows/ci.yml` (hooks + coverage; writes
   the coverage badge with `.github/badge.py` to the `badges` branch, don't commit there), `.github/dependabot.yml`.
-- `.github/workflows/collect.yml` (`collect`): manual collection and Pages deployment on matching pushes. A failed
-  deployment is retried once after 30 seconds. The GitHub
-  schedule returns at the Season 1 cutover. The host's systemd timer (`deploy/chat-rpg-stats-collect.{service,timer}`)
-  is paused between seasons.
+- `.github/workflows/collect.yml` (`collect`): schedule every 15 minutes (fallback), manual runs and Pages deployment on
+  matching pushes. A failed deployment is retried once after 30 seconds. The host's systemd timer
+  (`deploy/chat-rpg-stats-collect.{service,timer}`) dispatches it every 5 minutes (01-09 every 15); paused between seasons.
 
 ## Game API facts
 

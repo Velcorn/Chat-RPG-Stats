@@ -22,22 +22,12 @@ nichts in den Chat. Kein offizielles Angebot des Spiels.
 
 ## Was erfasst wird
 
-Die Beta endete am 28.10.2026. Der erste Sammelstand mit dem letzten Bosssieg (18:15:54 Uhr Berliner Zeit) ist als Beta-Archiv verfügbar.
-Bis zur Umstellung auf Season 1 öffnet die Seite das Beta-Archiv. "Aktuelle Saison" im Saisonmenü
-(`?s=current`) zeigt die Spielregeln. Ranglisten, Ausrüstungsrechner und Spendenstatistiken der Beta sind im Archiv (`?s=beta`) verfügbar.
-Die planmäßige Sammlung pausiert bis zur Umstellung auf Season 1. Eine separate GitHub Action
-prüft bis zum ersten Startsignal für Season 1 stündlich drei öffentliche Schnittstellen und meldet das Signal als
-Issue. Der Vergleichsstand liegt in `watch/season_watch.json`, die Originalantworten zum Start liegen in
-`watch/season1_samples/`. Danach kann der Workflow deaktiviert werden.
-
-| Prüfung | Quelle | Anfragen pro Stunde |
-|---|---|---|
-| Felder der Rangliste, Level und Ausrüstungswert | `/api/leaderboard` | 1 |
-| Felder der Spielregeln | `/api/rules` | 1 |
-| Neue Kämpfe | `/api/combat/history` | 1 |
-
-Während der Beta lief der Sammler etwa alle 5 Minuten, von 1 bis 9 Uhr alle 15 Minuten. Er fragte die öffentlichen
-Schnittstellen ab, die das Spiel selbst ohne Anmeldung zeigt.
+Season 1 beginnt am 09.12.2026 um 16 Uhr. Ab dann sammelt der Sammler wieder etwa alle 5 Minuten, von 1 bis 9 Uhr alle
+15 Minuten, und die Seite zeigt die laufende Saison mit Ranglisten, Gilden, Kämpfen und Spielerseiten. Läufe vor dem
+Start werden übersprungen, die Daten beginnen also mit dem Start der Saison. Die Beta endete am 28.10.2026; der erste
+Sammelstand mit dem letzten Bosssieg (18:15:54 Uhr Berliner Zeit) bleibt als Beta-Archiv im Saisonmenü (`?s=beta`).
+Die Tabellen zu Höchstwerten, Formen, Spezialitems und Verbessern gelten für die Beta und stehen nur im Archiv.
+Der Sammler fragt die öffentlichen Schnittstellen ab, die das Spiel selbst ohne Anmeldung zeigt.
 
 | Daten | Quelle | Anfragen pro Lauf |
 |---|---|---|

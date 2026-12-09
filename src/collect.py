@@ -20,7 +20,7 @@ from pathlib import Path
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
-from seasons import COLLECTIONS, collection_dir
+from seasons import COLLECTIONS, STARTS, collection_dir
 
 BASE = "https://rpg.sola.rip"
 BERLIN = ZoneInfo("Europe/Berlin")
@@ -500,6 +500,9 @@ def main() -> int:
                     help="core: everything but the profiles (the page is published after it); profiles: only those")
     args = ap.parse_args()
     now = datetime.now(BERLIN)
+    if now.timestamp() < STARTS.get(args.season, 0):
+        print("Die Saison hat noch nicht begonnen, Lauf übersprungen.")
+        return 0
     site = Site()
     data = collection_dir(args.data, args.season)
     state_file = data / "state.json"

@@ -2,6 +2,7 @@
 import io
 import json
 import re
+import shutil
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -702,3 +703,16 @@ class AbspannSummaryTests(unittest.TestCase):
             self.assertFalse((target / "builds.json").exists())
             archived = json.loads((target / "seasons" / "beta" / "summary.json").read_text("utf-8"))
             self.assertEqual((archived["season"], archived["board"][0]["gear"]), (beta, 100))
+
+    def test_season1_gets_the_full_dashboard_once_players_are_collected(self):
+        pipe = Pipeline()
+        pipe.run(snap({"karni": [member("a", 100)]}, board=[("a", 100, 100, 0, 0)]), T0)
+        season1 = pipe.data / "collections" / "season1"
+        season1.mkdir(parents=True)
+        shutil.move(pipe.data / "state.json", season1 / "state.json")
+        shutil.move(pipe.data / "days", season1 / "days")
+        with tempfile.TemporaryDirectory() as tmp:
+            current = build.build(pipe.data, Path(tmp), season="season1")
+            self.assertEqual((current["players"], current["board"][0]["gear"]), (1, 100))
+            self.assertEqual((current["season"]["ended"], current["since"]), (False, T0))
+            self.assertTrue((Path(tmp) / "data" / "builds.json").exists())

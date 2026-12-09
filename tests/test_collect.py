@@ -6,7 +6,7 @@ import tempfile
 import unittest
 import urllib.error
 from contextlib import redirect_stdout
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -344,6 +344,7 @@ class MainTests(unittest.TestCase):
         lines = (data / "days" / "2026-09-30.jsonl").read_text().splitlines()
         self.assertEqual([json.loads(line).get("part") for line in lines], [None, "profiles"])
 
+    @mock.patch.dict(collect.STARTS, {"season1": 0})
     def test_season1_parts_start_fresh_without_touching_beta(self):
         _, data, _, _ = self.run_main(now=self.NOON)
         beta = data / "state.json"
@@ -370,6 +371,20 @@ class MainTests(unittest.TestCase):
         self.assertEqual([json.loads(line).get("part") for line in lines], [None, "profiles"])
         self.assertEqual(json.loads(beta.read_text()), old)
         self.assertEqual(beta_day.read_bytes(), original_history)
+
+    def test_a_season_is_not_collected_before_it_starts(self):
+        snapshot = mock.Mock()
+        start = datetime.fromtimestamp(collect.STARTS["season1"], collect.BERLIN)
+        code, data, out, printed = self.run_main(now=start - timedelta(minutes=1), args=("--season", "season1"),
+                                                 snapshot=snapshot)
+        self.assertEqual(code, 0)
+        snapshot.assert_not_called()
+        self.assertFalse((data / "collections").exists())
+        self.assertFalse(out.exists())
+        self.assertIn("noch nicht begonnen", printed)
+        self.run_main(now=start, args=("--season", "season1"), data=data, snapshot=mock.Mock(
+            return_value=snap({"karni": [member("a", 100)]})))
+        self.assertTrue((data / "collections" / "season1" / "state.json").exists())
 
     def test_it_collects_at_night_too(self):
         _, data, out, _ = self.run_main(now=self.NIGHT)

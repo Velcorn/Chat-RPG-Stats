@@ -538,7 +538,7 @@ const REPO = location.hostname.endsWith(".github.io")
   ? `${location.hostname.split(".")[0]}/${location.pathname.split("/")[1]}` : "Velcorn/Chat-RPG-Stats";
 const WATCH_FORM = `https://github.com/${REPO}/issues/new?template=watchlist.yml`;
 
-const DEFAULT_SEASON = "beta";
+const DEFAULT_SEASON = "current";
 const requestedSeason = new URLSearchParams(location.search).get("s");
 let SEASON_ID = "";
 const isBetaView = () => SEASON_ID === "beta";
@@ -3483,8 +3483,9 @@ async function viewAbspann(s) {
 
 // ---- routing ----
 // Each section has sub pages (one per ranking, guild or fight table), shown as a second tab row.
+// Before the first collection run of a season the summary has only the rules.
 function viewCurrentStart() {
-  return [card("Season 1", el("p", { class: "note" }, "Die Statistiken für Season 1 werden vorbereitet."),
+  return [card("Season 1", el("p", { class: "note" }, "Die Sammlung für Season 1 beginnt mit dem Start der Saison."),
     el("p", {}, el("a", { href: "#/spiel/regeln" }, "Regeln des Spiels")))];
 }
 
@@ -3493,7 +3494,7 @@ const SECTIONS = {
   changelog: { subs: () => [], render: viewSiteChanges },
   abspann: { subs: () => [], render: viewMyAbspann },
   saison: { subs: (d) => d.abspann ? [["abspann", "Abspann"], ["seite", "Als Seite lesen"]] : [], render: (d, sub) => sub === "seite" ? viewSeason(d) : viewAbspann(d) },
-  start: { subs: () => [], render: (s) => isBetaView() ? viewStart(s) : viewCurrentStart() },
+  start: { subs: () => [], render: (s) => s.board ? viewStart(s) : viewCurrentStart() },
   rangliste: { subs: () => [["ausruestungswert", "Ausrüstungswert"], ["kampfkraft", "Kampfkraft"], ["aufsteiger", "Aufsteiger"], ["zeitraffer", "Zeitraffer"]],
                render: viewRanks },
   gilden: { subs: (s) => [["vergleich", "Vergleich"], ["zeitraffer", "Zeitraffer"], ...s.guilds.map((g) => [g.login, g.name || g.login])], render: viewGuild,
@@ -3523,21 +3524,21 @@ async function initSeasons() {
 async function route() {
   $("suggest").hidden = true; $("q").value = "";
   const [, name, arg] = location.hash.split("/");
-  const beta = isBetaView();
-  let view = "start";
-  if (beta && name === "spieler") view = "player";
-  else if (beta ? Object.hasOwn(SECTIONS, name) : CURRENT_VIEWS.has(name)) view = name;
-  const report = (view === "saison" || view === "abspann") && (!SEASON_ID || requestedSeason === null);
-  $("season").value = report ? "report" : SEASON_ID ? `archive:${SEASON_ID}` : "live";
-  for (const a of document.querySelectorAll("header .tabs a")) {
-    a.hidden = !beta && !CURRENT_VIEWS.has(a.dataset.view);
-    a.toggleAttribute("aria-current", a.dataset.view === view);
-  }
-  const search = document.querySelector(".search");
-  search.hidden = !beta;
   let s;
   try { s = await load("summary.json"); }
   catch { $("view").replaceChildren(card("Keine Daten", el("p", { class: "note" }, "Die Daten konnten nicht geladen werden."))); return; }
+  const full = Boolean(s.board);  // false only before the first collection run of a season
+  let view = "start";
+  if (full && name === "spieler") view = "player";
+  else if (full ? Object.hasOwn(SECTIONS, name) : CURRENT_VIEWS.has(name)) view = name;
+  const report = (view === "saison" || view === "abspann") && (!SEASON_ID || requestedSeason === null);
+  $("season").value = report ? "report" : SEASON_ID ? `archive:${SEASON_ID}` : "live";
+  for (const a of document.querySelectorAll("header .tabs a")) {
+    a.hidden = !full && !CURRENT_VIEWS.has(a.dataset.view);
+    a.toggleAttribute("aria-current", a.dataset.view === view);
+  }
+  const search = document.querySelector(".search");
+  search.hidden = !full;
   const login = decodeURIComponent(arg || "").toLowerCase();
   let parts;
   if (view === "player") {
@@ -3562,7 +3563,7 @@ async function route() {
   const header = document.querySelector("header");
   if (view !== "start" && search.parentNode !== header) header.insertBefore(search, header.querySelector(".tabs"));
   $("view").replaceChildren(...parts.filter(Boolean));
-  if (beta && view === "start") $("hero-search").replaceWith(search);
+  if (full && view === "start") $("hero-search").replaceWith(search);
   $("repo-link").href = `https://github.com/${REPO}`;
   $("ver").textContent = [s.version ? `v${s.version}` : "", `Stand ${fmtTime(s.generated)}`].filter(Boolean).join(" | ");
   document.title = view === "player" ? `${login} | Chat-RPG Statistik`
@@ -3571,7 +3572,7 @@ async function route() {
   const requests = ld && ld.per_run ? `, zusammen etwa ${fmtInt(ld.per_run * ld.runs_per_day)} Anfragen am Tag: ${fmtInt(ld.per_run)} pro Lauf, ${fmtInt(ld.runs_per_day)} Läufe` : "";
   $("footer").replaceChildren(`${s.season?.archived ? "Archivstand" : "Stand"} ${fmtTime(s.generated)}${s.since ? `, Daten seit ${fmtSince(s.since)}` : ""}. Liest nur öffentliche Daten von `,
     el("a", { href: "https://rpg.sola.rip" }, "rpg.sola.rip"),
-    !beta ? " (ohne Anmeldung). Kein offizielles Angebot des Spiels. Fast komplett vibe-coded (von einer KI geschrieben, nur stichprobenartig geprüft). "
+    !full ? " (ohne Anmeldung). Kein offizielles Angebot des Spiels. Fast komplett vibe-coded (von einer KI geschrieben, nur stichprobenartig geprüft). "
     : s.season?.ended ? ` (ohne Anmeldung). Die Sammlung ist beendet, die Zahlen sind der letzte Stand.`
     : ` (etwa alle 5 Minuten, von 1 bis 9 Uhr alle 15, ohne Anmeldung${requests}). Kein offizielles Angebot des Spiels. Fast komplett vibe-coded (von einer KI geschrieben, nur stichprobenartig geprüft), die Zahlen sind Schätzungen. `,
     el("a", { href: `https://github.com/${REPO}` }, "Quellcode und Beobachtungsliste"), ". ",

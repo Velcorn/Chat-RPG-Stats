@@ -42,6 +42,16 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 | 0.45.10 | 2026.10.15 |
 | 0.45.9 | 2026.10.15 |
 
+## 2026.12.09 (09.12.2026)
+
+### Neu
+
+- Season 1: Ab dem Start am 09.12.2026 um 16 Uhr sammelt die Seite wieder und zeigt die laufende Saison mit Ranglisten, Gilden, Kämpfen und Spielerseiten.
+
+### Geändert
+
+- Ohne Saisonauswahl öffnet die Seite die aktuelle Saison statt des Beta-Archivs. Höchstwerte, Formen, Spezialitems und Verbessern gelten für die Beta und stehen nur im Archiv.
+
 ## 2026.11.29 (29.11.2026)
 
 ### Neu

@@ -57,7 +57,12 @@ Python modules live in `src/` (flat, no package; tests and tools need `PYTHONPAT
   Writes `data/days/YYYY-MM-DD.jsonl` (one line per run) and `data/state.json` on the `data` branch. The
   collector and build share `--season` paths in `src/seasons.py`. The live `season1` path is
   `data/collections/season1/`, with its own state and day files; both workflow jobs, the watchlist sync and the build
-  use it. `seasons.STARTS` skips runs (no requests) before a season's start.
+  use it. `seasons.STARTS` skips runs (no requests) before a season's start. Season 1 profiles have no attack/defense/
+  support (the board keeps them as a mapping of the five stats): `profile_values`/`profile_details` add `lvl`, `cls`,
+  `spec`, `attrs` (`ATTRS` order), `ilvl` to `details`; `watch_entry` keeps Season 1 pieces as `items` instead of the
+  Beta `slots` (whose layout `observed`, `slot_sum` and the gear card compute with) plus `fp` (`board_fp`, the board
+  entry at read time; a changed one makes a top profile due, at most `TOP_READS` a run); `guild_state` adds
+  `buildings` and `tax`. The pages still show Beta views; a Season 1 rework can rebuild from the day files.
 - `src/season_watch.py` and `.github/workflows/season-watch.yml`: check the public leaderboard, rules, and combat
   history once an hour (three requests) for the launch of Season 1. The main branch holds `watch/season_watch.json`
   and the first raw responses in `watch/season1_samples/`. The workflow reports the first signal on the `season-watch`

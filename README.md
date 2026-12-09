@@ -27,7 +27,10 @@ Season 1 beginnt am 09.12.2026 um 16 Uhr. Ab dann sammelt der Sammler wieder etw
 Start werden übersprungen, die Daten beginnen also mit dem Start der Saison. Die Beta endete am 28.10.2026; der erste
 Sammelstand mit dem letzten Bosssieg (18:15:54 Uhr Berliner Zeit) bleibt als Beta-Archiv im Saisonmenü (`?s=beta`).
 Die Tabellen zu Höchstwerten, Formen, Spezialitems und Verbessern gelten für die Beta und stehen nur im Archiv.
-Der Sammler fragt die öffentlichen Schnittstellen ab, die das Spiel selbst ohne Anmeldung zeigt.
+Der Sammler fragt die öffentlichen Schnittstellen ab, die das Spiel selbst ohne Anmeldung zeigt. Für Season 1 hebt er
+aus den Spielerseiten zusätzlich Stufe, Klasse, Spezialisierung, die fünf Werte, das mittlere Item-Level und die
+getragenen Stücke (Item-Level, Seltenheit, Werte, Set) auf, aus den Gildenseiten die Gebäudestufen und die Steuer. Die
+Seite zeigt vorerst noch die Ansichten der Beta; die neuen Werte stehen von Anfang an in den Daten.
 
 | Daten | Quelle | Anfragen pro Lauf |
 |---|---|---|
@@ -41,7 +44,7 @@ Der Sammler fragt die öffentlichen Schnittstellen ab, die das Spiel selbst ohne
 | Regeln des Spiels (für den Änderungsverlauf) | Regeln | 1 |
 | Erste Siege der Gilden über jeden Boss | Erstkills | 1 pro Tag |
 | Spieler auf der Beobachtungsliste | Spielerseite | 1 pro Spieler |
-| Top 100 der Rangliste (ohne Liste) | Spielerseite | 100 einmal am Tag im ersten Lauf, sonst nur, wessen Ausrüstungswert sich seit dem letzten Profil geändert hat (etwa 6 je Lauf) |
+| Top 100 der Rangliste (ohne Liste) | Spielerseite | 100 einmal am Tag im ersten Lauf, sonst nur, wessen Eintrag in der Rangliste sich seit dem letzten Profil geändert hat (höchstens 30 je Lauf) |
 
 Ein Sammellauf machte etwa 75 Anfragen (rund 16 für Ranglisten, Gilden, Kämpfe und Kanäle, die zuerst auf die Seite kamen, den Rest für Profile danach) und eine pro neuem Kampf, im Abstand von 2 Sekunden. Bei 12 Läufen pro Stunde (von 1 bis 9 Uhr 4)
 (224 am Tag) kommt über den Tag eine entsprechend große Zahl zusammen, egal wie viele Leute die Seite ansehen: Besucher lesen nur fertige Dateien. Die Seite nennt diese Zahl

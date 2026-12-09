@@ -55,7 +55,20 @@ beide Sammlerjobs, der Abgleich der Beobachtungsliste und der Bau `--season seas
 haben dieselben Felder wie in der Beta (geprüft am 09.12.2026 vor dem Start; neu ist nur die Regel
 `marketMinTwitchAgeDays`). Läufe vor `seasons.STARTS` (Season 1: 09.12.2026, 16 Uhr, `startsAt` des Spiels) enden ohne
 Anfrage, damit der erste Sammelstand und mit ihm der Saisonbeginn der Seite der Start selbst ist. Beim ersten Lauf sind
-Kampf- und Detailcursor, Profilcache, erste Bosssiege und Empfehlungen leer. Solange der Stand noch keine Spieler
+Kampf- und Detailcursor, Profilcache, erste Bosssiege und Empfehlungen leer.
+
+Season 1 ersetzt Angriff, Verteidigung und Unterstützung durch Stärke, Beweglichkeit, Intelligenz, Ausdauer und
+Rüstung, dazu Klassen und Stücke mit Item-Level und Seltenheit. Die Rangliste führt weiter `attack`, `defense`, `support`
+und `gearScore` als Abbildung dieser Werte (ein Stab mit Intelligenz 5 und Ausdauer 3 steht dort als Unterstützung 3);
+die Spielerseite hat keine der drei alten Angaben mehr. Der Sammler behält deshalb in `details` die Werte der
+Rangliste und ergänzt aus jedem gelesenen Profil (`collect.profile_values`) `lvl`, `cls`, `spec`, `attrs` (die fünf
+Werte in der Reihenfolge `collect.ATTRS`) und `ilvl`; die Rangliste liefert `lvl` und `pieces` (angelegte Stücke).
+Bei Profilen mit Season-1-Stücken ersetzt `watch.<login>.items` die Beta-Liste `slots`: je Platz Name, Item-Level,
+Seltenheit, die fünf Werte, Set, Hauptwert, Waffen- oder Rüstungstyp, Haltbarkeit und gebunden. Dazu kommt `fp`, der
+Eintrag der Rangliste (Wert, die drei alten Angaben, angelegte Stücke) beim Lesen: Ein Profil der Top 100 wird
+zwischen den Morgenläufen neu gelesen, wenn dieser Eintrag sich geändert hat, höchstens `collect.TOP_READS` (30) je
+Lauf. Die Gilden behalten `buildings` (Stufe je Gebäude) und `tax`. Die Ansichten der Seite rechnen vorerst noch wie in
+der Beta. Solange der Stand noch keine Spieler
 enthält, veröffentlicht der Bau nur die Regeln (die Seite zeigt dann Start, Spiel und Änderungen); danach den ganzen
 Stand. Die Archive kommen aus der Wurzel `data/seasons/`.
 

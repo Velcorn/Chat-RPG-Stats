@@ -404,3 +404,70 @@ class MainTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# Shapes of the Season 1 API (read 09.12.2026 before the start): the board keeps attack/defense/support as a mapping,
+# the profile has class, specialization, five stats and pieces with item level and rarity; guild pages have buildings.
+S1_ROW = {"login": "a", "gearScore": 3, "attack": 0, "defense": 0, "support": 3, "silver": 717, "quests": 3,
+          "achievements": 9, "equippedPieces": 2, "level": 5}
+S1_PROFILE = {"displayName": "A", "level": 5, "playerClass": "SCHURKE", "spec": "MEUCHELN", "averageItemLevel": 1,
+              "attributes": {"strength": 0, "agility": 0, "intellect": 5, "stamina": 3, "armor": 0},
+              "silver": 717, "life": 106, "survivalPercent": 0, "achievementsUnlocked": 9, "stats": {"fights": 0},
+              "slots": [{"slot": "WEAPON", "label": "Waffe", "item": {
+                  "name": "hölzerner Stab", "itemLevel": 1, "rarity": "GEWOEHNLICH", "strength": 0, "agility": 0,
+                  "intellect": 5, "stamina": 3, "armor": 0, "setId": None, "mainAttribute": "INTELLIGENZ",
+                  "weaponType": "STAB", "armorType": None, "durability": 100, "bound": False, "tier": 1}},
+                  {"slot": "HELMET", "label": "Helm", "item": None}]}
+
+
+def s1_answers(**extra):
+    return answers(**{**{f"/api/leaderboard?by={b}&limit=100": [S1_ROW] for b in collect.BOARD_FIELDS},
+                      "/api/players/a": S1_PROFILE, **extra})
+
+
+class Season1Tests(unittest.TestCase):
+    def test_a_profile_keeps_class_stats_and_pieces(self):
+        s = collect.snapshot(FakeSite(s1_answers()), [], top_day="2026-12-09")
+        cur = collect.state_from(s, {})
+        self.assertEqual(cur["details"]["a"], {
+            "atk": 0, "def": 0, "sup": 3, "silver": 717, "quests": 3, "ach": 9, "pieces": 2, "lvl": 5,
+            "cls": "SCHURKE", "spec": "MEUCHELN", "attrs": [0, 0, 5, 3, 0], "ilvl": 1})
+        w = cur["watch"]["a"]
+        self.assertNotIn("slots", w)  # the Beta layout would read None as attack, defense and support
+        self.assertEqual(w["items"], {"WEAPON": ["hölzerner Stab", 1, "GEWOEHNLICH", 0, 0, 5, 3, 0, None,
+                                                 "INTELLIGENZ", "STAB", 100, 0]})
+        self.assertEqual(w["fp"], [3, 0, 0, 3, 2])
+
+    def test_a_beta_profile_gets_no_season_1_fields(self):
+        self.assertEqual(collect.profile_details({"attack": 5, "level": 3}), {})
+        self.assertNotIn("items", collect.watch_entry({"slots": [{"slot": "HELMET", "item": {"attack": 5}}]}))
+
+    def test_a_top_profile_is_read_again_only_when_its_board_entry_moved(self):
+        first = collect.snapshot(FakeSite(s1_answers()), [], top_day="2026-12-09")
+        prev = collect.state_from(first, {})
+        site = FakeSite(s1_answers())
+        self.assertEqual(collect.snapshot(site, [], prev=prev)["watch"], {})  # unchanged: no profile request
+        moved = s1_answers(**{f"/api/leaderboard?by={b}&limit=100": [{**S1_ROW, "equippedPieces": 3}]
+                              for b in collect.BOARD_FIELDS})
+        self.assertEqual(list(collect.snapshot(FakeSite(moved), [], prev=prev)["watch"]), ["a"])
+
+    def test_the_profiles_part_sees_the_same_board_entry_as_the_core_part(self):
+        core = collect.snapshot(FakeSite(s1_answers()), [], top_day="2026-12-09", part="core")
+        prev = collect.state_from(core, {})
+        prev = collect.profiles_state(collect.snapshot(FakeSite(s1_answers()), [], top_day="2026-12-09",
+                                                       part="profiles", prev=prev), prev)
+        again = collect.snapshot(FakeSite(s1_answers()), [], part="profiles", prev=prev)
+        self.assertEqual(again["watch"], {})
+
+    def test_between_the_morning_reads_at_most_top_reads_profiles_are_read(self):
+        rows = [{**S1_ROW, "login": f"p{i:03}"} for i in range(collect.TOP_READS + 5)]
+        site = FakeSite(s1_answers(**{f"/api/leaderboard?by={b}&limit=100": rows for b in collect.BOARD_FIELDS},
+                                   **{f"/api/players/p{i:03}": S1_PROFILE for i in range(len(rows))}))
+        self.assertEqual(len(collect.snapshot(site, [], prev={})["watch"]), collect.TOP_READS)
+
+    def test_a_guild_keeps_its_buildings_and_tax(self):
+        page = {"guild": {"name": "Karni", "tax": "1 Gold 5 Silber"}, "members": [],
+                "buildings": [{"key": "WERKSTATT", "level": 0}, {"key": "KONTOR", "level": 2}]}
+        g = collect.guild_state(page)
+        self.assertEqual((g["tax"], g["buildings"]), (105, {"WERKSTATT": 0, "KONTOR": 2}))
+        self.assertNotIn("buildings", collect.guild_state({"guild": {}}))

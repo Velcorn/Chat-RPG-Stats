@@ -47,6 +47,7 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 ### Neu
 
 - Season 1: Ab dem Start am 09.12.2026 um 16 Uhr sammelt die Seite wieder und zeigt die laufende Saison mit Ranglisten, Gilden, Kämpfen und Spielerseiten.
+- Für Season 1 sammelt die Seite von Anfang an Stufe, Klasse, Spezialisierung, die fünf Werte, Item-Level und Seltenheit der getragenen Stücke sowie Gebäude und Steuer der Gilden. Ansichten dafür folgen.
 
 ### Geändert
 

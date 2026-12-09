@@ -29,6 +29,8 @@ BOUND_SOURCES = ("PERSONAL_SHOP", "AUCTION", "TRADER", "SEALED")  # bound to the
 RUNS_PER_DAY = 224  # a run every 5 minutes, round the clock, but every 15 from 1 to 9 o'clock (16 * 12 + 8 * 4)
 SWEEP_RUNS = 180  # the active players' profiles are read in this many slices: each one about once a day (60 at 15 min)
 TOP_WATCH = 100  # the board's top players get the watchlist's detailed profile data, all in the day's first run
+TOP_READS = 30  # at most this many of them are read again in a later run of the day (whose board entry changed)
+ATTRS = ("strength", "agility", "intellect", "stamina", "armor")  # Season 1's five stats, in this order as `attrs`
 # The site's four rankings (`by=` value -> the value they rank by). Others (silver, level) just return the gear board.
 BOARD_FIELDS = {"gear": "gearScore"}
 
@@ -140,6 +142,14 @@ def slot_sum(entry: dict | None) -> int | None:
     return sum(sum(v[i] or 0 for i in (3, 4, 5)) for v in entry["slots"].values() if len(v) > 5)
 
 
+def board_fp(row: dict) -> list:
+    """What the board shows of a player's gear (Season 1: its old three values are a mapping of the five stats, the
+    gear score their sum): when it changes, the kept profile is out of date. From a board row or a `details` entry."""
+    keys = (("gearScore", "gs"), ("attack", "atk"), ("defense", "def"), ("support", "sup"),
+            ("equippedPieces", "pieces"))
+    return [row.get(a, row.get(b)) for a, b in keys]
+
+
 def read_profiles(site: Site, snap: dict, watchlist: list[str], sweep_after: str, top_day: str, prev: dict) -> dict:
     """The profile reads of a run: the watchlist, the board's top 100 (all once a day, and in every run those whose
     gear score on the board moved away from their last profile) and a slice of the other active guild members. In a
@@ -154,20 +164,30 @@ def read_profiles(site: Site, snap: dict, watchlist: list[str], sweep_after: str
     if snap["boards"]:
         board = [r["login"].lower() for r in snap["boards"]["gear"]]
         scores = {r["login"].lower(): r.get("gearScore") for r in snap["boards"]["gear"]}
+        fps = {r["login"].lower(): board_fp(r) for r in snap["boards"]["gear"]}
         members = [m["login"].lower() for page in snap["guilds"].values() for m in page.get("members") or []
                    if m.get("active")]
     else:
         board = [login for login, _ in prev.get("boards", {}).get("gear", [])]
         scores = dict(prev.get("boards", {}).get("gear", []))
+        fps = {login: board_fp({"gs": gs, **prev.get("details", {}).get(login, {})}) for login, gs in scores.items()}
         members = [login for login, p in prev.get("players", {}).items() if p.get("active")]
     top = snap["top"] = board[:TOP_WATCH]
     # Between the morning reads only those whose gear changed: the board's score against the sum of the gear of the
     # last profile (about 6 of 100 a run, measured 09.-11.10.2026).
+    # Season 1 profiles keep the board's entry they were read at (`fp`): read again when it moved, at most
+    # TOP_READS a run.
     kept = prev.get("watch", {})
-    due_top = [x for x in top if x not in watchlist and (top_day or slot_sum(kept.get(x)) != scores.get(x))]
+
+    def stale(x):
+        w = kept.get(x) or {}
+        return w.get("fp") != fps.get(x) if "fp" in w else slot_sum(w) != scores.get(x)
+    due_top = [x for x in top if x not in watchlist and (top_day or stale(x))]
+    if not top_day:
+        due_top = due_top[:TOP_READS]
     for login in due_top:
         try:  # an extra: a failing page must not cost the rest of the run
-            snap["watch"][login] = site.get(f"/api/players/{quote(login)}")
+            snap["watch"][login] = {**site.get(f"/api/players/{quote(login)}"), "_fp": fps.get(login)}
         except urllib.error.HTTPError as exc:
             exc.close()
             if exc.code != 404:
@@ -296,7 +316,29 @@ def guild_state(page: dict) -> dict:
     g, boss = page.get("guild") or {}, page.get("boss") or {}
     return {"name": g.get("name"), "treasury": g.get("treasurySilver"), "members": g.get("members"),
             "active": g.get("activeMembers"), "gear": g.get("gearScore"), "raid": g.get("raidLevel"),
-            "boss_wins": boss.get("wins"), "boss_losses": boss.get("losses"), "boss_gear": boss.get("averageGear")}
+            "boss_wins": boss.get("wins"), "boss_losses": boss.get("losses"), "boss_gear": boss.get("averageGear"),
+            **({"tax": silver_value("+" + g["tax"]) if g.get("tax") else None,
+                "buildings": {b["key"]: b.get("level") for b in page["buildings"] if b.get("key")}}
+               if page.get("buildings") is not None else {})}
+
+
+def profile_values(p: dict) -> dict:
+    """What a profile adds to a player's `details`: Beta's attack, defense and support (Season 1 profiles have none, the
+    board's mapping stays), the silver and the Season 1 values."""
+    old = {k: p[f] for k, f in (("atk", "attack"), ("def", "defense"), ("sup", "support")) if f in p}
+    return {**old, "silver": p.get("silver"), **profile_details(p)}
+
+
+def profile_details(p: dict) -> dict:
+    """The Season 1 values of a profile (level, class, specialization, the five stats, average item level); nothing
+    for a Beta profile."""
+    attrs = p.get("attributes")
+    if not (p.get("playerClass") or attrs):
+        return {}
+    out = {"lvl": p.get("level"), "cls": p.get("playerClass"), "spec": p.get("spec"),
+           "attrs": [attrs.get(k) for k in ATTRS] if isinstance(attrs, dict) else None,
+           "ilvl": p.get("averageItemLevel")}
+    return {k: v for k, v in out.items() if v is not None}
 
 
 def state_from(snap: dict, prev: dict) -> dict:
@@ -316,22 +358,22 @@ def state_from(snap: dict, prev: dict) -> dict:
         boards[board] = [[r["login"].lower(), r.get(BOARD_FIELDS[board])] for r in rows]
         for r in rows:
             login = r["login"].lower()
-            details[login] = {"atk": r.get("attack"), "def": r.get("defense"), "sup": r.get("support"),
-                              "silver": r.get("silver"), "quests": r.get("quests"), "ach": r.get("achievements")}
+            details[login] = {**prev.get("details", {}).get(login, {}),
+                              "atk": r.get("attack"), "def": r.get("defense"), "sup": r.get("support"),
+                              "silver": r.get("silver"), "quests": r.get("quests"), "ach": r.get("achievements"),
+                              **{k: r[f] for k, f in (("lvl", "level"), ("pieces", "equippedPieces")) if f in r}}
             if login not in players:  # on the board but in no guild
                 players[login] = {"name": r.get("displayName"), "gear": r.get("gearScore"), "donated": None,
                                   "active": None, "guild": None}
     for login, p in snap.get("sweep", {}).items():
-        details[login] = {**prev.get("details", {}).get(login, {}), "atk": p.get("attack"), "def": p.get("defense"),
-                          "sup": p.get("support"), "silver": p.get("silver")}
+        details[login] = {**prev.get("details", {}).get(login, {}), **profile_values(p)}
     # Watchlist and top 100: what was read this run, else what was kept from the last state: the top 100's and the
     # watchlist's (a core part reads no profile; the profiles part after it reads them again).
     keep = {*snap.get("top", ()), *snap.get("listed", ())}
     watch: dict[str, dict] = {login: w for login, w in prev.get("watch", {}).items() if login in keep}
     for login, p in snap["watch"].items():
         watch[login] = watch_entry(p)
-        details[login] = {**details.get(login, {}), "atk": p.get("attack"), "def": p.get("defense"),
-                          "sup": p.get("support"), "silver": p.get("silver")}
+        details[login] = {**details.get(login, {}), **profile_values(p)}
         if login not in players:
             players[login] = {**prev.get("players", {}).get(login, {}), "name": p.get("displayName"),
                               "guild": (p.get("guild") or {}).get("login")}
@@ -378,8 +420,20 @@ def watch_entry(p: dict) -> dict:
                          int(bool(i.get("bossLoot")))]
              if (i := s.get("item")) else [s.get("label")]
              for s in p.get("slots") or []}
-    return {"survival": p.get("survivalPercent"), "life": p.get("life"), "ach": p.get("achievementsUnlocked"),
-            "stats": p.get("stats") or {}, "slots": slots}
+    entry = {"survival": p.get("survivalPercent"), "life": p.get("life"), "ach": p.get("achievementsUnlocked"),
+             "stats": p.get("stats") or {}, "slots": slots}
+    # Season 1 pieces: item level, rarity, the five stats, set, main stat, weapon or armor type, durability, bound.
+    # They replace `slots`, whose attack/defense/support layout the Beta pages and `observed` compute with.
+    items = {s["slot"]: [i.get("name"), i.get("itemLevel"), i.get("rarity"), *(i.get(k) for k in ATTRS),
+                         i.get("setId"), i.get("mainAttribute"), i.get("weaponType") or i.get("armorType"),
+                         i.get("durability"), int(bool(i.get("bound")))]
+             for s in p.get("slots") or [] if (i := s.get("item")) and "itemLevel" in i}
+    if items:
+        del entry["slots"]
+        entry["items"] = items
+    if "_fp" in p:
+        entry["fp"] = p["_fp"]
+    return entry
 
 
 def profile_scores(snap: dict) -> dict[str, int]:
@@ -395,8 +449,7 @@ def profiles_state(snap: dict, prev: dict) -> dict:
     players = {login: dict(p) for login, p in prev.get("players", {}).items()}
     details, watch = dict(prev.get("details", {})), dict(prev.get("watch", {}))
     for login, p in {**snap.get("sweep", {}), **snap["watch"]}.items():
-        details[login] = {**details.get(login, {}), "atk": p.get("attack"), "def": p.get("defense"),
-                          "sup": p.get("support"), "silver": p.get("silver")}
+        details[login] = {**details.get(login, {}), **profile_values(p)}
     for login, p in snap["watch"].items():
         watch[login] = watch_entry(p)
     on_board = {login for login, _ in prev.get("boards", {}).get("gear", [])}

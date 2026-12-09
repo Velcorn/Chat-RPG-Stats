@@ -57,6 +57,8 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 - Neu unter Spiel: Klassen. Die Rollen (Schutz, Schaden, Heilung) aller erfassten Spieler und je Gilde, Klassen und Spezialisierungen mit Anteil und Stufe, Klassen je Gilde.
 - Die Spielerseite zeigt in Season 1 oben die Kachel Figur: Ausrüstungswert und Rang, daneben die Stufe, als Hinweise Kampfkraft, belegte Plätze und das durchschnittliche Item-Level, darunter die fünf Werte (Hauptwert der Klasse zuerst), Klasse, Spezialisierung und Rolle; bei Spielern der Beobachtungsliste auch Leben und Überleben und die getragenen Stücke.
 - Die Regeln nennen für Season 1 auch, wie alt das Twitch-Konto für den Markt sein muss.
+- Neu unter Spiel: Stufen. Die Verteilung der Stufen, die mittlere Stufe über die Saison, die gewonnenen Stufen je Tag und die Gilden mit mittlerer Stufe und Tempo.
+- Unter Spiel, Klassen zwei neue Karten: der Anteil der Klassen und Spezialisierungen je Tag und die Klassen in Kämpfen (Kämpfer, Gefallene und Siege nach Klasse und Spezialisierung je Kampfart, aus den Kampfberichten ab heute).
 
 ## 2026.11.29 (29.11.2026)
 

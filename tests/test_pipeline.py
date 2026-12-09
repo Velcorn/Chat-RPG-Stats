@@ -13,6 +13,7 @@ from unittest import mock
 import archive as season_archive
 import build
 import collect
+from progress import progress
 
 DAY = 86400
 
@@ -735,3 +736,40 @@ class AbspannSummaryTests(unittest.TestCase):
         self.assertEqual({r["spec"]: r["role"] for r in mix["specs"]},
                          {"TIERHERRSCHAFT": "FIGHTER", "HEILIG": "HEAL", "SCHUTZ": "TANK"})
         self.assertIsNone(build.class_mix(players, {"a": {"atk": 3, "def": 1, "sup": 0}}))  # Beta profiles
+
+    def test_season1_progress_uses_berlin_days_and_fight_digests(self):
+        first = datetime.fromisoformat("2026-12-09T23:59:59+01:00").timestamp()
+        midnight = first + 1
+        now = midnight + 3600
+        players = {login: {"active": True, "guild": "karni"} for login in "abcde"}
+        players["inactive"] = {"active": False, "guild": "karni"}
+        profiles = {login: {"lvl": i} for i, login in enumerate("abcd", 1)}
+        profiles["a"].update(cls="KRIEGER", spec="SCHUTZ")
+        profiles["inactive"] = {"lvl": 100, "cls": "PRIESTER"}
+        gained = {"a": {"lvl": 3, "spec": None}, "b": {"lvl": 3, "cls": "MAGIER", "spec": "FEUER"},
+                  "e": {"lvl": 9}}
+        fights = [{"id": i, "kind": kind, "outcome": "VICTORY" if i != 2 else "DEFEAT",
+                   "endedAt": "2026-12-10T00:30:00+01:00"}
+                  for i, kind in enumerate(("ADVENTURE", "RAID", "BOSS"), 1)]
+        h = build.History([{"t": first, "details": profiles}, {"t": midnight, "details": gained},
+                           {"t": now, "fights": fights,
+                            "fightx": {i: {"cx": {"KRIEGER/SCHUTZ": [i + 19, 1], "?/": [1, 0]}}
+                                       for i in range(1, 4)}}])
+        data = progress(h, players, {}, now, build.rounded)
+        self.assertEqual(data["days"], ["2026-12-09", "2026-12-10"])
+        self.assertEqual(data["levels"]["daily"], [
+            {"n": 4, "median": 2.5, "max": 4, "p90": 4, "gain": None},
+            {"n": 5, "median": 3, "max": 9, "p90": 9, "gain": 0.5},
+        ])
+        self.assertEqual(data["levels"]["now"]["hist"], {"3": 3, "4": 1, "9": 1})
+        self.assertEqual(data["levels"]["guilds"], {"karni": {"n": 5, "median": 3, "gain7": 0.5}})
+        self.assertEqual(data["classes"], [
+            {"n": 1, "none": 3, "cls": {"KRIEGER": 1}, "spec": {"KRIEGER/SCHUTZ": 1}},
+            {"n": 2, "none": 3, "cls": {"KRIEGER": 1, "MAGIER": 1}, "spec": {"KRIEGER/": 1, "MAGIER/FEUER": 1}},
+        ])
+        for i, f in enumerate(fights, 1):
+            group = data["fights"][f["kind"]]
+            self.assertEqual((group["fights"], group["wins"]), (1, int(i != 2)))
+            self.assertEqual(group["rows"][0], {"cls": "KRIEGER", "spec": "SCHUTZ", "fighters": i + 19,
+                                                "fallen": 1, "fights": 1, "wins": int(i != 2)})
+        self.assertEqual(data["fights_since"], midnight + 1800)

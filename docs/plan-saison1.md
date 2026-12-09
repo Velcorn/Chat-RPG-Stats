@@ -5,10 +5,10 @@ Umsetzung laut CLAUDE.md: Claude plant und prüft, Codex baut (Prompt in `.mocku
 
 ## Als Nächstes (ein Codex-Auftrag)
 
-1. [ ] **Stufen:** Verteilung der Stufen und Tempo (Stufen je Tag) über die Saison, gesamt und je Gilde.
-2. [ ] **Klassen über die Zeit:** Anteil der Klassen und Spezialisierungen je Tag (heute nur der Stand unter
+1. [x] **Stufen:** Verteilung der Stufen und Tempo (Stufen je Tag) über die Saison, gesamt und je Gilde.
+2. [x] **Klassen über die Zeit:** Anteil der Klassen und Spezialisierungen je Tag (heute nur der Stand unter
        Spiel, Klassen).
-3. [ ] **Klassen in Kämpfen:** Ergebnisse von Abenteuern und Bossen nach Klasse und Spezialisierung der
+3. [x] **Klassen in Kämpfen:** Ergebnisse von Abenteuern und Bossen nach Klasse und Spezialisierung der
        Teilnehmer (Kampfberichte).
 
 ## Später

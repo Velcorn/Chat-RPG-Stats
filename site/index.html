@@ -2529,7 +2529,8 @@ async function viewGame(s, sub) {
   }
   if (sub === "verbessern") return viewUpgrade(s);
   if (sub === "regeln") return [...viewRules(s), ...await viewChanges(s)];
-  if (sub === "klassen") return viewClasses(s);
+  if (!isBetaView() && sub === "klassen") return viewClasses(s);
+  if (!isBetaView() && sub === "stufen") return viewLevels();
 }
 // ---- Season 1: classes, specs and roles ----
 const ATTRS = ["Stärke", "Beweglichkeit", "Intelligenz", "Ausdauer", "Rüstung"];
@@ -2567,8 +2568,11 @@ function roleBar(label, roles, n) {
       ? el("span", { class: `rseg ${cls}`, style: `flex:${roles[k]}`, title: `${name}: ${roles[k]} von ${n}` }, pc[i] >= 8 ? `${pc[i]} %` : "") : null)),
     el("span", { class: "muted rn" }, `${fmtInt(n)} Spieler`));
 }
-function viewClasses(s) {
-  const c = s.classes;
+async function viewClasses(s) {
+  const progress = await loadProgress();
+  return [...classOverview(s.classes), classHistoryCard(progress), classFightsCard(progress)];
+}
+function classOverview(c) {
   if (!c) return [card("Klassen", el("p", { class: "note" }, "Noch keine Klassen erfasst."))];
   const legend = el("div", { class: "legend" }, ...S1_ROLES.map(([, name, cls]) => el("span", {}, el("i", { class: `rkey ${cls}` }), name)));
   const guilds = Object.entries(c.guilds).filter(([, g]) => g.n >= 5);
@@ -2592,6 +2596,91 @@ function viewClasses(s) {
     ], guilds)), el("p", { class: "note" }, "Anzahl und Anteil an den erfassten Spielern der Gilde.")) : null,
   ].filter(Boolean);
 }
+async function loadProgress() {
+  try { return await load("progress.json"); } catch { return null; }
+}
+const progressDay = (day) => day.split("-").reverse().join(".");
+const progressTable = (cols, rows) => el("div", { class: "scroll" }, table(cols, rows));
+const progressNote = (text) => el("p", { class: "note" }, text);
+
+async function viewLevels() {
+  const d = await loadProgress();
+  if (!d || !d.levels.daily.some((row) => row.n)) {
+    return [card("Stufen jetzt", progressNote("Noch keine Stufen erfasst."))];
+  }
+  const { now, daily, guilds } = d.levels;
+  const rows = d.days.map((day, i) => ({ day, ...daily[i] }));
+  const points = (key) => rows.filter((r) => r[key] != null).map((r) => [iso(`${r.day}T12:00:00Z`), r[key]]);
+  const season = chartCard("Stufe über die Saison", points("median"), {
+    fmt: fmtDec,
+    compare: [{ key: "p90", label: "90 %-Grenze", load: async () => ({
+      name: "90 %-Grenze", points: points("p90").map(([t, v]) => ({ t, v })),
+    }) }],
+  });
+  season.append(progressNote("Die Linie zeigt die mittlere Stufe (Median) am Ende jedes Tages. Für heute zählt der aktuelle Stand."));
+  const box = el("div", { class: "chart" });
+  const values = Object.entries(now.hist).flatMap(([lvl, n]) => Array(n).fill(+lvl));
+  requestAnimationFrame(() => histogram(box, values, { step: 1, label: "Stufe" }));
+  return [
+    card("Stufen jetzt", box, progressNote(now.n
+      ? `${count(now.n, "erfasster Spieler", "erfasste Spieler")}. Median: ${fmtDec(now.median)}. 90 % haben höchstens Stufe ${fmtInt(now.p90)}. Höchste Stufe: ${fmtInt(now.max)}.`
+      : "Zum aktuellen Stand sind keine Stufen erfasst.")),
+    season,
+    card("Tempo", progressTable([
+      { label: "Tag", get: (r) => progressDay(r.day) },
+      { label: "Median", num: true, get: (r) => fmtDec(r.median) },
+      { label: "Stufen am Tag", num: true, get: (r) => fmtDec(r.gain, 2) },
+    ], rows.slice().reverse()), progressNote("Median der gewonnenen Stufen bei Spielern mit bekannter Stufe zu Tagesbeginn und Tagesende.")),
+    card("Gilden", progressTable([
+      { label: "Gilde", get: ([g]) => g },
+      { label: "Spieler", num: true, get: ([, r]) => fmtInt(r.n) },
+      { label: "Median der Stufe", num: true, get: ([, r]) => fmtDec(r.median) },
+      { label: "Stufen je Tag (7 T)", num: true, get: ([, r]) => fmtDec(r.gain7, 2) },
+    ], Object.entries(guilds).sort(([, a], [, b]) => b.median - a.median)),
+      progressNote("Gilden ab 5 erfassten Spielern. Das Tempo ist der Median der täglichen Stufengewinne der letzten sieben Tage.")),
+  ];
+}
+
+function classHistoryCard(d) {
+  if (!d || !d.classes.some((r) => r.n || r.none)) {
+    return card("Klassen über die Zeit", progressNote("Noch keine Profile erfasst."));
+  }
+  const rows = d.days.map((day, i) => ({ day, ...d.classes[i] })).reverse();
+  const classKeys = [...new Set([...Object.keys(CLASS_LABELS), ...rows.flatMap((r) => Object.keys(r.cls))])];
+  const specs = [...new Set(rows.flatMap((r) => Object.keys(r.spec)))].sort();
+  const shares = (field, keys, label) => progressTable([
+    { label: "Tag", get: (r) => progressDay(r.day) },
+    ...keys.map((key) => ({ label: label(key), num: true, get: (r) => r.n ? pctv(100 * (r[field][key] || 0) / r.n) : "-" })),
+    { label: "ohne Klasse", num: true, get: (r) => fmtInt(r.none) },
+  ], rows);
+  return card("Klassen über die Zeit", shares("cls", classKeys, classLabel),
+    specs.length ? el("details", {}, el("summary", {}, "Nach Spezialisierung"), shares("spec", specs, (key) => {
+      const [cls, spec] = key.split("/");
+      return `${classLabel(cls)} / ${spec ? specLabel(spec) : "ohne Spezialisierung"}`;
+    })) : null,
+    progressNote("Anteil an den aktiven Spielern mit gelesenem Profil am Ende des Tages. Für die Prozentwerte zählen die Profile mit gewählter Klasse."));
+}
+
+function classFightsCard(d) {
+  if (!d || !Object.keys(d.fights).length) {
+    return card("Klassen in Kämpfen", progressNote("Noch keine Kämpfe mit Klassen erfasst."));
+  }
+  const since = d.fights_since == null ? "" : ` seit ${new Date(d.fights_since * 1000).toLocaleDateString("de-DE", { timeZone: TZ })}`;
+  return card("Klassen in Kämpfen", progressNote(`Aus den Kampfberichten${since}. Siege: Anteil der Kämpfe mit mindestens einem Kämpfer dieser Spezialisierung, die gewonnen wurden; das sagt nichts über Ursache und Wirkung.`),
+    ...FIGHT_KINDS.filter(([kind]) => d.fights[kind]).flatMap(([kind, label]) => {
+      const g = d.fights[kind];
+      return [el("h3", {}, label), progressNote(`${count(g.fights, "Kampf", "Kämpfe")}, Siegquote insgesamt: ${pctv(100 * g.wins / g.fights)}.`),
+        progressTable([
+          { label: "Klasse", get: (r) => r.cls === "?" ? "Unbekannt" : classLabel(r.cls) },
+          { label: "Spezialisierung", get: (r) => specLabel(r.spec) },
+          { label: "Kämpfer", num: true, get: (r) => fmtInt(r.fighters) },
+          { label: "Gefallen (%)", num: true, get: (r) => r.fighters >= 20 ? pctv(100 * r.fallen / r.fighters) : "-" },
+          { label: "Kämpfe", num: true, get: (r) => fmtInt(r.fights) },
+          { label: "Siege (%)", num: true, get: (r) => r.fighters >= 20 ? pctv(100 * r.wins / r.fights) : "-" },
+        ], g.rows)];
+    }));
+}
+
 function viewRules(s) {
   const now = s.rules.now;
   if (!Object.keys(now).length) return [card("Regeln des Spiels", el("p", { class: "note" }, "Die Regeln werden gerade erst gesammelt."))];
@@ -3597,7 +3686,7 @@ const SECTIONS = {
                render: viewRanks },
   gilden: { subs: (s) => [["vergleich", "Vergleich"], ["zeitraffer", "Zeitraffer"], ...s.guilds.map((g) => [g.login, g.name || g.login])], render: viewGuild,
             dropdown: true },
-  spiel: { subs: () => [["regeln", "Regeln"], ...(isBetaView() ? [] : [["klassen", "Klassen"]]), ...(isBetaView() ? [["hoechstwerte", "Höchstwerte"], ["formen", "Formen"], ["spezial", "Spezialitems"], ["verbessern", "Verbessern"]] : [])],
+  spiel: { subs: () => [["regeln", "Regeln"], ...(isBetaView() ? [] : [["klassen", "Klassen"], ["stufen", "Stufen"]]), ...(isBetaView() ? [["hoechstwerte", "Höchstwerte"], ["formen", "Formen"], ["spezial", "Spezialitems"], ["verbessern", "Verbessern"]] : [])],
            alias: { aenderungen: "regeln", ausruestung: "hoechstwerte", maximum: "hoechstwerte" }, render: viewGame },
   kaempfe: { subs: () => [["uebersicht", "Übersicht"], ["kraft", "Kampfkraft"], ["auszahlung", "Auszahlung"], ["beute", "Beute"], ["letzte", "Letzte Kämpfe"]],
              render: viewFights },

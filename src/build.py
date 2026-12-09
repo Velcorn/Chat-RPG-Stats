@@ -20,6 +20,7 @@ import collect
 import fightstats
 from finale import abspann, finale
 from observed import observed
+from progress import progress
 from seasons import BETA_END, COLLECTIONS, collection_dir
 from timelapse import timelapse, top_lapse
 
@@ -371,6 +372,8 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
     (target / "payout.csv").write_text(fightstats.payout_csv(pay_rows), "utf-8")
     write(target / "loot.json", loot_rows)
     (target / "loot.csv").write_text(fightstats.loot_csv(loot_rows), "utf-8")
+    if season == "season1" and (data_progress := progress(h, players, details, now, rounded)):
+        write(target / "progress.json", data_progress)
     if lapse := timelapse(h, players, h.border):
         write(target / "timelapse.json", lapse)
     if top := top_lapse(h, players):

@@ -515,6 +515,20 @@ def stat_digest(d: dict, stats: dict[str, dict]) -> dict | None:
     return out or None
 
 
+def class_digest(d: dict, details: dict) -> dict | None:
+    """A finished fight's fighters and fallen by class and specialization ("CLS/SPEC", "?/" when unknown): counts
+    only, no names. Every fighter entry counts (in the Beta some real fighters had `lootEligible` false)."""
+    out: dict[str, list[int]] = {}
+    for f in d.get("fighters") or []:
+        known = details.get((f.get("login") or "").lower(), {})
+        src = f if f.get("playerClass") else known  # class and spec from one source, never mixed
+        cls, spec = src.get("cls" if src is known else "playerClass") or "?", src.get("spec") or ""
+        row = out.setdefault(f"{cls}/{spec}", [0, 0])
+        row[0] += 1
+        row[1] += f.get("alive") is False
+    return out or None
+
+
 def record(snap: dict, prev: dict, cur: dict, t: int) -> dict:
     """One line of history: only what changed since `prev`, plus new fights."""
     rec: dict = {"t": t}
@@ -534,6 +548,8 @@ def record(snap: dict, prev: dict, cur: dict, t: int) -> dict:
         for i, d in snap["details"].items():
             if sx := stat_digest(d, stats):
                 extra[i]["sx"] = sx
+            if cx := class_digest(d, cur["details"]):
+                extra[i]["cx"] = cx
     seen = set(prev.get("live_seen", []))
     for e in snap.get("live") or []:
         if e.get("archiveId") in live_ids(snap) and e["archiveId"] not in seen:

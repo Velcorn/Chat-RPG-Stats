@@ -426,6 +426,23 @@ def s1_answers(**extra):
 
 
 class Season1Tests(unittest.TestCase):
+    def test_class_digest_counts_fighters_and_fallen_without_names(self):
+        details = {"a": {"cls": "MAGIER", "spec": "FEUER"}, "b": {"cls": "KRIEGER", "spec": "SCHUTZ"}}
+        fight = {"fighters": [
+            {"login": "a", "playerClass": "PRIESTER", "spec": None, "alive": True},
+            {"login": "B", "alive": False},
+            {"login": "unknown", "alive": True},
+            {"login": "b", "playerClass": None, "alive": True},  # an empty class in the entry: the profile's
+            {"login": "late", "lootEligible": False, "alive": False},  # no loot is still a fighter
+        ]}
+        expected = {"PRIESTER/": [1, 0], "KRIEGER/SCHUTZ": [2, 1], "?/": [2, 1]}
+        self.assertEqual(collect.class_digest(fight, details), expected)
+        self.assertIsNone(collect.class_digest({}, details))
+        current = {key: {} for key in ("players", "guilds", "channels", "rules", "watch", "boards")}
+        current["details"] = details
+        rec = collect.record({"fights": [], "details": {1: fight}}, {}, current, 1)
+        self.assertEqual(rec["fightx"][1]["cx"], expected)
+
     def test_a_profile_keeps_class_stats_and_pieces(self):
         s = collect.snapshot(FakeSite(s1_answers()), [], top_day="2026-12-09")
         cur = collect.state_from(s, {})

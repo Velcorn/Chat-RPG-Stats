@@ -64,6 +64,18 @@ Spezialisierung, Rolle, die fünf Werte, mittleres Item-Level, belegte Plätze a
 die Seite zeigt sie unter Spiel, Klassen und auf jeder Spielerseite in der Kachel Figur (`gearHero`): Ausrüstungswert
 und Rang, daneben die Stufe statt der Kampfkraft, darunter die fünf Werte mit dem Hauptwert der Klasse zuerst.
 
+Für den Verlauf schreibt der Bau `progress.json` (`src/progress.py`, nur Season 1): Für jeden Kalendertag (Berliner Zeit)
+seit dem ersten Lauf der Stand am Ende des Tages (heute: jetzt) unter den jetzt aktiven Spielern, deren Stufe oder
+Klasse der Verlauf bis dahin kennt. Stufen: Verteilung jetzt, Median, 90-%-Grenze und Höchstwert je Tag und der Median
+der an einem Tag gewonnenen Stufen bei Spielern, deren Stufe am Ende des Vortags und des Tages bekannt ist; je Gilde ab 5
+Spielern die mittlere Stufe und der Median dieser Tagesgewinne der letzten sieben Tage. Klassen: Anzahl je Klasse und
+Spezialisierung und wie viele noch ohne Klasse sind. Kämpfe: Der Sammler zählt seit dem 09.12.2026 abends in jedem
+Kampfbericht die Kämpfer und Gefallenen je Klasse und Spezialisierung (`collect.class_digest`, `cx` in `fightx`, ohne
+Namen; Klasse und Spezialisierung aus dem Eintrag des Kämpfers, sonst aus dem letzten gelesenen Profil, sonst `?`;
+jeder Eintrag zählt, auch einer ohne Beuteanspruch). Der Bau summiert das je Kampfart: Kämpfer, Gefallene, Kämpfe mit
+mindestens einem Kämpfer dieser Spezialisierung und wie viele davon gewonnen wurden. Die Seite zeigt Anteile erst ab 20
+Kämpfern. Spiel, Stufen und die Karten "Klassen über die Zeit" und "Klassen in Kämpfen" unter Spiel, Klassen lesen diese Datei.
+
 Season 1 ersetzt Angriff, Verteidigung und Unterstützung durch Stärke, Beweglichkeit, Intelligenz, Ausdauer und
 Rüstung, dazu Klassen und Stücke mit Item-Level und Seltenheit. Die Rangliste führt weiter `attack`, `defense`, `support`
 und `gearScore` als Abbildung dieser Werte (ein Stab mit Intelligenz 5 und Ausdauer 3 steht dort als Unterstützung 3);

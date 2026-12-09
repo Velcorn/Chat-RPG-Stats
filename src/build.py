@@ -630,8 +630,8 @@ def player_page(login, h, state, now, rank, paces, with_split, top100_gear, top1
     watch = state.get("watch", {}).get(login)
     d = details.get(login, {})
     # Season 1: level, class, spec, the five stats (Stärke, Beweglichkeit, Intelligenz, Ausdauer, Rüstung) and the
-    # mean item level from the profile; the worn items come with the watchlist entry.
-    profile = {k: d.get(k) for k in ("lvl", "cls", "spec", "attrs", "ilvl")} if "lvl" in d else None
+    # mean item level and equipped piece count from the profile; the worn items come with the watchlist entry.
+    profile = {k: d.get(k) for k in ("lvl", "cls", "spec", "attrs", "ilvl", "pieces")} if "lvl" in d else None
     if profile:
         profile["role"] = SPEC_ROLES.get(d.get("spec"), "FIGHTER") if d.get("spec") else None
     standing = {"better": rounded(100 * bisect.bisect_left(gear_sorted, g) / len(gear_sorted), 1),

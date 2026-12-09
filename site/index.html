@@ -334,6 +334,7 @@
               border: 1px solid color-mix(in srgb, var(--text-primary) 14%, transparent); }
   .rankpill small { font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .08em; font-weight: 500; }
   .hero .chips { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; margin-bottom: 10px; }
+  .hero .slots-warn { color: var(--warning); }
   .srs { display: grid; gap: 8px; margin: 6px 0; }
   .sr { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }
   .sr .bar { display: block; position: relative; margin: 0; height: 6px; border-radius: 3px; background: var(--surface-2); }
@@ -1527,6 +1528,7 @@ function shareButton(p, login) {
 // 24 hours, the gap to the next rank (or the lead at #1) and a bar per stat. A thin mark on each bar is the mean of
 // players with about the same gear, so the split reads at a glance.
 function gearHero(p) {
+  const beta = isBetaView(), pr = beta ? null : p.profile;
   // The split: the gear per slot when it adds up to the gear score (it has upgrades and stones), else the profile's.
   const slots = p.watch && p.watch.slots ? Object.values(p.watch.slots).filter((v) => v[1]) : [];
   const sums = [3, 4, 5].map((i) => slots.reduce((a, v) => a + (v[i] || 0), 0));
@@ -1541,22 +1543,46 @@ function gearHero(p) {
   const max = Math.max(1, ...["atk", "def", "sup"].flatMap((k) => [sp ? sp[k] : 0, cls ? (cls.band ? cls.band[k][1] : cls.med[k]) : 0])) * 1.1;
   const at = (v) => `${100 * v / max}%`;
   const clsName = cls && `${cls.n} ${cls.n === 1 ? "Spieler" : "Spielern"} mit ${{ atk: "ATK", def: "DEF", sup: "SUP" }[cls.main]} als Hauptwert um ${fmtInt(cls.gear)} Punkte`;
-  const rows = !isBetaView() ? [] : sp ? [["ATK", "atk"], ["DEF", "def"], ["SUP", "sup"]].map(([label, k]) => el("div", { class: `sr ${k}` }, label,
+  const rows = !beta ? [] : sp ? [["ATK", "atk"], ["DEF", "def"], ["SUP", "sup"]].map(([label, k]) => el("div", { class: `sr ${k}` }, label,
     el("div", { class: "bar" }, el("div", { style: `width:${100 * sp[k] / max}%` }),
       cls && cls.band ? el("i", { class: "band", style: `left:${at(cls.band[k][0])};width:${at(cls.band[k][1] - cls.band[k][0])}`, title: `10 bis 90 %: ${fmtInt(cls.band[k][0])} bis ${fmtInt(cls.band[k][1])}` }) : null,
       cls ? el("i", { class: "peer", style: `left:${at(cls.med[k])}`, title: `Median von ${clsName}: ${fmtInt(cls.med[k])}` }) : null),
     el("b", {}, fmtInt(sp[k])))) : [el("p", { class: "note" }, "Die Aufteilung auf ATK, DEF und SUP kennt die Seite nur von Spielern mit Profil (Top 100, Beobachtungsliste, sonst etwa einmal am Tag).")];
+  if (pr) {
+    const attrs = pr.attrs || [], main = CLASS_MAIN[pr.cls];
+    const maxAttr = Math.max(1, ...attrs) * 1.1;
+    const stats = ATTRS.map((name, i) => ({ name, i, value: attrs[i] || 0 }));
+    stats.sort((a, b) => Number(b.i === main) - Number(a.i === main) || b.value - a.value);
+    for (const { name, i, value } of stats) {
+      rows.push(el("div", { class: i === main ? "sr atk" : "sr def" },
+        el("span", { title: name }, ATTRS_SHORT[i]),
+        el("div", { class: "bar" }, el("div", { style: `width:${100 * value / maxAttr}%` })),
+        el("b", {}, fmtInt(value))));
+    }
+  }
+  const spec = pr?.spec ? ` · ${specLabel(pr.spec)} (${roleLabel(pr.role === "HEAL" ? "SUPPORT" : pr.role)})` : "";
+  const vitals = [
+    p.watch?.life != null ? `Leben ${fmtInt(p.watch.life)}` : null,
+    p.watch?.survival != null ? `Überleben ${fmtInt(p.watch.survival)} %` : null,
+  ].filter(Boolean).join(" · ");
   return el("section", { class: "card hero" },
     el("div", { class: "hv" }, el("div", { class: "hl hlw" }, "Ausrüstungswert"),
       el("span", { class: "big" }, fmtInt(p.gear)),
-      p.power != null ? el("span", { class: "pwb", title: "Ausrüstung plus Talente; der Rang zählt nur die Ausrüstung" },
+      pr ? el("span", { class: "pwb" },
+        el("span", { class: "pwv" }, pr.lvl == null ? "-" : fmtInt(pr.lvl)), el("span", { class: "pwl" }, "Stufe"))
+      : p.power != null ? el("span", { class: "pwb", title: "Ausrüstung plus Talente; der Rang zählt nur die Ausrüstung" },
         el("span", { class: "pwv" }, fmtInt(p.power)), el("span", { class: "pwl" }, "Kampfkraft")) : el("span"),
       el("span", { class: "rankpill", title: f.exact ? "Platz in der Rangliste des Spiels" : "geschätzt unter allen erfassten Spielern" }, rank, el("small", {}, "Rang"))),
     el("div", { class: "chips" }, p.day == null ? null : el("span", {}, "24 h ", delta(p.day)),
       gap ? el("span", { class: "muted" }, gap) : null,
-      p.pace == null ? null : el("span", { class: "muted", title: "Durchschnitt der letzten 7 Tage" }, `${signed(p.pace, 1)} / Tag`)),
-    el("div", { class: "srs" }, ...rows),
-    isBetaView() && cls && sp ? el("p", { class: "note" }, `Strich: Median von ${cls.n} Spielern mit gleichem Hauptwert (${cls.main.toUpperCase()}) und ähnlichem Wert${cls.band ? ", Band: mittlere 80 %" : ""}.`) : null);
+      p.pace == null ? null : el("span", { class: "muted", title: "Durchschnitt der letzten 7 Tage" }, `${signed(p.pace, 1)} / Tag`),
+      pr && p.power != null ? el("span", { class: "muted", title: "Ausrüstung plus Talente" }, `Kampfkraft ${fmtInt(p.power)}`) : null,
+      pr?.pieces != null ? el("span", { class: pr.pieces < 9 ? "slots-warn" : "muted" }, `${fmtInt(pr.pieces)}/9 Plätze`) : null,
+      pr?.ilvl > 0 ? el("span", { class: "muted" }, `Ø iLvl ${fmtInt(pr.ilvl)}`) : null),
+    rows.length ? el("div", { class: "srs" }, ...rows) : null,
+    pr ? el("p", { class: "note" }, pr.cls ? classLabel(pr.cls) + spec : "noch keine Klasse (kommt mit dem ersten Kampf)") : null,
+    pr && vitals ? el("p", { class: "note" }, vitals) : null,
+    beta && cls && sp ? el("p", { class: "note" }, `Strich: Median von ${cls.n} Spielern mit gleichem Hauptwert (${cls.main.toUpperCase()}) und ähnlichem Wert${cls.band ? ", Band: mittlere 80 %" : ""}.`) : null);
 }
 
 // What a player's gear line can be compared with: the top-100 border, place 1, the next place up, anyone.
@@ -1619,7 +1645,6 @@ async function viewPlayer(s, login) {
       p.active === false ? el("span", { class: "tag" }, "laut Gilde inaktiv") : null,
       gameLink(`/spieler/${login}`, "Im Spiel"), el("a", { href: `#/abspann/${encodeURIComponent(login)}` }, "Abspann"), shareButton(p, login), meButton(login)),
     el("div", { class: "grid two" }, hero, chartCard("Ausrüstungswert", p.series.gear, { until: s.generated, compare: gearCompare(s, p, login) })),
-    !isBetaView() && p.profile ? profileCard(p.profile) : null,
     !isBetaView() && p.watch && p.watch.items ? itemsCard(p.watch.items) : null,
     hasGear ? gearCard(p.watch.slots, p.power) : null,
     hasGear ? upgradePlanCard(p.watch.slots) : null,
@@ -2513,19 +2538,6 @@ const CLASS_MAIN = { KRIEGER: 0, SCHURKE: 1, JAEGER: 1, MAGIER: 2, PRIESTER: 2 }
 const RARITY = { GEWOEHNLICH: "Gewöhnlich", SELTEN: "Selten", EPISCH: "Episch", LEGENDAER: "Legendär" };
 const S1_SLOTS = [["WEAPON", "Waffe"], ["SHIELD", "Schild"], ["HELMET", "Helm"], ["CHESTPLATE", "Brustpanzer"],
   ["GLOVES", "Handschuhe"], ["LEGGINGS", "Beinschutz"], ["BOOTS", "Stiefel"], ["RING", "Ring"], ["RING_2", "Ring"]];
-// Level, class, spec, role and the five stats from the profile (Season 1); the class's main stat is marked.
-function profileCard(pr) {
-  const attrs = pr.attrs || [];
-  const max = Math.max(1, ...attrs) * 1.1, main = CLASS_MAIN[pr.cls];
-  return card("Figur", el("div", { class: "grid two" },
-    el("dl", { class: "facts" },
-      el("dt", {}, "Stufe"), el("dd", {}, pr.lvl == null ? "-" : fmtInt(pr.lvl)),
-      el("dt", {}, "Klasse"), el("dd", {}, pr.cls ? classLabel(pr.cls) : "noch keine (kommt mit dem ersten Kampf)"),
-      el("dt", {}, "Spezialisierung"), el("dd", {}, pr.spec ? `${specLabel(pr.spec)} (${roleLabel(pr.role === "HEAL" ? "SUPPORT" : pr.role)})` : "-")),
-    attrs.length ? el("div", { class: "srs" }, ...ATTRS.map((name, i) => el("div", { class: "sr " + (i === main ? "atk" : "def"), title: i === main ? "Hauptwert der Klasse" : "" },
-      el("span", { title: name }, ATTRS_SHORT[i]), el("div", { class: "bar" }, el("div", { style: `width:${100 * (attrs[i] || 0) / max}%` })), el("b", {}, fmtInt(attrs[i] || 0))))) : el("span")),
-    el("p", { class: "note" }, "Stärke, Beweglichkeit, Intelligenz, Ausdauer und Rüstung mit Ausrüstung und Talenten, wie das Profil sie zeigt; hervorgehoben der Hauptwert der Klasse."));
-}
 // The worn items (watchlist only): [name, item level, rarity, str, agi, int, sta, armor, set, main stat, type, durability, bound].
 function itemsCard(items) {
   const rows = S1_SLOTS.filter(([k]) => items[k]).map(([k, label]) => [label, items[k]]);

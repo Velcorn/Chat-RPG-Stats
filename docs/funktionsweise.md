@@ -60,7 +60,9 @@ Kampf- und Detailcursor, Profilcache, erste Bosssiege und Empfehlungen leer.
 Der Bau fasst daraus `summary.classes` zusammen (`build.class_mix`): Klassen, Spezialisierungen und die Rollen, die
 daraus folgen (`build.SPEC_ROLES`: Schutz zieht die Treffer, Heilig heilt, alle anderen machen Schaden), unter den
 aktiven Spielern mit gelesenem Profil, gesamt und je Gilde. Die Spielerseite bekommt `profile` (Stufe, Klasse,
-Spezialisierung, Rolle, die fünf Werte); die Seite zeigt sie unter Spiel, Klassen und auf jeder Spielerseite.
+Spezialisierung, Rolle, die fünf Werte, mittleres Item-Level, belegte Plätze aus `equippedPieces` der Rangliste);
+die Seite zeigt sie unter Spiel, Klassen und auf jeder Spielerseite in der Kachel Figur (`gearHero`): Ausrüstungswert
+und Rang, daneben die Stufe statt der Kampfkraft, darunter die fünf Werte mit dem Hauptwert der Klasse zuerst.
 
 Season 1 ersetzt Angriff, Verteidigung und Unterstützung durch Stärke, Beweglichkeit, Intelligenz, Ausdauer und
 Rüstung, dazu Klassen und Stücke mit Item-Level und Seltenheit. Die Rangliste führt weiter `attack`, `defense`, `support`

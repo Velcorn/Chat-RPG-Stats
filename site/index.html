@@ -929,7 +929,7 @@ function histogram(box, values, { marks = [], step, label = "Ausrüstungswert", 
   box.replaceChildren();
   if (!values.length) return;
   const lo = range ? range.lo : Math.min(...values), hi = range ? range.hi : Math.max(...values);
-  step = step || Math.max(5, niceTicks(0, hi - lo, 30)[1] || 10);
+  step = step || Math.max(1, niceTicks(0, hi - lo, 30)[1] || 10);
   const start = Math.floor(lo / step) * step, n = Math.floor((hi - start) / step) + 1;
   const bins = Array(n).fill(0);
   for (const v of values) bins[Math.floor((v - start) / step)]++;
@@ -1070,7 +1070,7 @@ function distributionCard(title, marks, note, guilds = []) {
     }
     // One x scale for every tab (same range and step), so the guilds can be compared at a glance; the height fits each.
     const all = rowsOf(""), lo = Math.min(...all), hi = Math.max(...all);
-    const step = Math.max(5, niceTicks(0, hi - lo, 30)[1] || 10);
+    const step = Math.max(1, niceTicks(0, hi - lo, 30)[1] || 10);  // Season 1 starts at single digits
     const rows = rowsOf(pick);
     count.replaceChildren(`${count_(rows.length)} (${pick ? "Gilde " + pick : "alle Gilden"}) | ${stats(rows)}`);
     histogram(box, rows, { marks, step, range: { lo, hi } });
@@ -1781,7 +1781,7 @@ function viewStart(s) {
       tile("Platz 1", top[0] ? playerLink(top[0]) : "-", top[0] ? `${fmtInt(top[0].gear)} Ausrüstungswert` : ""),
       tile("Kämpfe", fmtInt(t.n), t.n ? `${fmtInt(t.wins)} gewonnen, letzte ${fmtInt(s.stats.days)} Tage` : ""),
       tile("Gilden", fmtInt(s.guilds.length), `${fmtInt(s.guilds.reduce((n, g) => n + g.members, 0))} Mitglieder`)),
-    s.abspann ? card(null, el("div", { class: "head" },
+    s.abspann && s.season?.archived ? card(null, el("div", { class: "head" },
       el("div", {}, el("h2", {}, "Der Abspann der Saison"), el("p", { class: "note" }, "Der Weg an die Spitze, die Überholmanöver, das Rennen der Besten und mehr, als Film.")),
       el("a", { class: "season-badge", href: "#/saison/abspann" }, "Film ansehen"))) : null,
     card("Spieler suchen", el("div", { id: "hero-search" }), el("p", { class: "note" }, "Erfasst sind alle aktiven Gildenmitglieder und die Top 100.")),
@@ -1838,7 +1838,9 @@ function eraBar(s) {
 }
 
 const pctv = (v) => v == null ? "-" : `${fmtDec(v, 1)} %`;
-const ROLE_LABELS = { TANK: "Schildträger", FIGHTER: "Kämpfer", SUPPORT: "Unterstützer" };
+const BETA_ROLE_LABELS = { TANK: "Schildträger", FIGHTER: "Kämpfer", SUPPORT: "Unterstützer" };
+const SEASON_ROLE_LABELS = { TANK: "Schutz", FIGHTER: "Schaden", SUPPORT: "Heilung" };  // the role follows the spec
+const roleLabel = (role) => (isBetaView() ? BETA_ROLE_LABELS : SEASON_ROLE_LABELS)[role] || role;
 function detailNote(st) {
   return el("p", { class: "note" }, st.detail
     ? `${fmtInt(st.detail)} von ${fmtInt(st.fights)} Kämpfen der letzten ${st.days} Tage mit Einzelheiten (erfasst seit ${fmtSince(st.since_detail)}).`
@@ -1850,14 +1852,15 @@ function survivalCards(st) {
   const t = st.total;
   if (!st.detail) return [card("Rollen und Überleben", detailNote(st))];
   const roles = card("Rollen", el("div", { class: "scroll" }, table([
-    { label: "Rolle", get: (r) => ROLE_LABELS[r.role] },
+    { label: "Rolle", get: (r) => roleLabel(r.role) },
     { label: "Anteil", num: true, title: "Anteil an allen Teilnehmern", get: (r) => pctv(r.share) },
     { label: "Gefallen", num: true, title: "in gewonnenen Kämpfen", get: (r) => pctv(r.death) },
     { label: "Ø Schaden", num: true, get: (r) => fmtInt(r.dmg) },
     { label: "Ø erlitten", num: true, get: (r) => fmtInt(r.taken) },
     { label: "Ø Heilung", num: true, get: (r) => fmtInt(r.heal) },
     { label: "Ø Verstärkung", num: true, title: "Schaden, den Unterstützer anderen durch ihre Verstärkung dazugegeben haben", get: (r) => fmtInt(r.boost) },
-  ], st.roles, { cards: true })), el("p", { class: "note" }, "Je Teilnehmer und Kampf, seit dem 07.10.2026."));
+  ], st.roles, { cards: true })), el("p", { class: "note" }, isBetaView() ? "Je Teilnehmer und Kampf, seit dem 07.10.2026."
+    : `Je Teilnehmer und Kampf, seit ${fmtSince(st.since_detail)}.`));
   const facts = card("Überleben", el("dl", { class: "facts" },
     el("dt", {}, "Gefallen in Siegen"), el("dd", {}, pctv(t.death_win)),
     el("dt", {}, "in Niederlagen"), el("dd", {}, t.death_loss === 100 ? "alle (100 %)" : pctv(t.death_loss)),
@@ -1940,7 +1943,7 @@ function viewPower(s) {
       { label: "bei Niederlagen", num: true, get: (r) => fmtInt(r.power_loss) },
       { label: "Empfohlen", num: true, get: (r) => r.rec ? fmtInt(r.rec) : "-" },
     ], powered))) : null,
-    statCurvesCard(s)].filter(Boolean);
+    isBetaView() ? statCurvesCard(s) : null].filter(Boolean);  // ATK/DEF/SUP curves: Season 1 has five stats
 }
 
 function guildFightsCard(s) {

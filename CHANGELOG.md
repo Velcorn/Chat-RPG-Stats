@@ -53,6 +53,7 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 
 - Ohne Saisonauswahl öffnet die Seite die aktuelle Saison statt des Beta-Archivs. Höchstwerte, Formen, Spezialitems und Verbessern gelten für die Beta und stehen nur im Archiv.
 - In Season 1 zeigt die Seite keine Aufteilung auf ATK, DEF und SUP mehr (Rangliste, Spielerseite, Rollen in der Top 100, Verteilungskarte) und keine Schadensminderung nach Verteidigung: Season 1 rechnet mit fünf Werten, und die Rolle folgt der Spezialisierung. Im Beta-Archiv bleibt alles wie gehabt.
+- Season 1: Der Abspann erscheint erst im Archiv einer beendeten Saison, nicht mehr auf der Startseite der laufenden. Die Verteilung der Ausrüstungswerte zählt bei kleinen Werten in Einerschritten statt in Fünfern. Die Rollen heißen wie im Spiel Schutz, Schaden und Heilung, die Rollentabelle nennt den Beginn der Season statt den 07.10.2026, und die Werte-Kurven nach ATK, DEF und SUP stehen nur noch im Beta-Archiv.
 - Die Regeln nennen für Season 1 auch, wie alt das Twitch-Konto für den Markt sein muss.
 
 ## 2026.11.29 (29.11.2026)

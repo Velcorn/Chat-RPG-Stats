@@ -1716,7 +1716,8 @@ function guildTiles(s) {
     tile("Meist gespendet je Mitglied", giving ? giving.login : "-", giving ? `${fmtSilver(perMember(giving, giving.donated))} je Mitglied` : ""));
 }
 
-function viewGuildRace(s) {
+async function viewGuildRace(s) {
+  const buildings = isBetaView() ? null : (await loadProgress())?.buildings;
   const cols = [
     { label: "Gilde", get: (g) => el("a", { href: `#/gilden/${g.login}` }, g.name) },
     { label: "Mitglieder", num: true, get: (g) => `${fmtInt(g.members)} (${fmtInt(g.active)} aktiv)` },
@@ -1738,7 +1739,30 @@ function viewGuildRace(s) {
       el("p", { class: "note" }, "Die Kacheln zählen je (aktivem) Mitglied statt Summen, damit nicht einfach die größten Gilden gewinnen. Gilden unter 10 Aktiven gewinnen keine Kachel.")),
     chartCard("Silber in den Gildenkassen", s.economy.series.map((p) => [p.t, p.treasury]), { fmt: fmtSilver, until: s.generated }),
     guildFightsCard(s),
-    firstKillsCard(s))];
+    firstKillsCard(s),
+    buildings ? guildBuildingsCard(buildings, s.since) : null)];
+}
+
+function guildBuildingsCard(d, since) {
+  const names = { WERKSTATT: "Werkstatt", KONTOR: "Kontor", FELDKASSE: "Feldkasse", WALL: "Wall", LAGER: "Lager",
+    AKADEMIE: "Akademie", ARCHIV: "Archiv", HANDELSPOSTEN: "Handelsposten", KRAEUTERGARTEN: "Kräutergarten" };
+  const label = (key) => names[key] || key;
+  const guild = { label: "Gilde", get: (g) => el("a", { href: `#/gilden/${g.guild}` }, g.name) };
+  const changes = d.guilds.flatMap((g) => g.changes.map(([t, key, old, level]) => ({ ...g, t, key, old, level })))
+    .sort((a, b) => b.t - a.t);
+  return card("Gildengebäude", progressTable([
+    guild,
+    ...d.keys.map((key) => ({ label: label(key), num: true, get: (g) => g.levels[key] ? fmtInt(g.levels[key]) : "-" })),
+    { label: "Summe", num: true, get: (g) => fmtInt(g.sum) },
+    { label: "Steuer", num: true, get: (g) => fmtSilver(g.tax) },
+  ], d.guilds),
+  el("details", {}, el("summary", {}, "Letzte Ausbauten"), changes.length ? progressTable([
+    { label: "Wann", get: (r) => fmtTime(r.t) },
+    guild,
+    { label: "Gebäude", get: (r) => label(r.key) },
+    { label: "Änderung", get: (r) => `Stufe ${fmtInt(r.old)} -> ${fmtInt(r.level)}` },
+  ], changes) : progressNote("Noch keine Ausbauten erfasst.")),
+  progressNote(`Stand des letzten Laufs. Ausbauten seit Beginn der Erfassung am ${fmtSince(since)}.`));
 }
 
 // The guilds' first kills (the game's list: per boss and level the guild that got there first; shown once per boss).
@@ -2531,6 +2555,7 @@ async function viewGame(s, sub) {
   if (sub === "regeln") return [...viewRules(s), ...await viewChanges(s)];
   if (!isBetaView() && sub === "klassen") return viewClasses(s);
   if (!isBetaView() && sub === "stufen") return viewLevels();
+  if (!isBetaView() && sub === "gegenstaende") return viewItems();
 }
 // ---- Season 1: classes, specs and roles ----
 const ATTRS = ["Stärke", "Beweglichkeit", "Intelligenz", "Ausdauer", "Rüstung"];
@@ -2638,6 +2663,54 @@ async function viewLevels() {
       { label: "Stufen je Tag (7 T)", num: true, get: ([, r]) => fmtDec(r.gain7, 2) },
     ], Object.entries(guilds).sort(([, a], [, b]) => b.median - a.median)),
       progressNote("Gilden ab 5 erfassten Spielern. Das Tempo ist der Median der täglichen Stufengewinne der letzten sieben Tage.")),
+  ];
+}
+
+async function viewItems() {
+  const d = await loadProgress();
+  if (!d?.items) return [card("Gegenstände je Platz", progressNote("Noch keine Gegenstände erfasst."))];
+  const { n, slots, rarity, daily } = d.items;
+  const rows = d.days.map((day, i) => ({ day, ...daily[i] }));
+  const points = (key) => rows.filter((r) => r[key] != null).map((r) => [iso(`${r.day}T12:00:00Z`), r[key]]);
+  const season = chartCard("Item-Level über die Saison", points("median"), {
+    fmt: fmtDec,
+    compare: [{ key: "p90", label: "90 %-Grenze", load: async () => ({
+      name: "90 %-Grenze", points: points("p90").map(([t, v]) => ({ t, v })),
+    }) }],
+  });
+  season.append(progressNote("Die Linie zeigt den Median des mittleren Item-Levels je Spieler am Ende jedes Tages. Für heute zählt der aktuelle Stand."));
+  const shares = (counts) => {
+    const keys = [...new Set([...Object.keys(RARITY), ...Object.keys(counts)])].filter((key) => counts[key]);
+    if (!keys.length) return "-";
+    const percents = wholePercents(keys.map((key) => counts[key]));
+    return keys.map((key, i) => `${RARITY[key] || key} ${fmtInt(percents[i])} %`).join(" · ");
+  };
+  const slot = Object.fromEntries(S1_SLOTS);
+  const main = Object.fromEntries(["STAERKE", "BEWEGLICHKEIT", "INTELLIGENZ", "AUSDAUER", "RUESTUNG"]
+    .map((key, i) => [key, ATTRS[i]]));
+  const word = (key) => key[0] + key.slice(1).toLowerCase();
+  const common = (counts, label) => {
+    const first = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+    return first ? label(first[0]) : "-";
+  };
+  return [
+    card("Gegenstände je Platz", progressTable([
+      { label: "Platz", get: (r) => r.slot === "RING_2" ? `${slot[r.slot]} 2` : slot[r.slot] },
+      { label: "Getragen (%)", num: true, get: (r) => pctv(100 * r.worn) },
+      { label: "Item-Level Median", num: true, get: (r) => fmtDec(r.median) },
+      { label: "90 %", num: true, get: (r) => fmtDec(r.p90) },
+      { label: "Höchstes", num: true, sm: false, get: (r) => fmtInt(r.max) },
+      { label: "Seltenheit", sm: false, get: (r) => shares(r.rarity) },
+      { label: "Häufigster Hauptwert", sm: false, get: (r) => common(r.main, (k) => main[k] || word(k)) },
+      { label: "Häufigste Art", sm: false, get: (r) => common(r.type, (k) => ({ ZWEIHAENDER: "Zweihänder" })[k] || word(k)) },
+    ], slots), progressNote(`${count(n, "Spieler", "Spieler")} der Beobachtungsliste mit gelesenem Profil. Ringe zählen je Platz.`)),
+    season,
+    card("Seltenheit", progressNote(shares(rarity)), progressTable([
+      { label: "Tag", get: (r) => progressDay(r.day) },
+      { label: "Spieler", num: true, get: (r) => fmtInt(r.n) },
+      { label: "Stücke (Median)", num: true, get: (r) => fmtDec(r.pieces) },
+      { label: "Selten oder besser (%)", num: true, get: (r) => pctv(r.rare == null ? null : 100 * r.rare) },
+    ], rows.slice().reverse())),
   ];
 }
 
@@ -3686,7 +3759,7 @@ const SECTIONS = {
                render: viewRanks },
   gilden: { subs: (s) => [["vergleich", "Vergleich"], ["zeitraffer", "Zeitraffer"], ...s.guilds.map((g) => [g.login, g.name || g.login])], render: viewGuild,
             dropdown: true },
-  spiel: { subs: () => [["regeln", "Regeln"], ...(isBetaView() ? [] : [["klassen", "Klassen"], ["stufen", "Stufen"]]), ...(isBetaView() ? [["hoechstwerte", "Höchstwerte"], ["formen", "Formen"], ["spezial", "Spezialitems"], ["verbessern", "Verbessern"]] : [])],
+  spiel: { subs: () => [["regeln", "Regeln"], ...(isBetaView() ? [] : [["klassen", "Klassen"], ["stufen", "Stufen"], ["gegenstaende", "Gegenstände"]]), ...(isBetaView() ? [["hoechstwerte", "Höchstwerte"], ["formen", "Formen"], ["spezial", "Spezialitems"], ["verbessern", "Verbessern"]] : [])],
            alias: { aenderungen: "regeln", ausruestung: "hoechstwerte", maximum: "hoechstwerte" }, render: viewGame },
   kaempfe: { subs: () => [["uebersicht", "Übersicht"], ["kraft", "Kampfkraft"], ["auszahlung", "Auszahlung"], ["beute", "Beute"], ["letzte", "Letzte Kämpfe"]],
              render: viewFights },

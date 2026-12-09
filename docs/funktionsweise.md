@@ -76,6 +76,18 @@ jeder Eintrag zählt, auch einer ohne Beuteanspruch). Der Bau summiert das je Ka
 mindestens einem Kämpfer dieser Spezialisierung und wie viele davon gewonnen wurden. Die Seite zeigt Anteile erst ab 20
 Kämpfern. Spiel, Stufen und die Karten "Klassen über die Zeit" und "Klassen in Kämpfen" unter Spiel, Klassen lesen diese Datei.
 
+Spiel, Gegenstände zählt die getragenen Stücke aus den gelesenen Profilen der aktuellen Beobachtungsliste. Je Platz
+zeigt die Seite den Anteil belegter Plätze, Median, 90-%-Grenze und Höchstwert des Item-Levels sowie die Verteilung der
+Seltenheiten und den häufigsten Hauptwert und Typ. Beide Ringplätze zählen einzeln. Für jeden Berliner Kalendertag
+gilt der letzte bis dahin bekannte Stand. Aus dem mittleren Item-Level je Spieler berechnet der Bau Median und
+90-%-Grenze. Dazu kommen der Median der Stückzahl je Spieler und der Anteil seltener, epischer und legendärer Stücke.
+`progress.json` enthält dafür nur zusammengefasste Werte.
+
+Gilden, Vergleich zeigt die Gebäudestufen und die Steuer aus dem letzten Sammelstand für Gilden mit Mitgliedern,
+sortiert nach der Summe der Stufen und bei Gleichstand nach Gildenkasse. Die Spalten folgen der Reihenfolge aus den
+gesammelten Gildendaten. Die letzten zehn gemessenen Stufenänderungen je Gilde stehen gemeinsam in zeitlicher
+Reihenfolge, die neueste zuerst. Beide Ansichten verwenden die vorhandenen Sammeldaten.
+
 Season 1 ersetzt Angriff, Verteidigung und Unterstützung durch Stärke, Beweglichkeit, Intelligenz, Ausdauer und
 Rüstung, dazu Klassen und Stücke mit Item-Level und Seltenheit. Die Rangliste führt weiter `attack`, `defense`, `support`
 und `gearScore` als Abbildung dieser Werte (ein Stab mit Intelligenz 5 und Ausdauer 3 steht dort als Unterstützung 3);

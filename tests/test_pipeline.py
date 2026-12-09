@@ -704,6 +704,7 @@ class AbspannSummaryTests(unittest.TestCase):
             self.assertFalse((target / "builds.json").exists())
             archived = json.loads((target / "seasons" / "beta" / "summary.json").read_text("utf-8"))
             self.assertEqual((archived["season"], archived["board"][0]["gear"]), (beta, 100))
+            self.assertFalse((target / "seasons" / "beta" / "progress.json").exists())
 
     def test_season1_gets_the_full_dashboard_once_players_are_collected(self):
         pipe = Pipeline()
@@ -773,3 +774,60 @@ class AbspannSummaryTests(unittest.TestCase):
             self.assertEqual(group["rows"][0], {"cls": "KRIEGER", "spec": "SCHUTZ", "fighters": i + 19,
                                                 "fallen": 1, "fights": 1, "wins": int(i != 2)})
         self.assertEqual(data["fights_since"], midnight + 1800)
+        self.assertNotIn("items", data)
+        self.assertNotIn("buildings", data)
+
+    def test_season1_progress_aggregates_items_and_buildings(self):
+        first = int(datetime.fromisoformat("2026-12-09T23:59:58+01:00").timestamp())
+        second = first + 2
+        third = second + DAY
+
+        def piece(level, rarity, kind=None):
+            return ["Private item name", level, rarity, 0, 0, 0, 0, 0, None, "STAERKE", kind, 100, 0]
+
+        watch = {
+            "a": {"items": {"WEAPON": piece(2, "GEWOEHNLICH", "SCHWERT")}},
+            "b": {"items": {"WEAPON": piece(6, "SELTEN", "SCHWERT"), "RING_2": piece(4, "EPISCH")}},
+        }
+        guilds = {
+            "small": {"name": "Klein", "members": 1, "treasury": 10, "buildings": {"WALL": 1, "ARCHIV": 0}},
+            "rich": {"name": "Reich", "members": 1, "treasury": 300, "buildings": {"WALL": 1}, "tax": 25},
+            "large": {"members": 1, "treasury": 1, "buildings": {"WALL": 0}},
+            "empty": {"members": 0, "buildings": {"FEHLT": 50}},
+        }
+        records = [{"t": first, "guilds": guilds}, {"t": first + 1, "watch": {"a": watch["a"]}},
+                   {"t": second, "watch": {"b": watch["b"]}, "guilds": {"large": {"buildings": {"WALL": 2}}}},
+                   {"t": third, "guilds": {"large": {"treasury": 2}}}]
+        state = {"watch": watch, "guilds": {**guilds, "large": {**guilds["large"], "buildings": {"WALL": 2}}}}
+        h = build.History(records)
+        data = progress(h, {}, {}, third, build.rounded, state)
+        self.assertEqual(data["items"]["slots"], [
+            {"slot": "WEAPON", "n": 2, "median": 4, "p90": 6, "max": 6, "worn": 1,
+             "rarity": {"GEWOEHNLICH": 1, "SELTEN": 1}, "main": {"STAERKE": 2}, "type": {"SCHWERT": 2}},
+            {"slot": "RING_2", "n": 1, "median": 4, "p90": 4, "max": 4, "worn": .5,
+             "rarity": {"EPISCH": 1}, "main": {"STAERKE": 1}, "type": {}},
+        ])
+        self.assertEqual(data["items"]["rarity"], {"GEWOEHNLICH": 1, "SELTEN": 1, "EPISCH": 1})
+        self.assertEqual(data["items"]["daily"], [
+            {"n": 1, "median": 2, "p90": 2, "pieces": 1, "rare": 0},
+            {"n": 2, "median": 3.5, "p90": 5, "pieces": 1.5, "rare": .67},
+            {"n": 2, "median": 3.5, "p90": 5, "pieces": 1.5, "rare": .67},
+        ])
+        self.assertNotIn("Private item name", json.dumps(data))
+        self.assertEqual(data["buildings"]["keys"], ["WALL", "ARCHIV"])
+        rows = data["buildings"]["guilds"]
+        self.assertEqual([r["guild"] for r in rows], ["large", "rich", "small"])
+        self.assertEqual(rows[1]["tax"], 25)
+        self.assertEqual(rows[0]["changes"], [[second, "WALL", 0, 2]])
+        self.assertEqual(h.buildings["large"], [[first, {"WALL": 0}], [second, {"WALL": 2}]])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp) / "raw"
+            days = data_dir / "days"
+            days.mkdir(parents=True)
+            (days / "2026-12-09.jsonl").write_text("\n".join(map(json.dumps, records)), "utf-8")
+            (data_dir / "state.json").write_text(json.dumps({**state, "players": {}, "details": {}, "boards": {}}),
+                                                "utf-8")
+            out = Path(tmp) / "site"
+            build.build(data_dir, out, season="beta", include_archives=False)
+            self.assertFalse((out / "data" / "progress.json").exists())

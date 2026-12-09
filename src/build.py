@@ -47,6 +47,8 @@ class History:
         self.power: dict[str, list] = defaultdict(list)      # login -> [[t, Kampfkraft], ...] (only changes)
         self.guild: dict[str, list] = defaultdict(list)      # login -> [[t, guild login or None], ...]
         self.details: dict[str, list] = defaultdict(list)    # login -> [[t, {atk, def, sup, silver, quests}], ...]
+        self.items: dict[str, list] = defaultdict(list)      # login -> [[t, items], ...]
+        self.buildings: dict[str, list] = defaultdict(list)  # guild -> [[t, building levels], ...]
         self.rank: dict[str, list] = defaultdict(list)       # login -> [[t, rank on the gear board or None], ...]
         self.border: list[list] = []                         # [[t, gear score of place 100], ...] (only changes)
         self.guilds: dict[str, list] = defaultdict(list)     # guild -> [[t, treasury, members, active, gear], ...]
@@ -92,6 +94,9 @@ class History:
                         put(series[login], t, p[key])
             for login, d in rec.get("details", {}).items():
                 self.details[login].append([t, d])
+            for login, entry in rec.get("watch", {}).items():
+                if "items" in entry:
+                    self.items[login].append([t, entry["items"]])
             if "gear" in rec.get("boards", {}):
                 board_scores = self.board_last = rec["boards"]["gear"]
                 if board_scores:
@@ -107,6 +112,8 @@ class History:
                     put(self.border, t, rec["boards"]["gear"][99][1])
             for g, v in rec.get("guilds", {}).items():
                 full = guild_now[g] = {**guild_now.get(g, {}), **v}
+                if "buildings" in full:
+                    put(self.buildings[g], t, full["buildings"])
                 self.guilds[g].append([t, *(full.get(k) for k in ("treasury", "members", "active", "gear"))])
             for rule, v in rec.get("rules", {}).items():
                 if rule in rules_now and rules_now[rule] != v:
@@ -372,7 +379,7 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
     (target / "payout.csv").write_text(fightstats.payout_csv(pay_rows), "utf-8")
     write(target / "loot.json", loot_rows)
     (target / "loot.csv").write_text(fightstats.loot_csv(loot_rows), "utf-8")
-    if season == "season1" and (data_progress := progress(h, players, details, now, rounded)):
+    if season == "season1" and (data_progress := progress(h, players, details, now, rounded, state)):
         write(target / "progress.json", data_progress)
     if lapse := timelapse(h, players, h.border):
         write(target / "timelapse.json", lapse)

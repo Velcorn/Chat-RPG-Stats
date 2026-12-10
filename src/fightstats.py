@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 DAY = 86400
 BERLIN = ZoneInfo("Europe/Berlin")
 ROLE_NAMES = ("TANK", "FIGHTER", "SUPPORT")
+SPEC_ROLES = {"SCHUTZ": "TANK", "HEILIG": "HEAL"}  # the other Season 1 specs deal damage
 UPDATE = 1791059580  # 2026-10-03 20:33 UTC: the story update (adventures with chat votes, no rounds)
 MARGINS = ((0, 0.8), (0.8, 1.0), (1.0, 1.2), (1.2, 1e9))  # average power / recommendation
 
@@ -101,6 +102,39 @@ def current(f: dict, d: dict, boss_rec: dict | None) -> bool:
     (adventures, raids, bosses the compendium doesn't know) counts."""
     now = (boss_rec or {}).get(f.get("name"))
     return not (f.get("kind") == "BOSS" and now and d.get("rec") != now)
+
+
+def spec_rows(fights: list[dict], extra: dict[int, dict], now: float, days: int = 30) -> dict | None:
+    """Participation, deaths in wins and per-fighter means for paid fight types, pooled by class and spec."""
+    groups = defaultdict(list)
+    ended = []
+    for f in fights:
+        counts = extra.get(f["id"], {}).get("cx")
+        if not counts or f.get("kind") not in ("ADVENTURE", "BOSS"):
+            continue
+        t = iso_ts(f.get("endedAt"))
+        if t is None or not now - days * DAY <= t <= now:
+            continue
+        ended.append(t)
+        for key, row in counts.items():
+            groups[key].append((row, f.get("outcome") == "VICTORY"))
+    if not ended:
+        return None
+
+    rows = []
+    for key, entries in groups.items():
+        cls, spec = key.split("/", 1)
+        won = sum(row[0] for row, victory in entries if victory)
+        fallen = sum(row[1] for row, victory in entries if victory)
+        full = [row for row, _ in entries if len(row) == 8]
+        heads = sum(row[0] for row in full)
+        paid = sum(row[3] for row in full)
+        rows.append({"cls": cls, "spec": spec, "role": SPEC_ROLES.get(spec, "FIGHTER") if cls != "?" else None,
+                     "n": sum(row[0] for row, _ in entries), "won": won, "fallen": fallen, "death": pct(fallen, won),
+                     "silver": round(sum(row[2] for row in full) / paid) if paid else None,
+                     **{name: round(sum(row[i] for row in full) / heads) if heads else None
+                        for i, name in enumerate(("dmg", "taken", "heal", "boost"), 4)}})
+    return {"rows": rows, "fights": len(ended), "since": min(ended)}
 
 
 def fight_stats(fights: list[dict], extra: dict[int, dict], now: float, days: int = 30,

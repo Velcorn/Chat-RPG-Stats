@@ -8,8 +8,8 @@
 Ranglisten, Verlauf und Abspann der ersten Saison für das Twitch-Chat-RPG [rpg.sola.rip](https://rpg.sola.rip): Wie schnell wächst
 dein Ausrüstungswert, wann erreichst du den nächsten Rang oder die Top 100, wie verteilen ähnlich starke Spieler ihre
 Werte, wo stehst du in deiner Gilde und welche Kämpfe gewinnt man meistens. Die Seite hat vier Bereiche mit
-Unterseiten: Ranglisten (Ausrüstungswert, Kampfkraft, Aufsteiger), Gilden (Vergleich mit den ersten Siegen über die Bosse und eine Seite pro Gilde),
-Kämpfe (Übersicht, Kampfkraft, Auszahlung, Beute, letzte Kämpfe) und Spiel (Regeln mit Changelog, Höchstwerte, Formen, Spezialitems, Verbessern), dazu eine Seite pro Spieler
+Unterseiten: Ranglisten (Ausrüstungswert, Kampfkraft, Aufsteiger), Gilden (Vergleich mit den ersten Siegen über die Bosse und in Season 1 den Gildengebäuden, dazu eine Seite pro Gilde),
+Kämpfe (Übersicht, Kampfkraft, Auszahlung, Beute, letzte Kämpfe) und Spiel (Regeln mit Changelog, in Season 1 Klassen mit Rollen und Spezialisierungen je Gilde, ihrem Verlauf und ihren Kämpfen sowie Stufen und Gegenstände der Beobachtungsliste; im Beta-Archiv Höchstwerte, Formen, Spezialitems, Verbessern), dazu eine Seite pro Spieler (in Season 1 mit Stufe, Klasse, den fünf Werten und, für die Beobachtungsliste, der getragenen Ausrüstung)
 mit Teilen-Knopf. Die Saisonseite läuft als Abspann-Film (Pause, Tempo, Kapitel) mit den Zahlen, die das Spiel selbst nicht zeigt; der Bericht bleibt als Seite lesbar. Die Startseite zeigt Kennzahlen, den Termin des letzten Bosses mit Countdown, die Spielersuche, die Top 5, die Gilden und die Streamer mit Live-Status, Kämpfen, Link zum Stream und Gildenstand. Die Saisonauswahl oben rechts öffnet den laufenden Saisonbericht (Podium, Weg an die Spitze, Rekorde, Zahlen, Gildenfinale) und später unveränderliche Archive früherer Saisons mit Abschlusskarten, Rangreise und Vergleich.
 
 **Zur Seite: <https://velcorn.github.io/Chat-RPG-Stats/>**
@@ -22,22 +22,15 @@ nichts in den Chat. Kein offizielles Angebot des Spiels.
 
 ## Was erfasst wird
 
-Die Beta endete am 28.10.2026. Der erste Sammelstand mit dem letzten Bosssieg (18:15:54 Uhr Berliner Zeit) ist als Beta-Archiv verfügbar.
-Bis zur Umstellung auf Season 1 öffnet die Seite das Beta-Archiv. "Aktuelle Saison" im Saisonmenü
-(`?s=current`) zeigt die Spielregeln. Ranglisten, Ausrüstungsrechner und Spendenstatistiken der Beta sind im Archiv (`?s=beta`) verfügbar.
-Die planmäßige Sammlung pausiert bis zur Umstellung auf Season 1. Eine separate GitHub Action
-prüft bis zum ersten Startsignal für Season 1 stündlich drei öffentliche Schnittstellen und meldet das Signal als
-Issue. Der Vergleichsstand liegt in `watch/season_watch.json`, die Originalantworten zum Start liegen in
-`watch/season1_samples/`. Danach kann der Workflow deaktiviert werden.
-
-| Prüfung | Quelle | Anfragen pro Stunde |
-|---|---|---|
-| Felder der Rangliste, Level und Ausrüstungswert | `/api/leaderboard` | 1 |
-| Felder der Spielregeln | `/api/rules` | 1 |
-| Neue Kämpfe | `/api/combat/history` | 1 |
-
-Während der Beta lief der Sammler etwa alle 5 Minuten, von 1 bis 9 Uhr alle 15 Minuten. Er fragte die öffentlichen
-Schnittstellen ab, die das Spiel selbst ohne Anmeldung zeigt.
+Season 1 beginnt am 09.12.2026 um 16 Uhr. Ab dann sammelt der Sammler wieder etwa alle 5 Minuten, von 1 bis 9 Uhr alle
+15 Minuten, und die Seite zeigt die laufende Saison mit Ranglisten, Gilden, Kämpfen und Spielerseiten. Läufe vor dem
+Start werden übersprungen, die Daten beginnen also mit dem Start der Saison. Die Beta endete am 28.10.2026; der erste
+Sammelstand mit dem letzten Bosssieg (18:15:54 Uhr Berliner Zeit) bleibt als Beta-Archiv im Saisonmenü (`?s=beta`).
+Die Tabellen zu Höchstwerten, Formen, Spezialitems und Verbessern gelten für die Beta und stehen nur im Archiv.
+Der Sammler fragt die öffentlichen Schnittstellen ab, die das Spiel selbst ohne Anmeldung zeigt. Für Season 1 hebt er
+aus den Spielerseiten zusätzlich Stufe, Klasse, Spezialisierung, die fünf Werte, das mittlere Item-Level und die
+getragenen Stücke (Item-Level, Seltenheit, Werte, Set) auf, aus den Gildenseiten die Gebäudestufen und die Steuer. Die
+Seite zeigt vorerst noch die Ansichten der Beta; die neuen Werte stehen von Anfang an in den Daten.
 
 | Daten | Quelle | Anfragen pro Lauf |
 |---|---|---|
@@ -51,7 +44,7 @@ Schnittstellen ab, die das Spiel selbst ohne Anmeldung zeigt.
 | Regeln des Spiels (für den Änderungsverlauf) | Regeln | 1 |
 | Erste Siege der Gilden über jeden Boss | Erstkills | 1 pro Tag |
 | Spieler auf der Beobachtungsliste | Spielerseite | 1 pro Spieler |
-| Top 100 der Rangliste (ohne Liste) | Spielerseite | 100 einmal am Tag im ersten Lauf, sonst nur, wessen Ausrüstungswert sich seit dem letzten Profil geändert hat (etwa 6 je Lauf) |
+| Top 100 der Rangliste (ohne Liste) | Spielerseite | 100 einmal am Tag im ersten Lauf, sonst nur, wessen Eintrag in der Rangliste sich seit dem letzten Profil geändert hat (höchstens 30 je Lauf) |
 
 Ein Sammellauf machte etwa 75 Anfragen (rund 16 für Ranglisten, Gilden, Kämpfe und Kanäle, die zuerst auf die Seite kamen, den Rest für Profile danach) und eine pro neuem Kampf, im Abstand von 2 Sekunden. Bei 12 Läufen pro Stunde (von 1 bis 9 Uhr 4)
 (224 am Tag) kommt über den Tag eine entsprechend große Zahl zusammen, egal wie viele Leute die Seite ansehen: Besucher lesen nur fertige Dateien. Die Seite nennt diese Zahl

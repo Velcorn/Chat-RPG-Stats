@@ -42,6 +42,49 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 | 0.45.10 | 2026.10.15 |
 | 0.45.9 | 2026.10.15 |
 
+## 2026.12.10 (10.12.2026)
+
+### Neu
+
+- Kämpfe > Übersicht: Die Karte "Rollen" zeigt in Season 1 jede Klasse und Spezialisierung einzeln, gruppiert nach
+  Schutz, Schaden und Heilung mit Zwischensummen: Anteil, Gefallene in Siegen, Ø Silber, Ø Schaden, Ø erlitten,
+  Ø Heilung und Ø Verstärkung (auf dem Handy die ersten drei). Die Kämpfe seit Saisonstart sind nachgetragen.
+
+### Oberfläche
+
+- Spielerseite: Jeder der fünf Werte hat seine eigene Farbe, die Kürzel sind STR, AGI, INT, STA und ARM.
+- Kiba, Broeki und wafeBreaker haben in den Gildendiagrammen feste Farben.
+
+### Behoben
+
+- Kämpfe > Beute und Kämpfe > Auszahlung luden nicht mehr (Fehler beim Bau der Download-Links für CSV und JSON).
+- Season 1: Der Ausrüstungswert fehlte bei den meisten Spielern außerhalb der Top 100. Er kommt jetzt aus den fünf Werten
+  des Profils, auch rückwirkend seit Saisonstart. Gilden-Durchschnitte, Verteilung, Zeitraffer und geschätzte Ränge
+  zählen damit alle Spieler mit gelesenem Profil statt fast nur die besten.
+- Start: Die Karte "Gilden" zeigt alle Gilden ab 10 Aktiven statt nur vier, die Kanäle stehen zu dritt in einer Reihe.
+- Gilden > Vergleich: "Silber in den Gildenkassen" hat in der ersten Woche einer Saison einen Punkt je Stunde.
+- Kämpfe > Übersicht und Auszahlung: Solange kaum eine Kampfart fünf Kämpfe hat, stehen alle in der Tabelle.
+
+## 2026.12.09 (09.12.2026)
+
+### Neu
+
+- Season 1: Ab dem Start am 09.12.2026 um 16 Uhr sammelt die Seite wieder und zeigt die laufende Saison mit Ranglisten, Gilden, Kämpfen und Spielerseiten.
+- Für Season 1 sammelt die Seite von Anfang an Stufe, Klasse, Spezialisierung, die fünf Werte, Item-Level und Seltenheit der getragenen Stücke sowie Gebäude und Steuer der Gilden. Ansichten dafür folgen.
+- Spiel > Gegenstände zeigt in Season 1, was die Beobachtungsliste je Platz trägt und wie sich Item-Level und Seltenheit entwickeln.
+- Der Gildenvergleich zeigt in Season 1 die Gebäudestufen, die Steuer und die letzten Ausbauten.
+
+### Geändert
+
+- Ohne Saisonauswahl öffnet die Seite die aktuelle Saison statt des Beta-Archivs. Höchstwerte, Formen, Spezialitems und Verbessern gelten für die Beta und stehen nur im Archiv.
+- In Season 1 zeigt die Seite keine Aufteilung auf ATK, DEF und SUP mehr (Rangliste, Spielerseite, Rollen in der Top 100, Verteilungskarte) und keine Schadensminderung nach Verteidigung: Season 1 rechnet mit fünf Werten, und die Rolle folgt der Spezialisierung. Im Beta-Archiv bleibt alles wie gehabt.
+- Season 1: Der Abspann erscheint erst im Archiv einer beendeten Saison, nicht mehr auf der Startseite der laufenden. Die Verteilung der Ausrüstungswerte zählt bei kleinen Werten in Einerschritten statt in Fünfern. Die Rollen heißen wie im Spiel Schutz, Schaden und Heilung, die Rollentabelle nennt den Beginn der Season statt den 07.10.2026, und die Werte-Kurven nach ATK, DEF und SUP stehen nur noch im Beta-Archiv.
+- Neu unter Spiel: Klassen. Die Rollen (Schutz, Schaden, Heilung) aller erfassten Spieler und je Gilde, Klassen und Spezialisierungen mit Anteil und Stufe, Klassen je Gilde.
+- Die Spielerseite zeigt in Season 1 oben die Kachel Figur: Ausrüstungswert und Rang, daneben die Stufe, als Hinweise Kampfkraft, belegte Plätze und das durchschnittliche Item-Level, darunter die fünf Werte (Hauptwert der Klasse zuerst), Klasse, Spezialisierung und Rolle; bei Spielern der Beobachtungsliste auch Leben und Überleben und die getragenen Stücke.
+- Die Regeln nennen für Season 1 auch, wie alt das Twitch-Konto für den Markt sein muss.
+- Neu unter Spiel: Stufen. Die Verteilung der Stufen, die mittlere Stufe über die Saison, die gewonnenen Stufen je Tag und die Gilden mit mittlerer Stufe und Tempo.
+- Unter Spiel, Klassen zwei neue Karten: der Anteil der Klassen und Spezialisierungen je Tag und die Klassen in Kämpfen (Kämpfer, Gefallene und Siege nach Klasse und Spezialisierung je Kampfart, aus den Kampfberichten ab heute).
+
 ## 2026.11.29 (29.11.2026)
 
 ### Neu

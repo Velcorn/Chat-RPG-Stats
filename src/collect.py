@@ -516,16 +516,21 @@ def stat_digest(d: dict, stats: dict[str, dict]) -> dict | None:
 
 
 def class_digest(d: dict, details: dict) -> dict | None:
-    """A finished fight's fighters and fallen by class and specialization ("CLS/SPEC", "?/" when unknown): counts
-    only, no names. Every fighter entry counts (in the Beta some real fighters had `lootEligible` false)."""
+    """Per class and spec ("CLS/SPEC", "?/" when unknown): fighters, fallen, silver sum and count, then sums
+    of damage, damage taken, healing and boosted damage. Every fighter counts, without names."""
     out: dict[str, list[int]] = {}
     for f in d.get("fighters") or []:
         known = details.get((f.get("login") or "").lower(), {})
         src = f if f.get("playerClass") else known  # class and spec from one source, never mixed
         cls, spec = src.get("cls" if src is known else "playerClass") or "?", src.get("spec") or ""
-        row = out.setdefault(f"{cls}/{spec}", [0, 0])
+        row = out.setdefault(f"{cls}/{spec}", [0] * 8)
         row[0] += 1
         row[1] += f.get("alive") is False
+        if (silver := silver_value(f.get("gold"))) is not None:
+            row[2] += silver
+            row[3] += 1
+        for i, key in enumerate(("damage", "damageTaken", "healing", "boosted"), 4):
+            row[i] += f.get(key) or 0
     return out or None
 
 

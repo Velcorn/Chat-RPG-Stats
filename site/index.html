@@ -1901,10 +1901,59 @@ function detailNote(st) {
     : "Einzelheiten zu den Kämpfen werden gerade erst gesammelt.");
 }
 
+function specRolesCard({ rows, fights, since }) {
+  const known = new Map(rows.filter((r) => r.cls !== "?").map((r) => [`${r.cls}/${r.spec}`, r]));
+  const specsByClass = {
+    KRIEGER: ["SCHUTZ", "WAFFEN"], SCHURKE: ["MEUCHELN", "TAEUSCHUNG"],
+    JAEGER: ["TREFFSICHERHEIT", "TIERHERRSCHAFT"], MAGIER: ["FEUER", "FROST"], PRIESTER: ["HEILIG", "SCHATTEN"],
+  };
+  for (const [cls, specs] of Object.entries(specsByClass)) {
+    for (const spec of specs) {
+      const key = `${cls}/${spec}`;
+      if (!known.has(key)) known.set(key, { cls, spec, role: spec === "SCHUTZ" ? "TANK" : spec === "HEILIG" ? "HEAL" : "FIGHTER", n: 0 });
+    }
+  }
+  const sum = (group, key) => group.reduce((a, r) => a + (r[key] ?? 0), 0);
+  const total = sum(rows, "n");
+  const combat = [["dmg", "Ø Schaden"], ["taken", "Ø erlitten"], ["heal", "Ø Heilung"], ["boost", "Ø Verstärkung"]];
+  const subtotal = (label, group) => {
+    const won = sum(group, "won");
+    const weighted = (key) => {
+      const measured = group.filter((r) => r[key] != null);
+      const n = sum(measured, "n");
+      return n ? measured.reduce((a, r) => a + r.n * r[key], 0) / n : null;
+    };
+    return { label, bold: true, n: sum(group, "n"), death: won ? 100 * sum(group, "fallen") / won : null,
+      silver: weighted("silver"), ...Object.fromEntries(combat.map(([key]) => [key, weighted(key)])) };
+  };
+  const display = S1_ROLES.flatMap(([role, label]) => {
+    const group = [...known.values()].filter((r) => r.role === role).sort((a, b) => b.n - a.n);
+    return [subtotal(label, group), ...group.map((r) => ({ ...r, label: `${classLabel(r.cls)} / ${specLabel(r.spec)}` }))];
+  });
+  display.push(subtotal("ohne Profil", rows.filter((r) => r.cls === "?")));
+  const cell = (r, value) => r.bold ? el("strong", {}, value) : value;
+  return card("Rollen und Spezialisierungen", table([
+    { label: "Spezialisierung", short: "Spez.", get: (r) => r.bold ? cell(r, r.label) : el("span", { style: "padding-left:10px" }, r.label) },
+    { label: "Anteil", num: true, title: "Anteil an allen Teilnehmern", get: (r) => cell(r, pctv(r.n ? 100 * r.n / total : null)) },
+    { label: "Gefallen", num: true, title: "in gewonnenen Kämpfen", get: (r) => cell(r, pctv(r.death)) },
+    { label: "Ø Silber", num: true, title: "je Kampf, wer Silber bekam", get: (r) => cell(r, signed(r.silver)) },
+    ...combat.map(([key, label]) => ({ label, num: true, sm: false, get: (r) => cell(r, fmtInt(r[key])) })),
+  ], display), el("p", { class: "note" },
+    `Je Teilnehmer und Kampf, Abenteuer und Bosse seit ${fmtSince(since)} (${fmtInt(fights)} Kämpfe, Überfälle zahlen nichts). Klasse und Spezialisierung aus dem zuletzt gelesenen Profil.`,
+    rows.every((r) => r.silver == null) ? " Silber und Kampfwerte je Spezialisierung werden seit 10.12.2026 erfasst." : ""));
+}
+
 // Who falls, by role and overall: the facts of the fights with details (rolled into the overview since 0.25.0).
 function survivalCards(st) {
   const t = st.total;
-  if (!st.detail) return [card("Rollen und Überleben", detailNote(st))];
+  const specs = !isBetaView() && st.specs?.rows.length;
+  if (!st.detail && !specs) return [card("Rollen und Überleben", detailNote(st))];
+  const facts = card("Überleben", el("dl", { class: "facts" },
+    el("dt", {}, "Gefallen in Siegen"), el("dd", {}, pctv(t.death_win)),
+    el("dt", {}, "in Niederlagen"), el("dd", {}, t.death_loss === 100 ? "alle (100 %)" : pctv(t.death_loss)),
+    el("dt", {}, "Ø Silber, wer überlebt"), el("dd", {}, signed(t.pay_alive)),
+    el("dt", {}, "Ø Silber, wer fällt"), el("dd", {}, signed(t.pay_dead))), detailNote(st));
+  if (specs) return [specRolesCard(st.specs), el("div", { class: "grid two" }, facts)];
   const roles = card("Rollen", el("div", { class: "scroll" }, table([
     { label: "Rolle", get: (r) => roleLabel(r.role) },
     { label: "Anteil", num: true, title: "Anteil an allen Teilnehmern", get: (r) => pctv(r.share) },
@@ -1915,11 +1964,6 @@ function survivalCards(st) {
     { label: "Ø Verstärkung", num: true, title: "Schaden, den Unterstützer anderen durch ihre Verstärkung dazugegeben haben", get: (r) => fmtInt(r.boost) },
   ], st.roles, { cards: true })), el("p", { class: "note" }, isBetaView() ? "Je Teilnehmer und Kampf, seit dem 07.10.2026."
     : `Je Teilnehmer und Kampf, seit ${fmtSince(st.since_detail)}.`));
-  const facts = card("Überleben", el("dl", { class: "facts" },
-    el("dt", {}, "Gefallen in Siegen"), el("dd", {}, pctv(t.death_win)),
-    el("dt", {}, "in Niederlagen"), el("dd", {}, t.death_loss === 100 ? "alle (100 %)" : pctv(t.death_loss)),
-    el("dt", {}, "Ø Silber, wer überlebt"), el("dd", {}, signed(t.pay_alive)),
-    el("dt", {}, "Ø Silber, wer fällt"), el("dd", {}, signed(t.pay_dead))), detailNote(st));
   return [el("div", { class: "grid two" }, roles, facts)];
 }
 

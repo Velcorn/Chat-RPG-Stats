@@ -18,6 +18,7 @@ from pathlib import Path
 
 import collect
 import fightstats
+from fightstats import SPEC_ROLES
 from finale import abspann, finale
 from observed import observed
 from progress import progress
@@ -333,6 +334,8 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
     pay_rows = fightstats.payout_rows(h.fights, h.fightx)
     loot_rows = fightstats.loot_rows(h.fights, h.fightx)
     summary_stats = fightstats.fight_stats(h.fights, h.fightx, now, boss_rec=boss_rec)
+    if season == "season1":
+        summary_stats["specs"] = fightstats.spec_rows(h.fights, h.fightx, now)
     summary |= {"load": {"per_run": h.requests,
                         "runs_per_day": collect.RUNS_PER_DAY},
                "players": len(players),
@@ -527,10 +530,6 @@ def project_version() -> str | None:
 def main_stat(d: dict) -> str:
     """The largest of attack, defense and support (the first on a tie): what a player is built for."""
     return max(("atk", "def", "sup"), key=lambda k: d[k])
-
-
-# Season 1: the spec decides the role (the game's spec list, /api/me/klasse); every other spec deals damage.
-SPEC_ROLES = {"SCHUTZ": "TANK", "HEILIG": "HEAL"}
 
 
 def class_mix(players: dict, details: dict) -> dict | None:

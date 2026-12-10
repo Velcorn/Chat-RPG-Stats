@@ -430,12 +430,13 @@ class Season1Tests(unittest.TestCase):
         details = {"a": {"cls": "MAGIER", "spec": "FEUER"}, "b": {"cls": "KRIEGER", "spec": "SCHUTZ"}}
         fight = {"fighters": [
             {"login": "a", "playerClass": "PRIESTER", "spec": None, "alive": True},
-            {"login": "B", "alive": False},
+            {"login": "B", "alive": False, "gold": "+3 Gold 5 Silber", "damage": 15, "damageTaken": 20},
             {"login": "unknown", "alive": True},
-            {"login": "b", "playerClass": None, "alive": True},  # an empty class in the entry: the profile's
+            {"login": "b", "playerClass": None, "alive": True, "gold": "invalid", "healing": 2, "boosted": 4},
             {"login": "late", "lootEligible": False, "alive": False},  # no loot is still a fighter
         ]}
-        expected = {"PRIESTER/": [1, 0], "KRIEGER/SCHUTZ": [2, 1], "?/": [2, 1]}
+        expected = {"PRIESTER/": [1, 0, 0, 0, 0, 0, 0, 0], "KRIEGER/SCHUTZ": [2, 1, 305, 1, 15, 20, 2, 4],
+                    "?/": [2, 1, 0, 0, 0, 0, 0, 0]}
         self.assertEqual(collect.class_digest(fight, details), expected)
         self.assertIsNone(collect.class_digest({}, details))
         current = {key: {} for key in ("players", "guilds", "channels", "rules", "watch", "boards")}

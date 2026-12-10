@@ -44,6 +44,12 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 
 ## 2026.12.10 (10.12.2026)
 
+### Neu
+
+- Kämpfe > Übersicht: Die Karte "Rollen" zeigt in Season 1 jede Klasse und Spezialisierung einzeln, gruppiert nach
+  Schutz, Schaden und Heilung mit Zwischensummen: Anteil, Gefallene in Siegen, Ø Silber, Ø Schaden, Ø erlitten,
+  Ø Heilung und Ø Verstärkung (auf dem Handy die ersten drei). Die Kämpfe seit Saisonstart sind nachgetragen.
+
 ### Behoben
 
 - Kämpfe > Beute und Kämpfe > Auszahlung luden nicht mehr (Fehler beim Bau der Download-Links für CSV und JSON).

@@ -39,7 +39,8 @@ def class_fights(h, now):
         won = f.get("outcome") == "VICTORY"
         group["fights"] += 1
         group["wins"] += won
-        for key, (fighters, fallen) in counts.items():
+        for key, counts_row in counts.items():
+            fighters, fallen = counts_row[:2]
             cls, spec = key.split("/", 1)
             row = group["rows"].setdefault(key, {"cls": cls, "spec": spec, "fighters": 0,
                                                   "fallen": 0, "fights": 0, "wins": 0})

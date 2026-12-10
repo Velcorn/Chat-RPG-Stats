@@ -18,8 +18,10 @@ from pathlib import Path
 
 import collect
 import fightstats
+from fightstats import SPEC_ROLES
 from finale import abspann, finale
 from observed import observed
+from progress import progress
 from seasons import BETA_END, COLLECTIONS, collection_dir
 from timelapse import timelapse, top_lapse
 
@@ -46,6 +48,8 @@ class History:
         self.power: dict[str, list] = defaultdict(list)      # login -> [[t, Kampfkraft], ...] (only changes)
         self.guild: dict[str, list] = defaultdict(list)      # login -> [[t, guild login or None], ...]
         self.details: dict[str, list] = defaultdict(list)    # login -> [[t, {atk, def, sup, silver, quests}], ...]
+        self.items: dict[str, list] = defaultdict(list)      # login -> [[t, items], ...]
+        self.buildings: dict[str, list] = defaultdict(list)  # guild -> [[t, building levels], ...]
         self.rank: dict[str, list] = defaultdict(list)       # login -> [[t, rank on the gear board or None], ...]
         self.border: list[list] = []                         # [[t, gear score of place 100], ...] (only changes)
         self.guilds: dict[str, list] = defaultdict(list)     # guild -> [[t, treasury, members, active, gear], ...]
@@ -91,6 +95,12 @@ class History:
                         put(series[login], t, p[key])
             for login, d in rec.get("details", {}).items():
                 self.details[login].append([t, d])
+                # Until 10.12.2026 the collector kept no score for Season 1 profiles off the board.
+                if login not in board and (gs := collect.attrs_score(d.get("attrs"))) is not None:
+                    put(self.gs[login], t, gs)
+            for login, entry in rec.get("watch", {}).items():
+                if "items" in entry:
+                    self.items[login].append([t, entry["items"]])
             if "gear" in rec.get("boards", {}):
                 board_scores = self.board_last = rec["boards"]["gear"]
                 if board_scores:
@@ -106,6 +116,8 @@ class History:
                     put(self.border, t, rec["boards"]["gear"][99][1])
             for g, v in rec.get("guilds", {}).items():
                 full = guild_now[g] = {**guild_now.get(g, {}), **v}
+                if "buildings" in full:
+                    put(self.buildings[g], t, full["buildings"])
                 self.guilds[g].append([t, *(full.get(k) for k in ("treasury", "members", "active", "gear"))])
             for rule, v in rec.get("rules", {}).items():
                 if rule in rules_now and rules_now[rule] != v:
@@ -231,14 +243,18 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
                           "end": season_end if ended else None, "ended": ended},
                "rules": {"now": state.get("rules", {}), "log": h.rules_log[::-1][:60],
                          "since": h.first if state.get("rules") else None}}
-    if season == "season1":
-        # Only the rules have a confirmed schema so far.
+    if "players" not in state:
+        # Before the first collection run of a season there is nothing but (at most) the rules.
         prepare_output(out, summary)
         if include_archives:
             publish_archives(data, out / "data", manifest)
         return summary
 
     players, details, guilds = state["players"], state["details"], state["guilds"]
+    on_board = {login for login, _ in state["boards"].get("gear", [])}
+    for login, p in players.items():
+        if login not in on_board and (gs := collect.attrs_score(details.get(login, {}).get("attrs"))) is not None:
+            p["gs"] = gs
     gear = {login: p["gs"] for login, p in players.items() if p.get("gs") is not None}
     order = sorted(gear.values(), reverse=True)
 
@@ -325,6 +341,8 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
     pay_rows = fightstats.payout_rows(h.fights, h.fightx)
     loot_rows = fightstats.loot_rows(h.fights, h.fightx)
     summary_stats = fightstats.fight_stats(h.fights, h.fightx, now, boss_rec=boss_rec)
+    if season == "season1":
+        summary_stats["specs"] = fightstats.spec_rows(h.fights, h.fightx, now)
     summary |= {"load": {"per_run": h.requests,
                         "runs_per_day": collect.RUNS_PER_DAY},
                "players": len(players),
@@ -354,7 +372,8 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
                               "losses": sum(g.get("boss_losses") or 0 for g in guilds.values())},
                "economy": economy(h, now),
                "finale": finale(h, players, GEAR_SINCE + BOARD_LAG),
-               "abspann": abspann(h, {g["login"]: g for g in guild_rows})}
+               "abspann": abspann(h, {g["login"]: g for g in guild_rows}),
+               "classes": class_mix(players, details)}
 
     target = prepare_output(out, summary)
     (target / "p").mkdir()
@@ -370,6 +389,8 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
     (target / "payout.csv").write_text(fightstats.payout_csv(pay_rows), "utf-8")
     write(target / "loot.json", loot_rows)
     (target / "loot.csv").write_text(fightstats.loot_csv(loot_rows), "utf-8")
+    if season == "season1" and (data_progress := progress(h, players, details, now, rounded, state)):
+        write(target / "progress.json", data_progress)
     if lapse := timelapse(h, players, h.border):
         write(target / "timelapse.json", lapse)
     if top := top_lapse(h, players):
@@ -415,11 +436,12 @@ def channel_stats(h: History, state: dict, fights_by_channel: list[dict]) -> dic
 
 
 def economy(h: History, now: float, days: int = 30) -> dict:
-    """Silver in the guild treasuries, one point per day."""
+    """Silver in the guild treasuries, one point per day (per hour in the first week of a season)."""
     treasuries = [[[r[0], r[1]] for r in rows if r[1] is not None] for rows in h.guilds.values()]
     points = []
-    for k in range(days, -1, -1):
-        t = now - k * DAY
+    step = 3600 if h.first is not None and now - h.first < 7 * DAY else DAY
+    for k in range(days * DAY // step, -1, -1):
+        t = now - k * step
         if h.first is None or t < h.first:
             continue
         points.append({"t": int(t), "treasury": sum(value_at(series, t) or 0 for series in treasuries)})
@@ -518,6 +540,36 @@ def main_stat(d: dict) -> str:
     return max(("atk", "def", "sup"), key=lambda k: d[k])
 
 
+def class_mix(players: dict, details: dict) -> dict | None:
+    """Season 1: classes, specs and the roles they make among the active players with a read profile, overall and
+    per guild, with their median level and mean item level. None before any profile names a class (Beta)."""
+    rows = [(login, d) for login, d in details.items()
+            if "lvl" in d and players.get(login, {}).get("active")]
+    if not any(d.get("cls") for _, d in rows):
+        return None
+    chosen = [(login, d) for login, d in rows if d.get("cls")]
+    groups: dict[tuple, list] = defaultdict(list)
+    for _, d in chosen:
+        groups[(d["cls"], d.get("spec"))].append(d)
+    specs = [{"cls": c, "spec": s, "role": SPEC_ROLES.get(s, "FIGHTER"), "n": len(ds),
+              "share": rounded(100 * len(ds) / len(chosen), 1),
+              "lvl": rounded(statistics.median(d["lvl"] for d in ds), 1),
+              "ilvl": rounded(statistics.mean(d.get("ilvl") or 0 for d in ds), 1)}
+             for (c, s), ds in sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0][0], kv[0][1] or ""))]
+    roles: dict[str, int] = defaultdict(int)
+    for r in specs:
+        roles[r["role"]] += r["n"]
+    guilds: dict[str, dict] = defaultdict(lambda: {"n": 0, "classes": defaultdict(int), "roles": defaultdict(int)})
+    for login, d in chosen:
+        if g := players[login].get("guild"):
+            guilds[g]["n"] += 1
+            guilds[g]["classes"][d["cls"]] += 1
+            guilds[g]["roles"][SPEC_ROLES.get(d.get("spec"), "FIGHTER")] += 1
+    return {"n": len(chosen), "none": len(rows) - len(chosen), "specs": specs, "roles": dict(roles),
+            "guilds": {g: {"n": v["n"], "classes": dict(v["classes"]), "roles": dict(v["roles"])}
+                       for g, v in sorted(guilds.items(), key=lambda kv: -kv[1]["n"])}}
+
+
 def class_peers(login: str, g: int, players: dict, details: dict, with_split: list) -> dict | None:
     """The players with the same main stat and a similar gear score (within 10 % or 10 points, else the nearest
     PEERS_CLASS_MIN): per stat the median and the band [10 %, 90 %] (from PEERS_BAND players on)."""
@@ -593,6 +645,12 @@ def player_page(login, h, state, now, rank, paces, with_split, top100_gear, top1
                                 if info.get("gear") and p.get("gear") else None)}
 
     watch = state.get("watch", {}).get(login)
+    d = details.get(login, {})
+    # Season 1: level, class, spec, the five stats (Stärke, Beweglichkeit, Intelligenz, Ausdauer, Rüstung) and the
+    # mean item level and equipped piece count from the profile; the worn items come with the watchlist entry.
+    profile = {k: d.get(k) for k in ("lvl", "cls", "spec", "attrs", "ilvl", "pieces")} if "lvl" in d else None
+    if profile:
+        profile["role"] = SPEC_ROLES.get(d.get("spec"), "FIGHTER") if d.get("spec") else None
     standing = {"better": rounded(100 * bisect.bisect_left(gear_sorted, g) / len(gear_sorted), 1),
                 "of": len(gear_sorted)}
     return {"login": login, "standing": standing, "name": p.get("name") or login, "gear": g, "power": p.get("gear"),
@@ -603,6 +661,7 @@ def player_page(login, h, state, now, rank, paces, with_split, top100_gear, top1
             "board_rank": on_board,
             "split": {k: details.get(login, {}).get(k) for k in ("atk", "def", "sup", "silver", "quests")},
             "peers": split,
+            "profile": profile,
             "series": {"gear": gear_series(h.gs[login]), "rank": rank_series(h.rank.get(login, [])),
                        "silver": [[t, d.get("silver")] for t, d in h.details.get(login, [])
                                   if d.get("silver") is not None]},
@@ -624,7 +683,7 @@ def main() -> None:
     shutil.copy(Path(__file__).parent.parent / "site" / "index.html", args.out / "index.html")
     shutil.copytree(Path(__file__).parent.parent / "site" / "fonts", args.out / "fonts", dirs_exist_ok=True)
     summary = build(args.data, args.out, season=args.season, season_end=args.season_end)
-    if args.season == "beta":
+    if "players" in summary:
         print(f"{summary['players']} Spieler, {summary['runs']} Läufe, {summary['fights']['total']} Kämpfe")
     else:
         print(f"{len(summary['rules']['now'])} Regeln, {summary['runs']} Läufe")

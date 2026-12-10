@@ -2,6 +2,7 @@
 import io
 import json
 import re
+import shutil
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -12,6 +13,7 @@ from unittest import mock
 import archive as season_archive
 import build
 import collect
+from progress import progress
 
 DAY = 86400
 
@@ -148,6 +150,23 @@ class CommunityTests(unittest.TestCase):
         board = self.summary["power_board"]
         self.assertEqual([(r["login"], r["rank"], r["power"], r["power_day"]) for r in board],
                          [("a", 1, 170, 10), ("b", 2, 50, 0)])
+
+    def test_economy_has_hourly_points_in_the_first_week(self):
+        pipe = Pipeline()
+        for k in range(3):
+            pipe.run(snap({"karni": [member("a", 100)]}, treasury=1000 + 100 * k), T0 + k * 3600)
+        summary, _ = pipe.build(T0 + 2 * 3600)
+        self.assertEqual([p["treasury"] for p in summary["economy"]["series"]], [1000, 1100, 1200])
+
+    def test_stats_kept_without_a_score_give_the_gear_score_off_the_board(self):
+        pipe = Pipeline()
+        pipe.run(snap({"karni": [member("a", 100)]}), T0)
+        state = json.loads((pipe.data / "state.json").read_text())
+        state["players"]["a"].pop("gs", None)
+        state["details"]["a"] = {"attrs": [0, 76, 0, 61, 24]}
+        (pipe.data / "state.json").write_text(json.dumps(state))
+        summary, _ = pipe.build(T0)
+        self.assertEqual(summary["guilds"][0]["avg_gear"], 161)
 
     def test_economy_series_sums_the_treasuries(self):
         self.assertEqual(self.summary["economy"]["series"][-1]["treasury"], 1700)
@@ -702,3 +721,130 @@ class AbspannSummaryTests(unittest.TestCase):
             self.assertFalse((target / "builds.json").exists())
             archived = json.loads((target / "seasons" / "beta" / "summary.json").read_text("utf-8"))
             self.assertEqual((archived["season"], archived["board"][0]["gear"]), (beta, 100))
+            self.assertFalse((target / "seasons" / "beta" / "progress.json").exists())
+
+    def test_season1_gets_the_full_dashboard_once_players_are_collected(self):
+        pipe = Pipeline()
+        pipe.run(snap({"karni": [member("a", 100)]}, board=[("a", 100, 100, 0, 0)]), T0)
+        season1 = pipe.data / "collections" / "season1"
+        season1.mkdir(parents=True)
+        shutil.move(pipe.data / "state.json", season1 / "state.json")
+        shutil.move(pipe.data / "days", season1 / "days")
+        with tempfile.TemporaryDirectory() as tmp:
+            current = build.build(pipe.data, Path(tmp), season="season1")
+            self.assertEqual((current["players"], current["board"][0]["gear"]), (1, 100))
+            self.assertEqual((current["season"]["ended"], current["since"]), (False, T0))
+            self.assertTrue((Path(tmp) / "data" / "builds.json").exists())
+            self.assertIsNone(current["classes"])  # no class in any profile (Beta-like data)
+
+    def test_season1_class_mix_and_player_profile(self):
+        players = {"a": {"active": True, "guild": "karni"}, "b": {"active": True, "guild": "karni"},
+                   "c": {"active": True, "guild": "tolkin"}, "d": {"active": False, "guild": "karni"},
+                   "e": {"active": True, "guild": "karni"}}
+        details = {"a": {"lvl": 5, "cls": "JAEGER", "spec": "TIERHERRSCHAFT", "ilvl": 2},
+                   "b": {"lvl": 3, "cls": "PRIESTER", "spec": "HEILIG", "ilvl": 1},
+                   "c": {"lvl": 7, "cls": "KRIEGER", "spec": "SCHUTZ", "ilvl": 3},
+                   "d": {"lvl": 9, "cls": "MAGIER", "spec": "FEUER"},  # inactive: not counted
+                   "e": {"lvl": 1, "cls": None, "spec": None}}  # no class yet
+        mix = build.class_mix(players, details)
+        self.assertEqual((mix["n"], mix["none"]), (3, 1))
+        self.assertEqual(mix["roles"], {"FIGHTER": 1, "HEAL": 1, "TANK": 1})
+        self.assertEqual(mix["guilds"]["karni"], {"n": 2, "classes": {"JAEGER": 1, "PRIESTER": 1},
+                                                  "roles": {"FIGHTER": 1, "HEAL": 1}})
+        self.assertEqual({r["spec"]: r["role"] for r in mix["specs"]},
+                         {"TIERHERRSCHAFT": "FIGHTER", "HEILIG": "HEAL", "SCHUTZ": "TANK"})
+        self.assertIsNone(build.class_mix(players, {"a": {"atk": 3, "def": 1, "sup": 0}}))  # Beta profiles
+
+    def test_season1_progress_uses_berlin_days_and_fight_digests(self):
+        first = datetime.fromisoformat("2026-12-09T23:59:59+01:00").timestamp()
+        midnight = first + 1
+        now = midnight + 3600
+        players = {login: {"active": True, "guild": "karni"} for login in "abcde"}
+        players["inactive"] = {"active": False, "guild": "karni"}
+        profiles = {login: {"lvl": i} for i, login in enumerate("abcd", 1)}
+        profiles["a"].update(cls="KRIEGER", spec="SCHUTZ")
+        profiles["inactive"] = {"lvl": 100, "cls": "PRIESTER"}
+        gained = {"a": {"lvl": 3, "spec": None}, "b": {"lvl": 3, "cls": "MAGIER", "spec": "FEUER"},
+                  "e": {"lvl": 9}}
+        fights = [{"id": i, "kind": kind, "outcome": "VICTORY" if i != 2 else "DEFEAT",
+                   "endedAt": "2026-12-10T00:30:00+01:00"}
+                  for i, kind in enumerate(("ADVENTURE", "RAID", "BOSS"), 1)]
+        h = build.History([{"t": first, "details": profiles}, {"t": midnight, "details": gained},
+                           {"t": now, "fights": fights,
+                            "fightx": {i: {"cx": {"KRIEGER/SCHUTZ": [i + 19, 1], "?/": [1, 0]}}
+                                       for i in range(1, 4)}}])
+        data = progress(h, players, {}, now, build.rounded)
+        self.assertEqual(data["days"], ["2026-12-09", "2026-12-10"])
+        self.assertEqual(data["levels"]["daily"], [
+            {"n": 4, "median": 2.5, "max": 4, "p90": 4, "gain": None},
+            {"n": 5, "median": 3, "max": 9, "p90": 9, "gain": 0.5},
+        ])
+        self.assertEqual(data["levels"]["now"]["hist"], {"3": 3, "4": 1, "9": 1})
+        self.assertEqual(data["levels"]["guilds"], {"karni": {"n": 5, "median": 3, "gain7": 0.5}})
+        self.assertEqual(data["classes"], [
+            {"n": 1, "none": 3, "cls": {"KRIEGER": 1}, "spec": {"KRIEGER/SCHUTZ": 1}},
+            {"n": 2, "none": 3, "cls": {"KRIEGER": 1, "MAGIER": 1}, "spec": {"KRIEGER/": 1, "MAGIER/FEUER": 1}},
+        ])
+        for i, f in enumerate(fights, 1):
+            group = data["fights"][f["kind"]]
+            self.assertEqual((group["fights"], group["wins"]), (1, int(i != 2)))
+            self.assertEqual(group["rows"][0], {"cls": "KRIEGER", "spec": "SCHUTZ", "fighters": i + 19,
+                                                "fallen": 1, "fights": 1, "wins": int(i != 2)})
+        self.assertEqual(data["fights_since"], midnight + 1800)
+        self.assertNotIn("items", data)
+        self.assertNotIn("buildings", data)
+
+    def test_season1_progress_aggregates_items_and_buildings(self):
+        first = int(datetime.fromisoformat("2026-12-09T23:59:58+01:00").timestamp())
+        second = first + 2
+        third = second + DAY
+
+        def piece(level, rarity, kind=None):
+            return ["Private item name", level, rarity, 0, 0, 0, 0, 0, None, "STAERKE", kind, 100, 0]
+
+        watch = {
+            "a": {"items": {"WEAPON": piece(2, "GEWOEHNLICH", "SCHWERT")}},
+            "b": {"items": {"WEAPON": piece(6, "SELTEN", "SCHWERT"), "RING_2": piece(4, "EPISCH")}},
+        }
+        guilds = {
+            "small": {"name": "Klein", "members": 1, "treasury": 10, "buildings": {"WALL": 1, "ARCHIV": 0}},
+            "rich": {"name": "Reich", "members": 1, "treasury": 300, "buildings": {"WALL": 1}, "tax": 25},
+            "large": {"members": 1, "treasury": 1, "buildings": {"WALL": 0}},
+            "empty": {"members": 0, "buildings": {"FEHLT": 50}},
+        }
+        records = [{"t": first, "guilds": guilds}, {"t": first + 1, "watch": {"a": watch["a"]}},
+                   {"t": second, "watch": {"b": watch["b"]}, "guilds": {"large": {"buildings": {"WALL": 2}}}},
+                   {"t": third, "guilds": {"large": {"treasury": 2}}}]
+        state = {"watch": watch, "guilds": {**guilds, "large": {**guilds["large"], "buildings": {"WALL": 2}}}}
+        h = build.History(records)
+        data = progress(h, {}, {}, third, build.rounded, state)
+        self.assertEqual(data["items"]["slots"], [
+            {"slot": "WEAPON", "n": 2, "median": 4, "p90": 6, "max": 6, "worn": 1,
+             "rarity": {"GEWOEHNLICH": 1, "SELTEN": 1}, "main": {"STAERKE": 2}, "type": {"SCHWERT": 2}},
+            {"slot": "RING_2", "n": 1, "median": 4, "p90": 4, "max": 4, "worn": .5,
+             "rarity": {"EPISCH": 1}, "main": {"STAERKE": 1}, "type": {}},
+        ])
+        self.assertEqual(data["items"]["rarity"], {"GEWOEHNLICH": 1, "SELTEN": 1, "EPISCH": 1})
+        self.assertEqual(data["items"]["daily"], [
+            {"n": 1, "median": 2, "p90": 2, "pieces": 1, "rare": 0},
+            {"n": 2, "median": 3.5, "p90": 5, "pieces": 1.5, "rare": .67},
+            {"n": 2, "median": 3.5, "p90": 5, "pieces": 1.5, "rare": .67},
+        ])
+        self.assertNotIn("Private item name", json.dumps(data))
+        self.assertEqual(data["buildings"]["keys"], ["WALL", "ARCHIV"])
+        rows = data["buildings"]["guilds"]
+        self.assertEqual([r["guild"] for r in rows], ["large", "rich", "small"])
+        self.assertEqual(rows[1]["tax"], 25)
+        self.assertEqual(rows[0]["changes"], [[second, "WALL", 0, 2]])
+        self.assertEqual(h.buildings["large"], [[first, {"WALL": 0}], [second, {"WALL": 2}]])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp) / "raw"
+            days = data_dir / "days"
+            days.mkdir(parents=True)
+            (days / "2026-12-09.jsonl").write_text("\n".join(map(json.dumps, records)), "utf-8")
+            (data_dir / "state.json").write_text(json.dumps({**state, "players": {}, "details": {}, "boards": {}}),
+                                                "utf-8")
+            out = Path(tmp) / "site"
+            build.build(data_dir, out, season="beta", include_archives=False)
+            self.assertFalse((out / "data" / "progress.json").exists())

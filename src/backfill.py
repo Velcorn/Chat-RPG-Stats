@@ -1,7 +1,7 @@
-"""One-off catch-up: the pay spread (`pg`) and loot counts (`lt`) of fights collected before the collector kept them.
+"""One-off catch-up: pay spread (`pg`) and loot counts (`lt`), or class and spec totals (`cx`).
 
 The game keeps a fight's report for a week. This reads those reports again, a request every PAUSE seconds like a
-normal run, and writes the two digests into a day file of its own (`<day>-backfill.jsonl`, a record that only carries
+normal run, and writes the digests into a day file of its own (`<day>-backfill.jsonl`, a record that only carries
 `fightx`; `build.History` merges it and does not count it as a run). Counts and spreads only, nothing per player."""
 from __future__ import annotations
 
@@ -15,37 +15,56 @@ from pathlib import Path
 import build
 import collect
 import fightstats
+from seasons import COLLECTIONS, collection_dir
 
 KEPT = 6.5 * 86400  # a bit under the game's week, so a report is not deleted while it is read
 
 
-def missing(h: build.History, now: float) -> list[dict]:
-    """Fights of the last days (not raids: they drop and pay nothing) that have no loot digest yet, oldest first."""
-    out = [f for f in h.fights if f.get("kind") != "RAID" and "lt" not in h.fightx.get(f["id"], {})
-           and (t := fightstats.iso_ts(f.get("endedAt"))) and t >= now - KEPT]
+def missing(h: build.History, now: float, cx: bool = False) -> list[dict]:
+    """Recent non-raid fights missing loot, or (`cx`) without full specialization totals, oldest first."""
+    out = []
+    for f in h.fights:
+        t = fightstats.iso_ts(f.get("endedAt"))
+        if f.get("kind") == "RAID" or t is None or t < now - KEPT:
+            continue
+        digest = h.fightx.get(f["id"], {})
+        rows = (digest.get("cx") or {}).values()
+        needs_report = (not rows or any(len(row) < 8 for row in rows)) if cx else "lt" not in digest
+        if needs_report:
+            out.append(f)
     return sorted(out, key=lambda f: f["id"])
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, default=Path("data"))
+    ap.add_argument("--season", choices=COLLECTIONS, default="beta")
+    ap.add_argument("--cx", action="store_true", help="fill in specialization totals")
     ap.add_argument("--limit", type=int, default=150, help="most reports to read")
     ap.add_argument("--dry", action="store_true", help="only count what is missing")
     args = ap.parse_args()
     now = time.time()
-    todo = missing(build.History(build.replay(args.data / "days")), now)[:args.limit]
-    print(f"{len(todo)} Kämpfe ohne Beute- und Silberverteilung")
+    data = collection_dir(args.data, args.season)
+    todo = missing(build.History(build.replay(data / "days")), now, args.cx)[:args.limit]
+    what = "Kampfwerte je Spezialisierung" if args.cx else "Beute- und Silberverteilung"
+    print(f"{len(todo)} Kämpfe ohne {what}")
     if args.dry or not todo:
         return 0
     site, got = collect.Site(), {}
+    details = json.loads((data / "state.json").read_text("utf-8")).get("details", {}) if args.cx else {}
     for f in todo:
         try:
-            digest = collect.detail_digest(site.get(f"/api/combat/history/{f['id']}"))
+            report = site.get(f"/api/combat/history/{f['id']}")
         except urllib.error.HTTPError as exc:
             print(f"Kampf {f['id']}: {exc.code}, übersprungen")
             continue
-        got[str(f["id"])] = {k: digest[k] for k in ("pg", "lt")}
-    path = args.data / "days" / f"{datetime.fromtimestamp(now):%Y-%m-%d}-backfill.jsonl"
+        if args.cx:
+            if cx := collect.class_digest(report, details):
+                got[str(f["id"])] = {"cx": cx}
+        else:
+            digest = collect.detail_digest(report)
+            got[str(f["id"])] = {k: digest[k] for k in ("pg", "lt")}
+    path = data / "days" / f"{datetime.fromtimestamp(now):%Y-%m-%d}-backfill.jsonl"
     with path.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps({"t": int(now), "part": "backfill", "req": site.requests, "fightx": got},
                             ensure_ascii=False, separators=(",", ":")) + "\n")

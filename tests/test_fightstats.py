@@ -31,6 +31,34 @@ def fight(i, outcome="VICTORY", kind="ADVENTURE", hour=20, **extra):
             "outcome": outcome, "fighters": 4, "endedAt": f"2026-10-02T{hour:02d}:10:00Z", **extra}
 
 
+class SpecRowsTests(unittest.TestCase):
+    def test_pools_old_counts_and_new_totals_over_adventures_and_bosses(self):
+        tank = "KRIEGER/SCHUTZ"
+        fights = [fight(1), fight(2, kind="BOSS", hour=19), fight(3, "DEFEAT"), fight(4, kind="RAID"),
+                  fight(5, endedAt="2026-09-01T20:00:00Z"), fight(6), fight(7, endedAt=None),
+                  fight(8, hour=23)]
+        extra = {
+            1: {"cx": {tank: [3, 1], "?/": [2, 1]}},
+            2: {"cx": {tank: [2, 1, 300, 1, 150, 300, 0, 6], "MAGIER/FEUER": [1, 0]}},
+            3: {"cx": {tank: [1, 1, -60, 1, 30, 60, 0, 0], "PRIESTER/HEILIG": [1, 1]}},
+            **{i: {"cx": {tank: [100, 100]}} for i in (4, 5, 7, 8)},
+        }
+        result = fightstats.spec_rows(fights, extra, NOW)
+        self.assertEqual(result["fights"], 3)
+        self.assertEqual(result["since"], fightstats.iso_ts(fights[1]["endedAt"]))
+        rows = {r["spec"]: r for r in result["rows"]}
+        self.assertEqual(rows["SCHUTZ"], {"cls": "KRIEGER", "spec": "SCHUTZ", "role": "TANK", "n": 6,
+                                          "won": 5, "fallen": 2, "death": 40.0, "silver": 120,
+                                          "dmg": 60, "taken": 120, "heal": 0, "boost": 2})
+        self.assertEqual(rows["HEILIG"]["role"], "HEAL")
+        self.assertIsNone(rows["HEILIG"]["death"])
+        self.assertEqual(rows["FEUER"]["role"], "FIGHTER")
+        self.assertEqual(rows[""], {"cls": "?", "spec": "", "role": None, "n": 2, "won": 2, "fallen": 1,
+                                    "death": 50.0, "silver": None, "dmg": None, "taken": None,
+                                    "heal": None, "boost": None})
+        self.assertIsNone(fightstats.spec_rows(fights, extra, NOW, days=0))
+
+
 class DigestTests(unittest.TestCase):
     def test_silver_value_reads_the_games_amounts(self):
         self.assertEqual(collect.silver_value("+4 Gold 65 Silber"), 465)

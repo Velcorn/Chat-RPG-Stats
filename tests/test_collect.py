@@ -426,6 +426,10 @@ def s1_answers(**extra):
 
 
 class Season1Tests(unittest.TestCase):
+    def test_the_gear_score_of_a_profile_is_the_sum_of_the_five_stats(self):
+        partial = {**S1_PROFILE, "attributes": {"strength": 4}}
+        self.assertEqual(collect.profile_scores({"watch": {"a": S1_PROFILE}, "sweep": {"b": partial}}), {"a": 8})
+
     def test_class_digest_counts_fighters_and_fallen_without_names(self):
         details = {"a": {"cls": "MAGIER", "spec": "FEUER"}, "b": {"cls": "KRIEGER", "spec": "SCHUTZ"}}
         fight = {"fighters": [

@@ -95,6 +95,9 @@ class History:
                         put(series[login], t, p[key])
             for login, d in rec.get("details", {}).items():
                 self.details[login].append([t, d])
+                # Until 10.12.2026 the collector kept no score for Season 1 profiles off the board.
+                if login not in board and (gs := collect.attrs_score(d.get("attrs"))) is not None:
+                    put(self.gs[login], t, gs)
             for login, entry in rec.get("watch", {}).items():
                 if "items" in entry:
                     self.items[login].append([t, entry["items"]])
@@ -248,6 +251,10 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
         return summary
 
     players, details, guilds = state["players"], state["details"], state["guilds"]
+    on_board = {login for login, _ in state["boards"].get("gear", [])}
+    for login, p in players.items():
+        if login not in on_board and (gs := collect.attrs_score(details.get(login, {}).get("attrs"))) is not None:
+            p["gs"] = gs
     gear = {login: p["gs"] for login, p in players.items() if p.get("gs") is not None}
     order = sorted(gear.values(), reverse=True)
 
@@ -429,11 +436,12 @@ def channel_stats(h: History, state: dict, fights_by_channel: list[dict]) -> dic
 
 
 def economy(h: History, now: float, days: int = 30) -> dict:
-    """Silver in the guild treasuries, one point per day."""
+    """Silver in the guild treasuries, one point per day (per hour in the first week of a season)."""
     treasuries = [[[r[0], r[1]] for r in rows if r[1] is not None] for rows in h.guilds.values()]
     points = []
-    for k in range(days, -1, -1):
-        t = now - k * DAY
+    step = 3600 if h.first is not None and now - h.first < 7 * DAY else DAY
+    for k in range(days * DAY // step, -1, -1):
+        t = now - k * step
         if h.first is None or t < h.first:
             continue
         points.append({"t": int(t), "treasury": sum(value_at(series, t) or 0 for series in treasuries)})

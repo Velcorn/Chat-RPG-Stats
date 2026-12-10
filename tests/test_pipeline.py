@@ -151,6 +151,23 @@ class CommunityTests(unittest.TestCase):
         self.assertEqual([(r["login"], r["rank"], r["power"], r["power_day"]) for r in board],
                          [("a", 1, 170, 10), ("b", 2, 50, 0)])
 
+    def test_economy_has_hourly_points_in_the_first_week(self):
+        pipe = Pipeline()
+        for k in range(3):
+            pipe.run(snap({"karni": [member("a", 100)]}, treasury=1000 + 100 * k), T0 + k * 3600)
+        summary, _ = pipe.build(T0 + 2 * 3600)
+        self.assertEqual([p["treasury"] for p in summary["economy"]["series"]], [1000, 1100, 1200])
+
+    def test_stats_kept_without_a_score_give_the_gear_score_off_the_board(self):
+        pipe = Pipeline()
+        pipe.run(snap({"karni": [member("a", 100)]}), T0)
+        state = json.loads((pipe.data / "state.json").read_text())
+        state["players"]["a"].pop("gs", None)
+        state["details"]["a"] = {"attrs": [0, 76, 0, 61, 24]}
+        (pipe.data / "state.json").write_text(json.dumps(state))
+        summary, _ = pipe.build(T0)
+        self.assertEqual(summary["guilds"][0]["avg_gear"], 161)
+
     def test_economy_series_sums_the_treasuries(self):
         self.assertEqual(self.summary["economy"]["series"][-1]["treasury"], 1700)
 

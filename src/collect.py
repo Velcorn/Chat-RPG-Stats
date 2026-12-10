@@ -437,10 +437,19 @@ def watch_entry(p: dict) -> dict:
 
 
 def profile_scores(snap: dict) -> dict[str, int]:
-    """The plain gear score (attack + defense + support) of the profiles read this run."""
-    return {login: p["attack"] + p["defense"] + p["support"]
-            for login, p in {**snap.get("sweep", {}), **snap["watch"]}.items()
-            if all(p.get(k) is not None for k in ("attack", "defense", "support"))}
+    """The plain gear score of the profiles read this run: attack + defense + support, in Season 1 the five stats."""
+    out = {}
+    for login, p in {**snap.get("sweep", {}), **snap["watch"]}.items():
+        if all(p.get(k) is not None for k in ("attack", "defense", "support")):
+            out[login] = p["attack"] + p["defense"] + p["support"]
+        elif (gs := attrs_score(profile_details(p).get("attrs"))) is not None:
+            out[login] = gs
+    return out
+
+
+def attrs_score(attrs: list | None) -> int | None:
+    """Season 1's gear score: the sum of the five stats (without talents; equal to the board's, checked 10.12.2026)."""
+    return sum(attrs) if attrs and all(v is not None for v in attrs) else None
 
 
 def profiles_state(snap: dict, prev: dict) -> dict:

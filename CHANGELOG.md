@@ -50,9 +50,20 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
   Schutz, Schaden und Heilung mit Zwischensummen: Anteil, Gefallene in Siegen, Ø Silber, Ø Schaden, Ø erlitten,
   Ø Heilung und Ø Verstärkung (auf dem Handy die ersten drei). Die Kämpfe seit Saisonstart sind nachgetragen.
 
+### Oberfläche
+
+- Spielerseite: Jeder der fünf Werte hat seine eigene Farbe, die Kürzel sind STR, AGI, INT, STA und ARM.
+- Kiba, Broeki und wafeBreaker haben in den Gildendiagrammen feste Farben.
+
 ### Behoben
 
 - Kämpfe > Beute und Kämpfe > Auszahlung luden nicht mehr (Fehler beim Bau der Download-Links für CSV und JSON).
+- Season 1: Der Ausrüstungswert fehlte bei den meisten Spielern außerhalb der Top 100. Er kommt jetzt aus den fünf Werten
+  des Profils, auch rückwirkend seit Saisonstart. Gilden-Durchschnitte, Verteilung, Zeitraffer und geschätzte Ränge
+  zählen damit alle Spieler mit gelesenem Profil statt fast nur die besten.
+- Start: Die Karte "Gilden" zeigt alle Gilden ab 10 Aktiven statt nur vier, die Kanäle stehen zu dritt in einer Reihe.
+- Gilden > Vergleich: "Silber in den Gildenkassen" hat in der ersten Woche einer Saison einen Punkt je Stunde.
+- Kämpfe > Übersicht und Auszahlung: Solange kaum eine Kampfart fünf Kämpfe hat, stehen alle in der Tabelle.
 
 ## 2026.12.09 (09.12.2026)
 

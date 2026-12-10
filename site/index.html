@@ -28,6 +28,12 @@
     --atk: #e5534b;
     --def: #3987e5;
     --sup: #2fae6d;
+    /* Season 1 stats, the usual RPG colours: STR red, AGI green, INT blue, STA amber, ARM violet */
+    --str: #e5534b;
+    --agi: #2fae6d;
+    --int: #3987e5;
+    --sta: #d99a1c;
+    --arm: #9a6dd7;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -93,7 +99,7 @@
   .head.start { justify-content: flex-start; gap: 12px; }
   .card > .head { margin-bottom: 8px; }
   .head h2 { margin: 0; }
-  .streams { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .streams { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); }
   .stream .head { margin-bottom: 4px; }
   .stream .lines { display: grid; gap: 2px; margin: 8px 0; }
   .stream .lines div { display: flex; justify-content: space-between; gap: 8px; }
@@ -343,6 +349,8 @@
   .sr .bar .peer { position: absolute; top: -6px; width: 3px; height: 18px; margin-left: -1.5px; border-radius: 1px; background: var(--text-primary); box-shadow: 0 0 0 1px var(--surface-1); }
   .sr b { color: var(--text-primary); text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }
   .sr.atk .bar > div { background: var(--atk); } .sr.def .bar > div { background: var(--def); } .sr.sup .bar > div { background: var(--sup); }
+  .sr.str .bar > div { background: var(--str); } .sr.agi .bar > div { background: var(--agi); } .sr.int .bar > div { background: var(--int); }
+  .sr.sta .bar > div { background: var(--sta); } .sr.arm .bar > div { background: var(--arm); } .sr.main > span { color: var(--text-primary); font-weight: 700; }
   .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   @media (max-width: 900px) { .grid.three { grid-template-columns: minmax(0, 1fr); } }
   .statrole h2 { margin-bottom: 2px; }
@@ -977,7 +985,7 @@ function histogram(box, values, { marks = [], step, label = "Ausrüstungswert", 
 }
 // The gear score at each percentile, one line per series ("Alle" and the guilds): the share of players below on the
 // x axis, so groups of any size sit on the same scale. Horizontal marks like the histogram's.
-const GUILD_COLORS = { tolkin: "#e5534b", karni: "#a77de0", sola: "#3987e5" }, SPARE_COLORS = ["#d99a1c", "#2fae6d", "#3fb8c4", "#c96f9a"];
+const GUILD_COLORS = { tolkin: "#e5534b", karni: "#a77de0", sola: "#3987e5", kiba: "#d99a1c", broeki: "#2fae6d", wafebreaker: "#3fb8c4" }, SPARE_COLORS = ["#d99a1c", "#2fae6d", "#3fb8c4", "#c96f9a"];
 const pctColor = (q, i) => i === 0 ? "var(--text-primary)" : GUILD_COLORS[q.name] || SPARE_COLORS[(i - 1) % SPARE_COLORS.length];
 function percentileChart(box, series, marks = [], view = [0, 100], onZoom = () => {}) {
   box.replaceChildren();
@@ -1084,7 +1092,7 @@ function distributionCard(title, marks, note, guilds = []) {
   const modes = tabs.length ? seg([["bars", "Spieler je Wert"], ["pct", "Wert je Perzentil"]], "bars", (k) => { mode = k; draw(); }) : null;
   return card(title, el("div", { class: "head start" }, modes, picker), box, count, noteEl);
 }
-const count_ = (n) => count(n, "aktiver Spieler", "aktive Spieler");
+const count_ = (n) => count(n, "aktiver Spieler", "aktive Spieler") + " mit bekanntem Wert";
 
 // Every known split as a dot in a triangle (attack bottom left, defense on top, support bottom right), colored by
 // the main stat; the viewed player is the ring.
@@ -1555,7 +1563,7 @@ function gearHero(p) {
     const stats = ATTRS.map((name, i) => ({ name, i, value: attrs[i] || 0 }));
     stats.sort((a, b) => Number(b.i === main) - Number(a.i === main) || b.value - a.value);
     for (const { name, i, value } of stats) {
-      rows.push(el("div", { class: i === main ? "sr atk" : "sr def" },
+      rows.push(el("div", { class: `sr ${ATTRS_CLASS[i]}${i === main ? " main" : ""}` },
         el("span", { title: name }, ATTRS_SHORT[i]),
         el("div", { class: "bar" }, el("div", { style: `width:${100 * value / maxAttr}%` })),
         el("b", {}, fmtInt(value))));
@@ -1825,7 +1833,7 @@ function viewStart(s) {
     el("div", { class: "head" }, el("a", { href: `#/spieler/${login}` }, "Spielerseite"),
       el("a", { href: `https://www.twitch.tv/${login}`, target: "_blank", rel: "noopener" }, "Zum Stream auf Twitch"))));
   const top = s.board.slice(0, 5), t = s.stats.total;
-  const guilds = [...s.guilds].filter((g) => g.active >= 10).sort((x, y) => (y.avg_gear || 0) - (x.avg_gear || 0)).slice(0, 4);
+  const guilds = [...s.guilds].filter((g) => g.active >= 10).sort((x, y) => (y.avg_gear || 0) - (x.avg_gear || 0));
   const lastRule = s.rules.log[0];
   const more = (href, text) => el("p", { class: "note" }, el("a", { href }, text));
   return [
@@ -2095,6 +2103,8 @@ function viewLoot(s) {
 
 // ---- what a fight pays: the silver per fighter, spread over the fights of a type ----
 const PAYOUT_FEW = 5;  // fights a type needs to show in the table and chart
+// Early in a season hardly any type has that many: then every type shows.
+const fewLimit = (all, min) => all.filter((t) => t.n >= min).length >= 3 ? min : 1;
 // One row per fight type: a dot per fight (the mean of those standing at the end), the mean as a bar, mean +- 1 std as a band.
 function payoutChart(box, types) {
   box.replaceChildren();
@@ -2154,7 +2164,7 @@ function playerPayCard(all) {
     el("p", { class: "note" }, "Alle Spieler, die am Ende standen, über alle erfassten Kämpfe zusammen; die Kämpfe zählen mit ihrer Teilnehmerzahl. Quartile sind aus 50-Silber-Stufen gelesen."));
 }
 function viewPayout(s) {
-  const all = s.payout || [], types = all.filter((t) => t.n >= PAYOUT_FEW && t.alive), few = all.filter((t) => t.n < PAYOUT_FEW);
+  const all = s.payout || [], min = fewLimit(all, PAYOUT_FEW), types = all.filter((t) => t.n >= min && t.alive), few = all.filter((t) => t.n < min);
   if (!types.length) return [card("Was ein Kampf einbringt", el("p", { class: "note" }, "Noch keine Auszahlungen erfasst."))];
   const byMean = [...types].sort((a, b) => b.alive.mean - a.alive.mean), box = el("div", { class: "chart" });
   requestAnimationFrame(() => payoutChart(box, byMean));
@@ -2179,7 +2189,7 @@ function viewPayout(s) {
       { label: "Ø Niederlage", num: true, sm: false, title: "Mittel in verlorenen Kämpfen (negativ: die Niederlage kostet Silber)", get: (t) => fmtInt(t.loss) },
       { label: "Ø Gefallene", num: true, sm: false, title: "Mittel der Kämpfer, die gefallen sind", get: (t) => t.fallen ? fmtInt(t.fallen.mean) : "-" },
     ], byMean)),
-      few.length ? el("p", { class: "note" }, `Weniger als ${PAYOUT_FEW} Kämpfe: ${few.map((t) => `${fightLabel(t)} (${t.n})`).join(", ")}.`) : null,
+      few.length ? el("p", { class: "note" }, `Weniger als ${min} Kämpfe: ${few.map((t) => `${fightLabel(t)} (${t.n})`).join(", ")}.`) : null,
       el("p", { class: "note" }, "Rohdaten, eine Zeile je Kampf: ", dl("csv", "CSV"), " | ", dl("json", "JSON"), ".")),
     playerPayCard(all),
   ];
@@ -2194,7 +2204,7 @@ function viewFights(s, sub) {
     card("Letzte Kämpfe", el("div", { class: "scroll" }, table(RECENT_COLS(s), s.fights.recent)),
       el("p", { class: "note" }, "Der Kampfname führt zum Bericht im Spiel; ", gameLink("/kampf", "alle Kämpfe"), "."), since)];
   // Sorted by the number of fights; kinds with less than FEW fights say little and go into one line below.
-  const FEW = 5, all = [...stFor(s).types].sort((a, b) => b.n - a.n || b.wins / b.n - a.wins / a.n);
+  const all = [...stFor(s).types].sort((a, b) => b.n - a.n || b.wins / b.n - a.wins / a.n), FEW = fewLimit(all, 5);
   const types = all.filter((g) => g.n >= FEW), few = all.filter((g) => g.n < FEW);
   return [
     eraBar(s),
@@ -2604,7 +2614,8 @@ async function viewGame(s, sub) {
 }
 // ---- Season 1: classes, specs and roles ----
 const ATTRS = ["Stärke", "Beweglichkeit", "Intelligenz", "Ausdauer", "Rüstung"];
-const ATTRS_SHORT = ["STÄ", "BEW", "INT", "AUS", "RÜS"];  // the game's own short names, for the narrow bar labels
+const ATTRS_SHORT = ["STR", "AGI", "INT", "STA", "ARM"];  // the game shows only full names: the usual English abbreviations
+const ATTRS_CLASS = ["str", "agi", "int", "sta", "arm"];  // CSS colour per stat
 const CLASS_MAIN = { KRIEGER: 0, SCHURKE: 1, JAEGER: 1, MAGIER: 2, PRIESTER: 2 };  // index into ATTRS
 const RARITY = { GEWOEHNLICH: "Gewöhnlich", SELTEN: "Selten", EPISCH: "Episch", LEGENDAER: "Legendär" };
 const S1_SLOTS = [["WEAPON", "Waffe"], ["SHIELD", "Schild"], ["HELMET", "Helm"], ["CHESTPLATE", "Brustpanzer"],

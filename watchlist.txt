@@ -20,6 +20,7 @@ coleio_lol
 # --- Top 100 (automatisch, bitte hier nichts eintragen) ---
 mrphytonic
 ginlu154
+fumio_kurogawa
 theeumel
 t0hrka
 z0r3x
@@ -29,11 +30,11 @@ misteryuki
 maxmilkman
 vatom__
 daskobar
-fumio_kurogawa
 anonymenichtraucher
 cyrillizius
-lowindo
+delengy
 frankydude
+lowindo
 morslarva
 dukeofiberia
 luemlig
@@ -50,7 +51,6 @@ einfachnexi
 s3dop
 allowain_
 dvorakles
-xandrexx18
 m0n5t3r
 tammbie
 flok0070
@@ -60,6 +60,7 @@ actually_im_hannah
 bachetzky
 nemesis_1710
 100thwindow
+relaxos_raichu
 badschoyy
 keverkatever
 harlequin1516
@@ -67,12 +68,12 @@ aggrooli
 luke_2120
 phoenix_t2002
 lordfamech
+pilgor
 myaku
 kirnehlol
 cptjackspearrow
 pitti_pinguin
 trinktgerngin
-relaxos_raichu
 zawin
 wiseju
 louis_182
@@ -91,9 +92,9 @@ aletiagaldea
 drfly41
 auchthor
 janhungerland
-vislu
 hydraviper98
 lyn008
+vislu
 mallowdie
 nagash13
 annonaki7
@@ -114,4 +115,3 @@ saruwe
 madeinabyss
 understrichen
 twice_tft
-leo050719

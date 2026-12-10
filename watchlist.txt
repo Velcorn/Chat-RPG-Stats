@@ -20,6 +20,7 @@ coleio_lol
 # --- Top 100 (automatisch, bitte hier nichts eintragen) ---
 anonymenichtraucher
 veengaard94
+feintlong
 frankydude
 ginlu154
 delengy
@@ -78,7 +79,6 @@ badschoyy
 dertypausvienna
 augiusmiep
 allowain_
-feintlong
 kirnehlol
 morslarva
 chaoscaroo

@@ -20,17 +20,18 @@ coleio_lol
 # --- Top 100 (automatisch, bitte hier nichts eintragen) ---
 anonymenichtraucher
 feintlong
+veengaard94
 annonaki7
 vatom__
 frankydude
 daskobar
 ginlu154
-veengaard94
 z0r3x
 twice_tft
 drfly41
 delengy
 luemlig
+ecdercamper
 theeumel
 fumio_kurogawa
 dukeofiberia
@@ -39,9 +40,9 @@ nistres
 cyrillizius
 misteryuki
 lordfamech
+musch_musch
 mrphytonic
 pilgor
-ecdercamper
 yiggle11
 krizelfiz
 maxmilkman
@@ -79,7 +80,6 @@ aggrooli
 tron95x
 dvorakles
 elghazzawyy
-musch_musch
 nolzkii
 khalar_
 simplymoritz
@@ -89,6 +89,7 @@ aletiagaldea
 pitti_pinguin
 cptjackspearrow
 oficcir
+neupel
 janhungerland
 badschoyy
 dertypausvienna
@@ -114,4 +115,3 @@ kimraskor94
 marvelio01
 actually_im_hannah
 thnkx9
-trinktgerngin

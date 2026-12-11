@@ -226,8 +226,37 @@ def board_gap(i: int, scores: list, rows: list) -> dict | None:
     return {"ahead": i == 0, "tie": True, "amount": abs(other - mine)}
 
 
+def clean_item_forms(raw: object) -> dict | None:
+    if not isinstance(raw, dict) or type(raw.get("version")) is not int or raw["version"] != 1:
+        return None
+    generated, rows = raw.get("generated"), raw.get("forms")
+    if not isinstance(generated, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", generated):
+        return None
+    if not isinstance(rows, list):
+        return None
+    fields = {
+        "slot": (str,), "base": (str,), "rarity": (str,), "twoHanded": (bool,),
+        "armorType": (str, type(None)), "weaponType": (str, type(None)),
+        "form": (str, type(None)), "mainAttribute": (str, type(None)),
+        "tier": (int,), "itemLevel": (int,), "n": (int,), "sockets": (int,),
+    }
+    forms = []
+    for row in rows:
+        if not isinstance(row, dict) or any(type(row.get(key)) not in types or key not in row
+                                             for key, types in fields.items()):
+            continue
+        stats = row.get("stats")
+        if not isinstance(stats, dict) or any(
+            not isinstance(bounds := stats.get(key), list) or len(bounds) != 2
+            or any(type(value) is not int for value in bounds) for key in collect.ATTRS
+        ):
+            continue
+        forms.append({**{key: row[key] for key in fields}, "stats": {key: stats[key] for key in collect.ATTRS}})
+    return {"version": 1, "generated": generated, "forms": forms}
+
+
 def build(data: Path, out: Path, now: float | None = None, include_archives: bool = True, *,
-          season: str = "beta", season_end: int | None = None) -> dict:
+          season: str = "beta", season_end: int | None = None, items: Path | None = None) -> dict:
     collection = collection_dir(data, season)
     state_file = collection / "state.json"
     state = json.loads(state_file.read_text("utf-8")) if season == "beta" or state_file.exists() else {}
@@ -245,7 +274,7 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
                          "since": h.first if state.get("rules") else None}}
     if "players" not in state:
         # Before the first collection run of a season there is nothing but (at most) the rules.
-        prepare_output(out, summary)
+        prepare_output(out, summary, items)
         if include_archives:
             publish_archives(data, out / "data", manifest)
         return summary
@@ -375,7 +404,7 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
                "abspann": abspann(h, {g["login"]: g for g in guild_rows}),
                "classes": class_mix(players, details)}
 
-    target = prepare_output(out, summary)
+    target = prepare_output(out, summary, items)
     (target / "p").mkdir()
     write(target / "players.json", [
         [login, p.get("name") or login, p["gs"], p.get("guild"), bool(p.get("active"))]
@@ -405,7 +434,7 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
     return summary
 
 
-def prepare_output(out: Path, summary: dict) -> Path:
+def prepare_output(out: Path, summary: dict, items: Path | None = None) -> Path:
     target = out / "data"
     if target.exists():
         shutil.rmtree(target)
@@ -413,6 +442,15 @@ def prepare_output(out: Path, summary: dict) -> Path:
     write(target / "summary.json", summary)
     write(target / "changelog.json", parse_changelog(
         (Path(__file__).resolve().parent.parent / "CHANGELOG.md").read_text("utf-8")))
+    if items is not None:
+        try:
+            forms = clean_item_forms(json.loads(items.read_text("utf-8")))
+        except (OSError, ValueError, RecursionError):
+            forms = None
+        if forms is None:
+            print("Keine gültige Datei mit Gegenstandsformen gefunden.")
+        else:
+            write(target / "item_forms.json", forms)
     return target
 
 
@@ -676,13 +714,14 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, default=Path("data"))
     ap.add_argument("--out", type=Path, default=Path("_site"))
+    ap.add_argument("--items", type=Path)
     ap.add_argument("--season", choices=COLLECTIONS, default="beta")
     ap.add_argument("--season-end", type=int, help="Unix-Zeit des Saisonendes")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     shutil.copy(Path(__file__).parent.parent / "site" / "index.html", args.out / "index.html")
     shutil.copytree(Path(__file__).parent.parent / "site" / "fonts", args.out / "fonts", dirs_exist_ok=True)
-    summary = build(args.data, args.out, season=args.season, season_end=args.season_end)
+    summary = build(args.data, args.out, season=args.season, season_end=args.season_end, items=args.items)
     if "players" in summary:
         print(f"{summary['players']} Spieler, {summary['runs']} Läufe, {summary['fights']['total']} Kämpfe")
     else:

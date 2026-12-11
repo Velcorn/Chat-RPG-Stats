@@ -1,0 +1,1086 @@
+{
+  "version": 1,
+  "generated": "2026-12-11",
+  "forms": [
+    {
+      "slot": "BOOTS",
+      "armorType": "KETTE",
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "der Nachtwache",
+      "tier": 4,
+      "itemLevel": 23,
+      "rarity": "EPISCH",
+      "mainAttribute": "BEWEGLICHKEIT",
+      "base": "Kettenstiefel",
+      "n": 1,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          9,
+          9
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          8,
+          8
+        ],
+        "armor": [
+          7,
+          7
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "BOOTS",
+      "armorType": "LEDER",
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "der Beweglichkeit",
+      "tier": 4,
+      "itemLevel": 23,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "BEWEGLICHKEIT",
+      "base": "Lederstiefel",
+      "n": 1,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          6,
+          6
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          6,
+          6
+        ],
+        "armor": [
+          4,
+          4
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "BOOTS",
+      "armorType": "PLATTE",
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "der Stärke",
+      "tier": 3,
+      "itemLevel": 18,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "STAERKE",
+      "base": "Panzerstiefel",
+      "n": 1,
+      "stats": {
+        "strength": [
+          5,
+          5
+        ],
+        "agility": [
+          0,
+          0
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          5,
+          5
+        ],
+        "armor": [
+          5,
+          5
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "BOOTS",
+      "armorType": "STOFF",
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "der Intelligenz",
+      "tier": 5,
+      "itemLevel": 25,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "INTELLIGENZ",
+      "base": "Sandalen",
+      "n": 1,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          0,
+          0
+        ],
+        "intellect": [
+          7,
+          7
+        ],
+        "stamina": [
+          7,
+          7
+        ],
+        "armor": [
+          3,
+          3
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "CHESTPLATE",
+      "armorType": "KETTE",
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "der Beweglichkeit",
+      "tier": 2,
+      "itemLevel": 8,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "BEWEGLICHKEIT",
+      "base": "Kettenhemd",
+      "n": 1,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          4,
+          4
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          4,
+          4
+        ],
+        "armor": [
+          3,
+          3
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "CHESTPLATE",
+      "armorType": "KETTE",
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "der Beweglichkeit",
+      "tier": 5,
+      "itemLevel": 25,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "BEWEGLICHKEIT",
+      "base": "Kettenhemd",
+      "n": 1,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          9,
+          9
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          9,
+          9
+        ],
+        "armor": [
+          8,
+          8
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "CHESTPLATE",
+      "armorType": "KETTE",
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "des Pfeilregens",
+      "tier": 3,
+      "itemLevel": 17,
+      "rarity": "SELTEN",
+      "mainAttribute": "BEWEGLICHKEIT",
+      "base": "Kettenhemd",
+      "n": 1,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          7,
+          7
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          6,
+          6
+        ],
+        "armor": [
+          6,
+          6
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "CHESTPLATE",
+      "armorType": "PLATTE",
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "der Stärke",
+      "tier": 3,
+      "itemLevel": 16,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "STAERKE",
+      "base": "Plattenpanzer",
+      "n": 2,
+      "stats": {
+        "strength": [
+          7,
+          7
+        ],
+        "agility": [
+          0,
+          0
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          6,
+          6
+        ],
+        "armor": [
+          6,
+          7
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "CHESTPLATE",
+      "armorType": "STOFF",
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "der Intelligenz",
+      "tier": 2,
+      "itemLevel": 11,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "INTELLIGENZ",
+      "base": "Stoffrobe",
+      "n": 2,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          0,
+          0
+        ],
+        "intellect": [
+          5,
+          5
+        ],
+        "stamina": [
+          4,
+          4
+        ],
+        "armor": [
+          2,
+          2
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "CHESTPLATE",
+      "armorType": "STOFF",
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "der Intelligenz",
+      "tier": 6,
+      "itemLevel": 32,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "INTELLIGENZ",
+      "base": "Stoffrobe",
+      "n": 1,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          0,
+          0
+        ],
+        "intellect": [
+          12,
+          12
+        ],
+        "stamina": [
+          11,
+          11
+        ],
+        "armor": [
+          4,
+          4
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "GLOVES",
+      "armorType": "KETTE",
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "der Beweglichkeit",
+      "tier": 5,
+      "itemLevel": 29,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "BEWEGLICHKEIT",
+      "base": "Kettenhandschuhe",
+      "n": 1,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          9,
+          9
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          8,
+          8
+        ],
+        "armor": [
+          7,
+          7
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "GLOVES",
+      "armorType": "STOFF",
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "der Intelligenz",
+      "tier": 3,
+      "itemLevel": 13,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "INTELLIGENZ",
+      "base": "Stoffhandschuhe",
+      "n": 1,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          0,
+          0
+        ],
+        "intellect": [
+          4,
+          4
+        ],
+        "stamina": [
+          4,
+          4
+        ],
+        "armor": [
+          1,
+          1
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "HELMET",
+      "armorType": "KETTE",
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "der Schattenklinge",
+      "tier": 6,
+      "itemLevel": 31,
+      "rarity": "LEGENDAER",
+      "mainAttribute": "BEWEGLICHKEIT",
+      "base": "Kettenhaube",
+      "n": 1,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          16,
+          16
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          12,
+          12
+        ],
+        "armor": [
+          11,
+          11
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "LEGGINGS",
+      "armorType": "PLATTE",
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "der Stärke",
+      "tier": 3,
+      "itemLevel": 18,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "STAERKE",
+      "base": "Beinschienen",
+      "n": 1,
+      "stats": {
+        "strength": [
+          6,
+          6
+        ],
+        "agility": [
+          0,
+          0
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          6,
+          6
+        ],
+        "armor": [
+          6,
+          6
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "RING",
+      "armorType": null,
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "der Beweglichkeit",
+      "tier": 2,
+      "itemLevel": 11,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "BEWEGLICHKEIT",
+      "base": "Ring",
+      "n": 1,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          4,
+          4
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          5,
+          5
+        ],
+        "armor": [
+          0,
+          0
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "RING",
+      "armorType": null,
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "der Beweglichkeit",
+      "tier": 4,
+      "itemLevel": 21,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "BEWEGLICHKEIT",
+      "base": "Ring",
+      "n": 1,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          9,
+          9
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          9,
+          9
+        ],
+        "armor": [
+          0,
+          0
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "RING",
+      "armorType": null,
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "der Beweglichkeit",
+      "tier": 5,
+      "itemLevel": 29,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "BEWEGLICHKEIT",
+      "base": "Ring",
+      "n": 1,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          12,
+          12
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          12,
+          12
+        ],
+        "armor": [
+          0,
+          0
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "RING",
+      "armorType": null,
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "der Intelligenz",
+      "tier": 2,
+      "itemLevel": 9,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "INTELLIGENZ",
+      "base": "Ring",
+      "n": 1,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          0,
+          0
+        ],
+        "intellect": [
+          4,
+          4
+        ],
+        "stamina": [
+          4,
+          4
+        ],
+        "armor": [
+          0,
+          0
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "RING",
+      "armorType": null,
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "der Nachtwache",
+      "tier": 5,
+      "itemLevel": 29,
+      "rarity": "SELTEN",
+      "mainAttribute": "BEWEGLICHKEIT",
+      "base": "Ring",
+      "n": 1,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          13,
+          13
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          14,
+          14
+        ],
+        "armor": [
+          0,
+          0
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "RING",
+      "armorType": null,
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "der Stärke",
+      "tier": 3,
+      "itemLevel": 18,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "STAERKE",
+      "base": "Ring",
+      "n": 1,
+      "stats": {
+        "strength": [
+          7,
+          7
+        ],
+        "agility": [
+          0,
+          0
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          8,
+          8
+        ],
+        "armor": [
+          0,
+          0
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "SHIELD",
+      "armorType": null,
+      "weaponType": null,
+      "twoHanded": false,
+      "form": null,
+      "tier": 4,
+      "itemLevel": 23,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": null,
+      "base": "Kampfschild",
+      "n": 2,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          0,
+          0
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          12,
+          13
+        ],
+        "armor": [
+          19,
+          20
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "SHIELD",
+      "armorType": null,
+      "weaponType": null,
+      "twoHanded": false,
+      "form": "der Festung",
+      "tier": 1,
+      "itemLevel": 1,
+      "rarity": "SELTEN",
+      "mainAttribute": null,
+      "base": "Turmschild",
+      "n": 1,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          0,
+          0
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          2,
+          2
+        ],
+        "armor": [
+          3,
+          3
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "WEAPON",
+      "armorType": null,
+      "weaponType": "ARMBRUST",
+      "twoHanded": true,
+      "form": "des Pfeilregens",
+      "tier": 5,
+      "itemLevel": 26,
+      "rarity": "SELTEN",
+      "mainAttribute": "BEWEGLICHKEIT",
+      "base": "Armbrust",
+      "n": 1,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          43,
+          43
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          30,
+          30
+        ],
+        "armor": [
+          0,
+          0
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "WEAPON",
+      "armorType": null,
+      "weaponType": "SCHUSSWAFFE",
+      "twoHanded": false,
+      "form": "der Beweglichkeit",
+      "tier": 1,
+      "itemLevel": 1,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "BEWEGLICHKEIT",
+      "base": "Bumerang",
+      "n": 1,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          2,
+          2
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          2,
+          2
+        ],
+        "armor": [
+          0,
+          0
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "WEAPON",
+      "armorType": null,
+      "weaponType": "ZWEIHAENDER",
+      "twoHanded": true,
+      "form": "der Bergfeste",
+      "tier": 1,
+      "itemLevel": 1,
+      "rarity": "EPISCH",
+      "mainAttribute": "STAERKE",
+      "base": "Doppelaxt",
+      "n": 1,
+      "stats": {
+        "strength": [
+          6,
+          6
+        ],
+        "agility": [
+          0,
+          0
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          4,
+          4
+        ],
+        "armor": [
+          0,
+          0
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "WEAPON",
+      "armorType": null,
+      "weaponType": "STAB",
+      "twoHanded": true,
+      "form": "der Intelligenz",
+      "tier": 1,
+      "itemLevel": 1,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "INTELLIGENZ",
+      "base": "Hirtenstab",
+      "n": 4,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          0,
+          0
+        ],
+        "intellect": [
+          5,
+          5
+        ],
+        "stamina": [
+          3,
+          3
+        ],
+        "armor": [
+          0,
+          0
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "WEAPON",
+      "armorType": null,
+      "weaponType": "KOLBEN",
+      "twoHanded": true,
+      "form": "der Stärke",
+      "tier": 2,
+      "itemLevel": 12,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "STAERKE",
+      "base": "Kriegskolben",
+      "n": 1,
+      "stats": {
+        "strength": [
+          20,
+          20
+        ],
+        "agility": [
+          0,
+          0
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          15,
+          15
+        ],
+        "armor": [
+          0,
+          0
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "WEAPON",
+      "armorType": null,
+      "weaponType": "DOLCH",
+      "twoHanded": false,
+      "form": "der Intelligenz",
+      "tier": 5,
+      "itemLevel": 28,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "INTELLIGENZ",
+      "base": "Parierdolch",
+      "n": 1,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          0,
+          0
+        ],
+        "intellect": [
+          21,
+          21
+        ],
+        "stamina": [
+          16,
+          16
+        ],
+        "armor": [
+          0,
+          0
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "WEAPON",
+      "armorType": null,
+      "weaponType": "STAB",
+      "twoHanded": true,
+      "form": "der Intelligenz",
+      "tier": 1,
+      "itemLevel": 2,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "INTELLIGENZ",
+      "base": "Stab",
+      "n": 2,
+      "stats": {
+        "strength": [
+          0,
+          0
+        ],
+        "agility": [
+          0,
+          0
+        ],
+        "intellect": [
+          6,
+          7
+        ],
+        "stamina": [
+          4,
+          4
+        ],
+        "armor": [
+          0,
+          0
+        ]
+      },
+      "sockets": 0
+    },
+    {
+      "slot": "WEAPON",
+      "armorType": null,
+      "weaponType": "AXT",
+      "twoHanded": false,
+      "form": "der Stärke",
+      "tier": 2,
+      "itemLevel": 11,
+      "rarity": "GEWOEHNLICH",
+      "mainAttribute": "STAERKE",
+      "base": "Streitaxt",
+      "n": 1,
+      "stats": {
+        "strength": [
+          10,
+          10
+        ],
+        "agility": [
+          0,
+          0
+        ],
+        "intellect": [
+          0,
+          0
+        ],
+        "stamina": [
+          7,
+          7
+        ],
+        "armor": [
+          0,
+          0
+        ]
+      },
+      "sockets": 0
+    }
+  ]
+}

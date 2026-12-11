@@ -420,6 +420,12 @@
   .forms td:first-child, .forms td.seen-col { white-space: nowrap; }
   .forms th:nth-child(1) { width: 27%; } .forms th:nth-child(2) { width: 20%; }
   .forms th:nth-child(3), .forms th:nth-child(4), .forms th:nth-child(5) { width: 9%; } .forms th:nth-child(6) { width: 26%; }
+  .forms.forms-s1 { table-layout: auto; }
+  .forms.forms-s1 th:nth-child(n) { width: auto; }
+  .forms-s1 th:first-child { min-width: 150px; }
+  .forms-s1 th:nth-child(2) { min-width: 100px; }
+  .forms-s1 .form-sub { display: block; font-size: 11.5px; color: var(--text-muted); white-space: normal; }
+  .forms-s1 .mixbar { margin-top: 3px; }
   .mixbar { display: flex; height: 10px; border-radius: 3px; overflow: hidden; background: var(--surface-2); }
   .mixbar span { display: block; } .mixbar .atk { background: var(--atk); } .mixbar .def { background: var(--def); } .mixbar .sup { background: var(--sup); }
   .forms td.main { font-weight: 600; color: var(--text-primary); } .forms td.num { color: var(--text-secondary); }
@@ -2600,8 +2606,116 @@ function viewUpgrade(s) {
       (per3 === 1 ? "" : ` (aufgerundet Stufe geteilt durch drei, mal ${per3})`) + ` (Stufe 13: ${count(per3 * Math.ceil(13 / 3), "Rolle", "Rollen")}).`)))];
 }
 
+const FORM_STATS = ["strength", "agility", "intellect", "stamina", "armor"];
+const FORM_KINDS = ["Einhandwaffen", "Zweihandwaffen und Stäbe", "Schilde", "Ringe", "Rüstung (alle Teile)"];
+const FORM_ARMOR = { STOFF: "Stoff", LEDER: "Leder", KETTE: "Kette", PLATTE: "Platte" };
+
+function formKind(f) {
+  if (f.slot === "WEAPON") return FORM_KINDS[f.twoHanded ? 1 : 0];
+  if (f.slot === "SHIELD") return FORM_KINDS[2];
+  if (f.slot === "RING") return FORM_KINDS[3];
+  return FORM_KINDS[4];
+}
+
+function formShares(ranges) {
+  const mid = ranges.map(([lo, hi]) => (lo + hi) / 2);
+  const total = mid.reduce((sum, value) => sum + value, 0) || 1;
+  return mid.map((value) => value / total * 100);
+}
+
+function formRow(name, sub, shares, values, n) {
+  return el("tr", {},
+    el("td", { class: "stick" }, name, el("span", { class: "form-sub" }, sub)),
+    el("td", {}, el("div", { class: "mixbar", "aria-hidden": "true" },
+      shares.map((value, i) => el("span", { style: `width:${value}%;background:var(--${ATTRS_CLASS[i]})` })))),
+    values.map((value) => el("td", { class: "num" }, value)),
+    el("td", { class: "num" }, fmtInt(n)));
+}
+
+function formsS1Card(title, rows) {
+  return card(title, el("div", { class: "wide-table", tabindex: "0", role: "region", "aria-label": title },
+    el("table", { class: "forms forms-s1" },
+      el("thead", {}, el("tr", {}, el("th", { class: "stick" }, "Form"), el("th", {}, "Verteilung"),
+        [...ATTRS_SHORT, "Funde"].map((label) => el("th", { class: "num" }, label)))),
+      el("tbody", {}, rows))));
+}
+
+function formsS1Overview(rows) {
+  return FORM_KINDS.flatMap((kind) => {
+    const groups = new Map();
+    for (const f of rows) {
+      if (f.form === null || formKind(f) !== kind) continue;
+      if (!groups.has(f.form)) groups.set(f.form, { n: 0, tiers: new Set(), sum: FORM_STATS.map(() => 0) });
+      const group = groups.get(f.form);
+      formShares(FORM_STATS.map((key) => f.stats[key])).forEach((value, i) => { group.sum[i] += value * f.n; });
+      group.n += f.n;
+      group.tiers.add(f.tier);
+    }
+    if (!groups.size) return [];
+    return [formsS1Card(kind, [...groups].sort((a, b) => b[1].n - a[1].n).map(([form, group]) => {
+      const shares = group.sum.map((value) => value / (group.n || 1));
+      const tiers = [...group.tiers].sort((a, b) => a - b);
+      const label = tiers.length === 1 ? `Stufe ${tiers[0]}` : `Stufen ${tiers.join(", ")}`;
+      return formRow(`... ${form}`, label, shares, shares.map((value) => Math.round(value) ? `${Math.round(value)} %` : "-"), group.n);
+    }))];
+  });
+}
+
+function formsS1Pieces(rows) {
+  const best = new Map();
+  for (const f of rows) {
+    const key = JSON.stringify([f.slot, f.armorType, f.base, f.form]);
+    const prev = best.get(key);
+    if (!prev || f.tier > prev.tier || (f.tier === prev.tier && f.itemLevel > prev.itemLevel)) best.set(key, f);
+  }
+  const groups = new Map();
+  for (const f of best.values()) {
+    const kind = formKind(f);
+    const name = kind === FORM_KINDS[4] && Object.hasOwn(FORM_ARMOR, f.armorType)
+      ? `Rüstung - ${FORM_ARMOR[f.armorType]}` : kind;
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(f);
+  }
+  const order = [...FORM_KINDS.slice(0, 4), ...Object.values(FORM_ARMOR).map((name) => `Rüstung - ${name}`), FORM_KINDS[4]];
+  return order.filter((name) => groups.has(name)).map((name) => formsS1Card(name, groups.get(name)
+    .sort((a, b) => a.base.localeCompare(b.base, "de") || (a.form ?? "").localeCompare(b.form ?? "", "de"))
+    .map((f) => {
+      const ranges = FORM_STATS.map((key) => f.stats[key]);
+      return formRow(f.form === null ? "(ohne Form)" : `... ${f.form}`,
+        `${f.base} | Stufe ${f.tier} | Gegenstandsstufe ${f.itemLevel}`, formShares(ranges),
+        ranges.map(([lo, hi]) => lo === hi ? fmtInt(lo) : `${fmtInt(lo)}-${fmtInt(hi)}`), f.n);
+    })));
+}
+
+async function viewFormsS1() {
+  const title = el("h1", {}, "Ausrüstungsformen");
+  const empty = () => el("p", { class: "note" }, "Noch keine Funde.");
+  const data = await load("item_forms.json").catch(() => null);
+  if (!data?.forms.length) return [title, empty()];
+  const tiers = [...new Set(data.forms.map((f) => f.tier))].sort((a, b) => a - b);
+  const rarities = new Set(["GEWOEHNLICH", ...data.forms.map((f) => f.rarity)]);
+  const tier = el("select", { class: "cmp", "aria-label": "Stufe" }, el("option", { value: "" }, "Alle Stufen"),
+    tiers.map((n) => el("option", { value: n }, `Stufe ${n}`)));
+  const rarity = el("select", { class: "cmp", "aria-label": "Seltenheit" },
+    [...rarities].map((key) => el("option", { value: key }, Object.hasOwn(RARITY, key) ? RARITY[key] : key)));
+  const overview = el("div", { class: "grid" });
+  const pieces = el("div", { class: "grid" });
+  const fill = () => {
+    const rows = data.forms.filter((f) => f.rarity === rarity.value && (!tier.value || f.tier === Number(tier.value)));
+    overview.replaceChildren(...(rows.length ? formsS1Overview(rows) : [empty()]));
+    pieces.replaceChildren(...(rows.length ? formsS1Pieces(rows) : [empty()]));
+  };
+  tier.addEventListener("change", fill);
+  rarity.addEventListener("change", fill);
+  fill();
+  return [el("section", { class: "grid" }, el("div", { class: "head" }, title, tier, rarity),
+    el("p", { class: "note" }, 'Der Name bestimmt, wie sich die Werte verteilen. Die Tabellen zeigen Werte gesehener Gegenstände und wachsen mit neuen Funden. "Funde" zählt, wie oft Gegenstände gesehen wurden.'),
+    overview, el("details", { class: "card fold" }, el("summary", {}, "Alle gesehenen Teile mit Werten"), pieces))];
+}
+
 async function viewGame(s, sub) {
   if (sub === "hoechstwerte") return viewMax();
+  if (sub === "formen" && !isBetaView()) return viewFormsS1();
   if (sub === "formen" || sub === "spezial") {
     if (sub === "formen") try { OBSERVED = await load("observed.json"); } catch { /* the table then shows the sheet only */ }
     return sub === "formen" ? viewForms() : viewSpecial();
@@ -3815,7 +3929,7 @@ const SECTIONS = {
                render: viewRanks },
   gilden: { subs: (s) => [["vergleich", "Vergleich"], ["zeitraffer", "Zeitraffer"], ...s.guilds.map((g) => [g.login, g.name || g.login])], render: viewGuild,
             dropdown: true },
-  spiel: { subs: () => [["regeln", "Regeln"], ...(isBetaView() ? [] : [["klassen", "Klassen"], ["stufen", "Stufen"], ["gegenstaende", "Gegenstände"]]), ...(isBetaView() ? [["hoechstwerte", "Höchstwerte"], ["formen", "Formen"], ["spezial", "Spezialitems"], ["verbessern", "Verbessern"]] : [])],
+  spiel: { subs: () => [["regeln", "Regeln"], ...(isBetaView() ? [["hoechstwerte", "Höchstwerte"], ["formen", "Formen"], ["spezial", "Spezialitems"], ["verbessern", "Verbessern"]] : [["klassen", "Klassen"], ["stufen", "Stufen"], ["gegenstaende", "Gegenstände"], ["formen", "Formen"]])],
            alias: { aenderungen: "regeln", ausruestung: "hoechstwerte", maximum: "hoechstwerte" }, render: viewGame },
   kaempfe: { subs: () => [["uebersicht", "Übersicht"], ["kraft", "Kampfkraft"], ["auszahlung", "Auszahlung"], ["beute", "Beute"], ["letzte", "Letzte Kämpfe"]],
              render: viewFights },
@@ -3891,6 +4005,7 @@ async function route() {
     !full ? " (ohne Anmeldung). Kein offizielles Angebot des Spiels. Fast komplett vibe-coded (von einer KI geschrieben, nur stichprobenartig geprüft). "
     : s.season?.ended ? ` (ohne Anmeldung). Die Sammlung ist beendet, die Zahlen sind der letzte Stand.`
     : ` (etwa alle 5 Minuten, von 1 bis 9 Uhr alle 15, ohne Anmeldung${requests}). Kein offizielles Angebot des Spiels. Fast komplett vibe-coded (von einer KI geschrieben, nur stichprobenartig geprüft), die Zahlen sind Schätzungen. `,
+    s.season?.archived ? "" : " Ausnahme: Die Gegenstandsformen (Spiel, Formen) zeigen Gegenstände, die auf dem Markt zu sehen waren, nicht aus der öffentlichen Schnittstelle. ",
     el("a", { href: `https://github.com/${REPO}` }, "Quellcode und Beobachtungsliste"), ". ",
     el("a", { href: "#/changelog" }, "Änderungen der Seite"), ". Im Spiel: ",
     gameLink("/kampf", "Kämpfe"), ", ", gameLink("/bestenliste", "Bestenliste"), ", ", gameLink("/gilden", "Gilden"), ", ",

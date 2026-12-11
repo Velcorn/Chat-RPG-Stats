@@ -8,7 +8,7 @@ See README.md (German) for what the dashboard shows and how it calculates.
 ## Principles
 
 - **Read-only, public data only.** No login, no cookies, never anything but GETs. Nothing automated in the game or chat.
-  One exception, by the user's decision (09.10.2026): the static item form table (`FORMS`, `#/spiel/formen`) was checked once by hand against
+  One more exception, by the user's decision (11.12.2026): the Season 1 forms table (`#/spiel/formen`) shows item stats seen on the market. The collector still never logs in: a finished file `item_forms.json` (stats only: no prices, ids, names or times) arrives on the host-written `items` branch, the workflow clones it, `build.clean_item_forms` re-validates it with a whitelist and publishes `data/item_forms.json`; the footer says so. Never add prices or any listing detail to it. One exception, by the user's decision (09.10.2026): the static item form table (`FORMS`, `#/spiel/formen`) was checked once by hand against
   market listings read with a login. Nothing in the collector uses a login.
 - **Keep requests low.** One collector for everyone; visitors only read the published files. Don't add endpoints or
   per-player requests without need; the watchlist is capped (opt-in for players; the channel owners are on it by default). The board's top 100 also get the watchlist data, but in one pass a day, on the first run of the day (`TOP_WATCH`, about 100 requests at 7 Uhr; the operator's decision, 09.10.2026); since 0.26.0 also in every run those whose board score no longer matches the gear sum of their last profile (`collect.slot_sum`, about 6 a run; the operator's decision, 11.10.2026). The site's operator can ask us to stop at any time.

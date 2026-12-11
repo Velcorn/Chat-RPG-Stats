@@ -43,6 +43,13 @@ jobs:
           else
             git init --quiet -b data data && git -C data remote add origin "$REMOTE"
           fi
+      - name: Gegenstandsformen holen
+        env:
+          REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+        run: |
+          if git ls-remote --exit-code --heads "$REMOTE" items >/dev/null; then
+            git clone --quiet --branch items --single-branch --depth 1 "$REMOTE" items || true
+          fi
       - name: Sammeln
         id: collect
         if: github.event_name != 'push'
@@ -82,7 +89,7 @@ jobs:
       - name: Seite bauen
         id: build
         if: (steps.collect.outputs.collected == 'true' || github.event_name == 'push') && hashFiles('data/collections/season1/state.json') != ''
-        run: uv run --no-dev python src/build.py --data data --season season1 --out _site
+        run: uv run --no-dev python src/build.py --data data --season season1 --out _site --items items/item_forms.json
       - uses: actions/upload-pages-artifact@v5
         if: steps.build.outcome == 'success'
         with:

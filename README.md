@@ -27,7 +27,7 @@ Season 1 beginnt am 09.12.2026 um 16 Uhr. Ab dann sammelt der Sammler wieder etw
 Start werden übersprungen, die Daten beginnen also mit dem Start der Saison. Die Beta endete am 28.10.2026; der erste
 Sammelstand mit dem letzten Bosssieg (18:15:54 Uhr Berliner Zeit) bleibt als Beta-Archiv im Saisonmenü (`?s=beta`).
 Die Tabellen zu Höchstwerten, Formen, Spezialitems und Verbessern gelten für die Beta und stehen nur im Archiv.
-Der Sammler fragt die öffentlichen Schnittstellen ab, die das Spiel selbst ohne Anmeldung zeigt. Für Season 1 hebt er
+Der Sammler fragt die öffentlichen Schnittstellen ab, die das Spiel selbst ohne Anmeldung zeigt. Eine Ausnahme: Die Season-1-Tabelle "Formen" (Spiel > Formen) zeigt die Werte von Gegenständen, die auf dem Markt zu sehen waren (nur Werte, ohne Preise, Namen und Zeiten); sie kommt als fertige Datei aus dem Zweig `items`, der Sammler selbst meldet sich weiterhin nie an. Für Season 1 hebt er
 aus den Spielerseiten zusätzlich Stufe, Klasse, Spezialisierung, die fünf Werte, das mittlere Item-Level und die
 getragenen Stücke (Item-Level, Seltenheit, Werte, Set) auf, aus den Gildenseiten die Gebäudestufen und die Steuer. Die
 Seite zeigt vorerst noch die Ansichten der Beta; die neuen Werte stehen von Anfang an in den Daten.

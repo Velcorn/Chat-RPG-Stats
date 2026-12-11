@@ -42,6 +42,19 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 | 0.45.10 | 2026.10.15 |
 | 0.45.9 | 2026.10.15 |
 
+## 2026.12.11 (11.12.2026)
+
+### Neu
+
+- Spiel > Formen: In Season 1 zeigt die Seite, wie sich die Werte je Form verteilen ("... der Stärke"), getrennt nach
+  Einhand-, Zweihandwaffen, Schilden, Ringen und Rüstung, mit Stufen- und Seltenheitsauswahl. Darunter, aufklappbar,
+  die genauen Werte je Gegenstand. Die Tabelle wächst mit neuen Funden.
+
+### Hinweis
+
+- Die Gegenstandsformen sind die eine Ausnahme von "nur öffentliche Daten": Sie zeigen Gegenstände, die auf dem Markt
+  zu sehen waren, nur ihre Werte, ohne Preise, Namen oder Zeiten. Die Fußzeile sagt es.
+
 ## 2026.12.10 (10.12.2026)
 
 ### Neu

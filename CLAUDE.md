@@ -12,14 +12,18 @@ Claude is the orchestrator: it plans, decides, reviews and talks to the user, an
 
 ## Delegating to Codex (what works)
 
-- Run `codex exec -s workspace-write -C . - < .mockups/<task>.md > .mockups/<task>.log 2>&1` from the repo root, in
-  the background. `--full-auto` is rejected and fails silently, so check the log shortly after starting.
+- Run `codex exec -s workspace-write -C . - < .mockups/<task>.md > .mockups/<task>.log 2>&1` from the repo root as
+  ONE Bash call with `run_in_background: true`. `--full-auto` is rejected and fails silently, so check the log
+  shortly after starting.
 - `.mockups/` is in `.git/info/exclude`: prompts, logs, mockups and screenshots, never committed.
 - The prompt names the real files, functions and CSS to reuse (views made from scratch look "off"), the exact
   output, the files it must not touch, the checks to run (tests, ruff, `node --check`), and "do not commit".
-- Waiting: wait for the final line that is only `tokens used` (`grep -qx "tokens used"`; a plain grep also matches
-  the prompt Codex quotes into its log), with a timeout. Never wait on a process named "codex" (a helper process
-  always matches). Read only the end of the log (`tail -n 40`). Tell the user as soon as it is finished.
+- Waiting: the harness re-invokes you when the background command exits; that is the done signal. Do NOT detach
+  Codex with `( ... &)` or `nohup`, and do NOT poll the log with Monitor or a `tail | grep` loop (Codex prints
+  `tokens used` and then its summary, so "last lines" never matches; a plain grep also matches the prompt Codex
+  quotes into its log). Never wait on a process named "codex" (a helper process always matches). After the exit
+  notice read only `tail -n 40` of the log. If the user asks for a status, check `tail -n 5` of the log first. Tell
+  the user as soon as it is finished.
 - Afterwards rerun tests, ruff and the script check yourself, build the site from real data and look at it (desktop
   and phone width); send UI screenshots to the user before committing.
 

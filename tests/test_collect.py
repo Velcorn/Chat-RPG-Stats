@@ -453,7 +453,7 @@ class Season1Tests(unittest.TestCase):
         cur = collect.state_from(s, {})
         self.assertEqual(cur["details"]["a"], {
             "atk": 0, "def": 0, "sup": 3, "silver": 717, "quests": 3, "ach": 9, "pieces": 2, "lvl": 5,
-            "cls": "SCHURKE", "spec": "MEUCHELN", "attrs": [0, 0, 5, 3, 0], "ilvl": 1})
+            "cls": "SCHURKE", "spec": "MEUCHELN", "attrs": [0, 0, 5, 3, 0], "ilvl": 1, "life": 106, "sv": 0})
         w = cur["watch"]["a"]
         self.assertNotIn("slots", w)  # the Beta layout would read None as attack, defense and support
         self.assertEqual(w["items"], {"WEAPON": ["hölzerner Stab", 1, "GEWOEHNLICH", 0, 0, 5, 3, 0, None,

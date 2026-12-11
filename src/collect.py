@@ -330,14 +330,14 @@ def profile_values(p: dict) -> dict:
 
 
 def profile_details(p: dict) -> dict:
-    """The Season 1 values of a profile (level, class, specialization, the five stats, average item level); nothing
-    for a Beta profile."""
+    """The Season 1 values of a profile (level, class, specialization, the five stats, average item level, life and the
+    game's own survival percent, kept to measure how armor and life turn into survival); nothing for a Beta profile."""
     attrs = p.get("attributes")
     if not (p.get("playerClass") or attrs):
         return {}
     out = {"lvl": p.get("level"), "cls": p.get("playerClass"), "spec": p.get("spec"),
            "attrs": [attrs.get(k) for k in ATTRS] if isinstance(attrs, dict) else None,
-           "ilvl": p.get("averageItemLevel")}
+           "ilvl": p.get("averageItemLevel"), "life": p.get("life"), "sv": p.get("survivalPercent")}
     return {k: v for k, v in out.items() if v is not None}
 
 

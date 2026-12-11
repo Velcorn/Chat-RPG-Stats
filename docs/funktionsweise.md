@@ -95,7 +95,7 @@ Rüstung, dazu Klassen und Stücke mit Item-Level und Seltenheit. Die Rangliste 
 und `gearScore` als Abbildung dieser Werte (ein Stab mit Intelligenz 5 und Ausdauer 3 steht dort als Unterstützung 3);
 die Spielerseite hat keine der drei alten Angaben mehr. Der Sammler behält deshalb in `details` die Werte der
 Rangliste und ergänzt aus jedem gelesenen Profil (`collect.profile_values`) `lvl`, `cls`, `spec`, `attrs` (die fünf
-Werte in der Reihenfolge `collect.ATTRS`) und `ilvl`; der Ausrüstungswert
+Werte in der Reihenfolge `collect.ATTRS`), `ilvl`, `life` (Leben) und `sv` (die Überlebenschance, die das Spiel im Profil nennt; nur gesammelt, die Seite zeigt sie nicht: Material, um zu messen, wie Rüstung und Leben zur Überlebenschance werden); der Ausrüstungswert
 außerhalb der Rangliste ist die Summe der fünf Werte (`collect.attrs_score`, an der Top 100 geprüft); die Rangliste liefert `lvl` und `pieces` (angelegte Stücke).
 Bei Profilen mit Season-1-Stücken ersetzt `watch.<login>.items` die Beta-Liste `slots`: je Platz Name, Item-Level,
 Seltenheit, die fünf Werte, Set, Hauptwert, Waffen- oder Rüstungstyp, Haltbarkeit und gebunden. Dazu kommt `fp`, der

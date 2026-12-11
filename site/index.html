@@ -483,6 +483,14 @@
   }
   footer { color: var(--text-muted); font-size: 12px; padding: 8px 0 20px; }
   footer a { color: var(--text-secondary); }
+  .trow { display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--grid); }
+  .tg { font-size: 13px; font-weight: 700; } .tg small { display: block; font-weight: 400; color: var(--text-muted); font-size: 11px; }
+  .tcells { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+  .tl { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; cursor: help; }
+  .tl.key { border-color: var(--warning); box-shadow: inset 3px 0 0 var(--warning); }
+  .tn { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; } .tc { font-size: 11px; color: var(--text-muted); text-align: right; }
+  .te { font-size: 13px; color: var(--text-secondary); margin-top: 3px; }
+  @media (max-width: 600px) { .trow { grid-template-columns: 1fr; gap: 6px; } }
 </style>
 </head>
 <body>
@@ -2723,6 +2731,7 @@ async function viewGame(s, sub) {
   if (sub === "verbessern") return viewUpgrade(s);
   if (sub === "regeln") return [...viewRules(s), ...await viewChanges(s)];
   if (!isBetaView() && sub === "klassen") return viewClasses(s);
+  if (!isBetaView() && sub === "talente") return viewTalents();
   if (!isBetaView() && sub === "stufen") return viewLevels();
   if (!isBetaView() && sub === "gegenstaende") return viewItems();
 }
@@ -2766,6 +2775,67 @@ function roleBar(label, roles, n) {
 async function viewClasses(s) {
   const progress = await loadProgress();
   return [...classOverview(s.classes), classHistoryCard(progress), classFightsCard(progress)];
+}
+// Talent trees per class, written by hand from the game's talent pages: [name, ranks, cost per rank, keystone, effect per rank].
+// Row n opens with 5 * (n - 1) points spent in the class.
+const TALENT_TREES = [
+  ["KRIEGER", "Stärke, Ausdauer und Rüstung - mit Keystones für Schutz und Waffen.", [
+    [["Eiserner Wille", 5, 1, 0, ["+3 Ausdauer.", "+6 Ausdauer.", "+9 Ausdauer.", "+12 Ausdauer.", "+15 Ausdauer."]], ["Kraftprotz", 3, 1, 0, ["+3 Stärke.", "+6 Stärke.", "+9 Stärke."]]],
+    [["Schildhieb", 3, 1, 0, ["+2 Stärke, +1 Rüstung.", "+4 Stärke, +2 Rüstung.", "+6 Stärke, +3 Rüstung."]], ["Drachenschild", 3, 1, 0, ["+4 Rüstung im Bosskampf.", "+8 Rüstung im Bosskampf.", "+12 Rüstung im Bosskampf."]]],
+    [["Berserker", 1, 3, 1, ["+16 Stärke, -6 Ausdauer. Mehr Stärke, aber du fällst früher."]], ["Panzer", 1, 3, 1, ["-6 Stärke, +11 Rüstung. Du hältst mehr aus, teilst aber weniger aus."]], ["Gegenschlag", 1, 3, 1, ["+3 Rüstung. Als Schutz teilst du 82 % aus statt 60 %."]], ["Zähigkeit", 3, 1, 0, ["+1 Stärke, +1 Ausdauer, +1 Rüstung.", "+2 Stärke, +2 Ausdauer, +2 Rüstung.", "+3 Stärke, +3 Ausdauer, +3 Rüstung."]]],
+    [["Torwache", 3, 1, 0, ["+5 Rüstung in Abenteuern und bei Überfällen.", "+10 Rüstung in Abenteuern und bei Überfällen.", "+15 Rüstung in Abenteuern und bei Überfällen."]], ["Streifzug", 3, 1, 0, ["+5 Stärke in Abenteuern und bei Überfällen.", "+10 Stärke in Abenteuern und bei Überfällen.", "+15 Stärke in Abenteuern und bei Überfällen."]]],
+    [["Wächter", 1, 3, 1, ["+3 Rüstung. Als Schutz schützt du die Gruppe 155 % so stark, teilst aber nur 40 % aus statt 60 %."]], ["Klingenmeister", 1, 3, 1, ["+4 Stärke. Als Waffen teilst du 103 % aus statt 100 %."]], ["Fels in der Brandung", 1, 3, 1, ["+3 Rüstung. Dazu nutzt sich deine Ausrüstung im Bosskampf nur halb so stark ab."]]],
+  ]],
+  ["SCHURKE", "Beweglichkeit und Ausdauer - Gift, Finten und Klingen.", [
+    [["Giftklinge", 5, 1, 0, ["+3 Beweglichkeit.", "+6 Beweglichkeit.", "+9 Beweglichkeit.", "+12 Beweglichkeit.", "+15 Beweglichkeit."]], ["Schattenschritt", 3, 1, 0, ["+3 Ausdauer.", "+6 Ausdauer.", "+9 Ausdauer."]]],
+    [["Hinterhalt", 3, 1, 0, ["+2 Beweglichkeit, +1 Ausdauer.", "+4 Beweglichkeit, +2 Ausdauer.", "+6 Beweglichkeit, +3 Ausdauer."]], ["Meuchelmord", 3, 1, 0, ["+4 Beweglichkeit im Bosskampf.", "+8 Beweglichkeit im Bosskampf.", "+12 Beweglichkeit im Bosskampf."]]],
+    [["Kaltblütig", 1, 3, 1, ["+16 Beweglichkeit, -6 Ausdauer. Mehr Beweglichkeit, aber du fällst früher."]], ["Ausweichen", 1, 3, 1, ["-3 Beweglichkeit, +10 Ausdauer. Du hältst mehr aus, teilst aber weniger aus."]], ["Wachsamkeit", 3, 1, 0, ["+1 Beweglichkeit, +1 Ausdauer, +1 Rüstung.", "+2 Beweglichkeit, +2 Ausdauer, +2 Rüstung.", "+3 Beweglichkeit, +3 Ausdauer, +3 Rüstung."]]],
+    [["Beutezug", 3, 1, 0, ["+5 Beweglichkeit in Abenteuern und bei Überfällen.", "+10 Beweglichkeit in Abenteuern und bei Überfällen.", "+15 Beweglichkeit in Abenteuern und bei Überfällen."]]],
+    [["Klingentanz", 1, 3, 1, ["+4 Beweglichkeit. Du teilst 103 % aus statt 100 %."]], ["Diebesglück", 1, 3, 1, ["+3 Beweglichkeit. Dazu ein Siegel mehr nach jedem Bosssieg."]]],
+  ]],
+  ["JAEGER", "Beweglichkeit und Ausdauer - Pfeile, Fallen und der Begleiter.", [
+    [["Adlerauge", 5, 1, 0, ["+3 Beweglichkeit.", "+6 Beweglichkeit.", "+9 Beweglichkeit.", "+12 Beweglichkeit.", "+15 Beweglichkeit."]], ["Wildnishärte", 3, 1, 0, ["+3 Ausdauer.", "+6 Ausdauer.", "+9 Ausdauer."]]],
+    [["Tiergefährte", 3, 1, 0, ["+2 Beweglichkeit, +1 Rüstung.", "+4 Beweglichkeit, +2 Rüstung.", "+6 Beweglichkeit, +3 Rüstung."]], ["Bestienjäger", 3, 1, 0, ["+4 Beweglichkeit im Bosskampf.", "+8 Beweglichkeit im Bosskampf.", "+12 Beweglichkeit im Bosskampf."]]],
+    [["Scharfschütze", 1, 3, 1, ["+16 Beweglichkeit, -6 Ausdauer. Mehr Beweglichkeit, aber du fällst früher."]], ["Fallensteller", 1, 3, 1, ["-3 Beweglichkeit, +10 Ausdauer. Du hältst mehr aus, teilst aber weniger aus."]], ["Spurenlesen", 3, 1, 0, ["+1 Beweglichkeit, +1 Ausdauer, +1 Rüstung.", "+2 Beweglichkeit, +2 Ausdauer, +2 Rüstung.", "+3 Beweglichkeit, +3 Ausdauer, +3 Rüstung."]]],
+    [["Fernschuss", 3, 1, 0, ["+5 Beweglichkeit in Abenteuern und bei Überfällen.", "+10 Beweglichkeit in Abenteuern und bei Überfällen.", "+15 Beweglichkeit in Abenteuern und bei Überfällen."]]],
+    [["Meisterschütze", 1, 3, 1, ["+4 Beweglichkeit. Du teilst 103 % aus statt 100 %."]], ["Fährtensucher", 1, 3, 1, ["+3 Beweglichkeit. Dazu 10 % mehr Erfahrung aus Kämpfen."]]],
+  ]],
+  ["MAGIER", "Intelligenz und Ausdauer - Feuer und Frost.", [
+    [["Arkane Macht", 5, 1, 0, ["+3 Intelligenz.", "+6 Intelligenz.", "+9 Intelligenz.", "+12 Intelligenz.", "+15 Intelligenz."]], ["Manaschild", 3, 1, 0, ["+3 Ausdauer.", "+6 Ausdauer.", "+9 Ausdauer."]]],
+    [["Feuerball", 3, 1, 0, ["+2 Intelligenz, +1 Ausdauer.", "+4 Intelligenz, +2 Ausdauer.", "+6 Intelligenz, +3 Ausdauer."]], ["Drachenfeuer", 3, 1, 0, ["+4 Intelligenz im Bosskampf.", "+8 Intelligenz im Bosskampf.", "+12 Intelligenz im Bosskampf."]]],
+    [["Pyromant", 1, 3, 1, ["+16 Intelligenz, -6 Ausdauer. Mehr Intelligenz, aber du fällst früher."]], ["Eisblock", 1, 3, 1, ["-3 Intelligenz, +10 Ausdauer. Du hältst mehr aus, teilst aber weniger aus."]], ["Konzentration", 3, 1, 0, ["+1 Intelligenz, +1 Ausdauer, +1 Rüstung.", "+2 Intelligenz, +2 Ausdauer, +2 Rüstung.", "+3 Intelligenz, +3 Ausdauer, +3 Rüstung."]]],
+    [["Flächenbrand", 3, 1, 0, ["+5 Intelligenz in Abenteuern und bei Überfällen.", "+10 Intelligenz in Abenteuern und bei Überfällen.", "+15 Intelligenz in Abenteuern und bei Überfällen."]]],
+    [["Erzmagier", 1, 3, 1, ["+4 Intelligenz. Du teilst 103 % aus statt 100 %."]], ["Zeitkrümmung", 1, 3, 1, ["+3 Intelligenz. Dazu nutzt sich deine Ausrüstung im Bosskampf nur halb so stark ab."]]],
+  ]],
+  ["PRIESTER", "Intelligenz und Ausdauer - mit Keystones für Heilig und Schatten.", [
+    [["Gebet", 5, 1, 0, ["+3 Intelligenz.", "+6 Intelligenz.", "+9 Intelligenz.", "+12 Intelligenz.", "+15 Intelligenz."]], ["Glaubensstärke", 3, 1, 0, ["+3 Ausdauer.", "+6 Ausdauer.", "+9 Ausdauer."]]],
+    [["Feldscher", 3, 1, 0, ["+2 Intelligenz, +1 Rüstung.", "+4 Intelligenz, +2 Rüstung.", "+6 Intelligenz, +3 Rüstung."]], ["Schattenwort", 3, 1, 0, ["Als Heiliger gehen 10 % mehr deiner Intelligenz in Schaden statt in Heilung.", "Als Heiliger gehen 20 % mehr deiner Intelligenz in Schaden statt in Heilung.", "Als Heiliger gehen 30,0 % mehr deiner Intelligenz in Schaden statt in Heilung."]], ["Lichtschild", 3, 1, 0, ["+4 Intelligenz im Bosskampf.", "+8 Intelligenz im Bosskampf.", "+12 Intelligenz im Bosskampf."]]],
+    [["Inbrunst", 1, 3, 1, ["+16 Intelligenz, -6 Ausdauer. Mehr Intelligenz, aber du fällst früher."]], ["Feldlazarett", 1, 3, 1, ["+3 Intelligenz. Als Heiliger heilst du 125 %, verstärkst aber nur 96 %."]], ["Andacht", 3, 1, 0, ["+1 Intelligenz, +1 Ausdauer, +1 Rüstung.", "+2 Intelligenz, +2 Ausdauer, +2 Rüstung.", "+3 Intelligenz, +3 Ausdauer, +3 Rüstung."]]],
+    [["Pilgerschaft", 3, 1, 0, ["+5 Intelligenz in Abenteuern und bei Überfällen.", "+10 Intelligenz in Abenteuern und bei Überfällen.", "+15 Intelligenz in Abenteuern und bei Überfällen."]]],
+    [["Märtyrer", 1, 3, 1, ["+3 Intelligenz. Als Heiliger verstärkst du die Gruppe 124 %, teilst selbst aber nur noch 70 % aus."]], ["Kampfprediger", 1, 3, 1, ["+9 Intelligenz. Als Heiliger gehen 50 % deiner Intelligenz in Schaden statt 30 %."]], ["Heiliger", 1, 3, 1, ["+3 Intelligenz. Dazu 10 % mehr Erfahrung aus Kämpfen."]]],
+  ]],
+];
+const TALENT_TITLE = { 0: "Ab Anfang" };
+function talentCell(t) {
+  const [name, ranks, cost, key, fx] = t;
+  const effect = ranks === 1 ? fx[0] : `${fx[0].replace(/\.$/, "")} je Rang, am Ende ${fx[ranks - 1].replace(/\.$/, "")}.`;
+  return el("div", { class: key ? "tl key" : "tl", title: fx.map((f, i) => `Rang ${i + 1}: ${f}`).join("\n") },
+    el("div", { class: "tn" }, el("b", {}, name), el("span", { class: "tc" }, `${key ? "Keystone | " : ""}${cost} ${cost === 1 ? "Punkt" : "Punkte"} | ${count(ranks, "Rang", "Ränge")}`)),
+    el("div", { class: "te" }, effect));
+}
+function viewTalents() {
+  const box = el("div");
+  const show = (cls) => {
+    const [, desc, rows] = TALENT_TREES.find(([k]) => k === cls);
+    box.replaceChildren(card(classLabel(cls), el("p", { class: "note" }, desc),
+      ...rows.map((talents, i) => el("div", { class: "trow" },
+        el("div", { class: "tg" }, `Reihe ${i + 1}`, el("small", {}, i ? `ab ${5 * i} Punkten` : TALENT_TITLE[0])),
+        el("div", { class: "tcells" }, ...talents.map(talentCell))))),
+      el("p", { class: "note" }, "Jede Reihe öffnet sich, wenn du in der Klasse 5 Punkte mehr verteilt hast. Keystones kosten 3 Punkte, alle anderen 1 Punkt je Rang. Fahre über ein Talent, um alle Ränge zu sehen."));
+  };
+  show(TALENT_TREES[0][0]);
+  return [el("div", { class: "head" }, el("h1", {}, "Talentbäume"),
+    seg(TALENT_TREES.map(([k]) => [k, classLabel(k)]), TALENT_TREES[0][0], show)), box];
 }
 function classOverview(c) {
   if (!c) return [card("Klassen", el("p", { class: "note" }, "Noch keine Klassen erfasst."))];
@@ -3929,7 +3999,7 @@ const SECTIONS = {
                render: viewRanks },
   gilden: { subs: (s) => [["vergleich", "Vergleich"], ["zeitraffer", "Zeitraffer"], ...s.guilds.map((g) => [g.login, g.name || g.login])], render: viewGuild,
             dropdown: true },
-  spiel: { subs: () => [["regeln", "Regeln"], ...(isBetaView() ? [["hoechstwerte", "Höchstwerte"], ["formen", "Formen"], ["spezial", "Spezialitems"], ["verbessern", "Verbessern"]] : [["klassen", "Klassen"], ["stufen", "Stufen"], ["gegenstaende", "Gegenstände"], ["formen", "Formen"]])],
+  spiel: { subs: () => [["regeln", "Regeln"], ...(isBetaView() ? [["hoechstwerte", "Höchstwerte"], ["formen", "Formen"], ["spezial", "Spezialitems"], ["verbessern", "Verbessern"]] : [["klassen", "Klassen"], ["talente", "Talente"], ["stufen", "Stufen"], ["gegenstaende", "Gegenstände"], ["formen", "Formen"]])],
            alias: { aenderungen: "regeln", ausruestung: "hoechstwerte", maximum: "hoechstwerte" }, render: viewGame },
   kaempfe: { subs: () => [["uebersicht", "Übersicht"], ["kraft", "Kampfkraft"], ["auszahlung", "Auszahlung"], ["beute", "Beute"], ["letzte", "Letzte Kämpfe"]],
              render: viewFights },
@@ -4005,7 +4075,7 @@ async function route() {
     !full ? " (ohne Anmeldung). Kein offizielles Angebot des Spiels. Fast komplett vibe-coded (von einer KI geschrieben, nur stichprobenartig geprüft). "
     : s.season?.ended ? ` (ohne Anmeldung). Die Sammlung ist beendet, die Zahlen sind der letzte Stand.`
     : ` (etwa alle 5 Minuten, von 1 bis 9 Uhr alle 15, ohne Anmeldung${requests}). Kein offizielles Angebot des Spiels. Fast komplett vibe-coded (von einer KI geschrieben, nur stichprobenartig geprüft), die Zahlen sind Schätzungen. `,
-    s.season?.archived ? "" : " Ausnahme: Die Gegenstandsformen (Spiel, Formen) zeigen Gegenstände, die auf dem Markt zu sehen waren, nicht aus der öffentlichen Schnittstelle. ",
+    s.season?.archived ? "" : " Ausnahme: Die Gegenstandsformen und Talentbäume (Spiel) stammen aus Funden der Community, nicht aus der öffentlichen Schnittstelle. ",
     el("a", { href: `https://github.com/${REPO}` }, "Quellcode und Beobachtungsliste"), ". ",
     el("a", { href: "#/changelog" }, "Änderungen der Seite"), ". Im Spiel: ",
     gameLink("/kampf", "Kämpfe"), ", ", gameLink("/bestenliste", "Bestenliste"), ", ", gameLink("/gilden", "Gilden"), ", ",

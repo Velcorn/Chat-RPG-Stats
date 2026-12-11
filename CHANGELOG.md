@@ -50,10 +50,14 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
   Einhand-, Zweihandwaffen, Schilden, Ringen und Rüstung, mit Stufen- und Seltenheitsauswahl. Darunter, aufklappbar,
   die genauen Werte je Gegenstand. Die Tabelle wächst mit neuen Funden.
 
+- Spiel > Talente: Die Talentbäume von Krieger, Schurke, Jäger, Magier und Priester auf einen Blick, Reihe für Reihe mit
+  Namen, Kosten, Rängen und Wirkung. Keystones sind hervorgehoben, ein Fahren über ein Talent zeigt alle Ränge. Der
+  Lebensweg fehlt, den kann jeder im Spiel lesen.
+
 ### Hinweis
 
-- Die Gegenstandsformen sind die eine Ausnahme von "nur öffentliche Daten": Sie zeigen Gegenstände, die auf dem Markt
-  zu sehen waren, nur ihre Werte, ohne Preise, Namen oder Zeiten. Die Fußzeile sagt es.
+- Die Gegenstandsformen sind die eine Ausnahme von "nur öffentliche Daten": Auch die Talentbäume stammen nicht aus der öffentlichen Schnittstelle. Beides trägt die Community
+  zusammen (bei den Gegenständen nur Werte, ohne Preise, Namen oder Zeiten). Die Fußzeile sagt es.
 
 ## 2026.12.10 (10.12.2026)
 

@@ -2818,30 +2818,29 @@ const TALENT_TREES = [
 ];
 const TALENT_TITLE = { 0: "Ab Anfang" };
 const TALENT_SPECS = { KRIEGER: ["SCHUTZ", "WAFFEN"], PRIESTER: ["HEILIG", "SCHATTEN"] };
-function talentCell(t) {
+function talentCell(t, inSpec) {
   const [name, ranks, cost, key, fx, only] = t;
   const effect = ranks === 1 ? fx[0] : `${fx[0].replace(/\.$/, "")} je Rang, am Ende ${fx[ranks - 1].replace(/\.$/, "")}.`;
   return el("div", { class: key ? "tl key" : "tl", title: fx.map((f, i) => `Rang ${i + 1}: ${f}`).join("\n") },
-    el("div", { class: "tn" }, el("b", {}, name), el("span", { class: "tc" }, `${only ? `nur ${specLabel(only)} | ` : ""}${key ? "Keystone | " : ""}${cost} ${cost === 1 ? "Punkt" : "Punkte"} | ${count(ranks, "Rang", "Ränge")}`)),
+    el("div", { class: "tn" }, el("b", {}, name), el("span", { class: "tc" }, `${only && !inSpec ? `nur ${specLabel(only)} | ` : ""}${key ? "Keystone | " : ""}${cost} ${cost === 1 ? "Punkt" : "Punkte"} | ${count(ranks, "Rang", "Ränge")}`)),
     el("div", { class: "te" }, effect));
 }
 function viewTalents() {
-  const box = el("div"), specBox = el("div", { class: "head start" });
-  let cls = TALENT_TREES[0][0], spec = "";
+  const box = el("div");
+  let cls = TALENT_TREES[0][0];
+  const tree = (title, desc, rows, spec) => card(title, ...(desc ? [el("p", { class: "note" }, desc)] : []),
+    ...rows.map((talents, i) => [i, talents.filter((t) => !spec || !t[5] || t[5] === spec)]).filter(([, talents]) => talents.length).map(([i, talents]) =>
+      el("div", { class: "trow" }, el("div", { class: "tg" }, `Reihe ${i + 1}`, el("small", {}, i ? `ab ${5 * i} Punkten` : TALENT_TITLE[0])),
+        el("div", { class: "tcells" }, ...talents.map((t) => talentCell(t, !!spec))))));
   const show = () => {
     const [, desc, rows] = TALENT_TREES.find(([k]) => k === cls);
     const specs = TALENT_SPECS[cls] || [];
-    specBox.replaceChildren(...(specs.length ? [seg([["", "Alle"], ...specs.map((k) => [k, specLabel(k)])], spec, (k) => { spec = k; show(); })] : []));
-    const note = specs.length ? ' Talente mit dem Vermerk "nur ..." erscheinen nur bei dieser Spezialisierung; wähle sie oben, um ihren Baum allein zu sehen.' : "";
-    box.replaceChildren(card(classLabel(cls), el("p", { class: "note" }, desc),
-      ...rows.map((talents, i) => el("div", { class: "trow" },
-        el("div", { class: "tg" }, `Reihe ${i + 1}`, el("small", {}, i ? `ab ${5 * i} Punkten` : TALENT_TITLE[0])),
-        el("div", { class: "tcells" }, ...talents.filter((t) => !spec || !t[5] || t[5] === spec).map(talentCell))))),
-      el("p", { class: "note" }, "Jede Reihe öffnet sich, wenn du in der Klasse 5 Punkte mehr verteilt hast. Keystones kosten 3 Punkte, alle anderen 1 Punkt je Rang. Fahre über ein Talent, um alle Ränge zu sehen." + note));
+    box.replaceChildren(...(specs.length ? specs.map((k, n) => tree(`${classLabel(cls)} - ${specLabel(k)}`, n ? "" : desc, rows, k)) : [tree(classLabel(cls), desc, rows, "")]),
+      el("p", { class: "note" }, "Jede Reihe öffnet sich, wenn du in der Klasse 5 Punkte mehr verteilt hast. Keystones kosten 3 Punkte, alle anderen 1 Punkt je Rang. Fahre über ein Talent, um alle Ränge zu sehen." + (specs.length ? " Talente, die beide Spezialisierungen sehen, stehen in beiden Bäumen." : "")));
   };
   show();
   return [el("div", { class: "head" }, el("h1", {}, "Talentbäume"),
-    seg(TALENT_TREES.map(([k]) => [k, classLabel(k)]), cls, (k) => { cls = k; spec = ""; show(); })), specBox, box];
+    seg(TALENT_TREES.map(([k]) => [k, classLabel(k)]), cls, (k) => { cls = k; show(); })), box];
 }
 function classOverview(c) {
   if (!c) return [card("Klassen", el("p", { class: "note" }, "Noch keine Klassen erfasst."))];

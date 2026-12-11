@@ -51,8 +51,10 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
   die genauen Werte je Gegenstand. Die Tabelle wächst mit neuen Funden.
 
 - Spiel > Talente: Die Talentbäume von Krieger, Schurke, Jäger, Magier und Priester auf einen Blick, Reihe für Reihe mit
-  Namen, Kosten, Rängen und Wirkung. Keystones sind hervorgehoben, ein Fahren über ein Talent zeigt alle Ränge. Bei Krieger und Priester zeigt ein Schalter den Baum einer Spezialisierung allein (Schutz, Waffen, Heilig, Schatten); Talente, die nur eine sieht, tragen den Vermerk "nur ...". Zwei Schatten-Keystones haben noch keinen bekannten Namen. Der
-  Lebensweg fehlt, den kann jeder im Spiel lesen.
+  Namen, Kosten, Rängen und Wirkung. Keystones sind hervorgehoben. Wer über ein Talent fährt, sieht alle Ränge.
+  Krieger und Priester haben je einen Baum pro Spezialisierung (Schutz und Waffen, Heilig und Schatten).
+  Gemeinsame Talente stehen in beiden Bäumen. Zwei Schatten-Keystones haben noch keinen bekannten Namen.
+  Der Lebensweg fehlt, den kann jeder im Spiel lesen.
 
 ### Hinweis
 

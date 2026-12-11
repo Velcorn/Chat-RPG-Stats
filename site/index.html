@@ -2776,66 +2776,72 @@ async function viewClasses(s) {
   const progress = await loadProgress();
   return [...classOverview(s.classes), classHistoryCard(progress), classFightsCard(progress)];
 }
-// Talent trees per class, written by hand from the game's talent pages: [name, ranks, cost per rank, keystone, effect per rank].
+// Talent trees per class, written by hand from the game's talent pages: [name, ranks, cost per rank, keystone, effect per rank,
+// the one specialization that sees it (null: both)]. Krieger and Priester show 10 or 12 of their talents per specialization.
 // Row n opens with 5 * (n - 1) points spent in the class.
 const TALENT_TREES = [
   ["KRIEGER", "Stärke, Ausdauer und Rüstung - mit Keystones für Schutz und Waffen.", [
-    [["Eiserner Wille", 5, 1, 0, ["+3 Ausdauer.", "+6 Ausdauer.", "+9 Ausdauer.", "+12 Ausdauer.", "+15 Ausdauer."]], ["Kraftprotz", 3, 1, 0, ["+3 Stärke.", "+6 Stärke.", "+9 Stärke."]]],
-    [["Schildhieb", 3, 1, 0, ["+2 Stärke, +1 Rüstung.", "+4 Stärke, +2 Rüstung.", "+6 Stärke, +3 Rüstung."]], ["Drachenschild", 3, 1, 0, ["+4 Rüstung im Bosskampf.", "+8 Rüstung im Bosskampf.", "+12 Rüstung im Bosskampf."]]],
-    [["Berserker", 1, 3, 1, ["+16 Stärke, -6 Ausdauer. Mehr Stärke, aber du fällst früher."]], ["Panzer", 1, 3, 1, ["-6 Stärke, +11 Rüstung. Du hältst mehr aus, teilst aber weniger aus."]], ["Gegenschlag", 1, 3, 1, ["+3 Rüstung. Als Schutz teilst du 82 % aus statt 60 %."]], ["Zähigkeit", 3, 1, 0, ["+1 Stärke, +1 Ausdauer, +1 Rüstung.", "+2 Stärke, +2 Ausdauer, +2 Rüstung.", "+3 Stärke, +3 Ausdauer, +3 Rüstung."]]],
-    [["Torwache", 3, 1, 0, ["+5 Rüstung in Abenteuern und bei Überfällen.", "+10 Rüstung in Abenteuern und bei Überfällen.", "+15 Rüstung in Abenteuern und bei Überfällen."]], ["Streifzug", 3, 1, 0, ["+5 Stärke in Abenteuern und bei Überfällen.", "+10 Stärke in Abenteuern und bei Überfällen.", "+15 Stärke in Abenteuern und bei Überfällen."]]],
-    [["Wächter", 1, 3, 1, ["+3 Rüstung. Als Schutz schützt du die Gruppe 155 % so stark, teilst aber nur 40 % aus statt 60 %."]], ["Klingenmeister", 1, 3, 1, ["+4 Stärke. Als Waffen teilst du 103 % aus statt 100 %."]], ["Fels in der Brandung", 1, 3, 1, ["+3 Rüstung. Dazu nutzt sich deine Ausrüstung im Bosskampf nur halb so stark ab."]]],
+    [["Eiserner Wille", 5, 1, 0, ["+3 Ausdauer.", "+6 Ausdauer.", "+9 Ausdauer.", "+12 Ausdauer.", "+15 Ausdauer."], null], ["Kraftprotz", 3, 1, 0, ["+3 Stärke.", "+6 Stärke.", "+9 Stärke."], null]],
+    [["Schildhieb", 3, 1, 0, ["+2 Stärke, +1 Rüstung.", "+4 Stärke, +2 Rüstung.", "+6 Stärke, +3 Rüstung."], null], ["Drachenschild", 3, 1, 0, ["+4 Rüstung im Bosskampf.", "+8 Rüstung im Bosskampf.", "+12 Rüstung im Bosskampf."], null]],
+    [["Berserker", 1, 3, 1, ["+16 Stärke, -6 Ausdauer. Mehr Stärke, aber du fällst früher."], "WAFFEN"], ["Panzer", 1, 3, 1, ["-6 Stärke, +11 Rüstung. Du hältst mehr aus, teilst aber weniger aus."], null], ["Gegenschlag", 1, 3, 1, ["+3 Rüstung. Als Schutz teilst du 82 % aus statt 60 %."], "SCHUTZ"], ["Zähigkeit", 3, 1, 0, ["+1 Stärke, +1 Ausdauer, +1 Rüstung.", "+2 Stärke, +2 Ausdauer, +2 Rüstung.", "+3 Stärke, +3 Ausdauer, +3 Rüstung."], null]],
+    [["Torwache", 3, 1, 0, ["+5 Rüstung in Abenteuern und bei Überfällen.", "+10 Rüstung in Abenteuern und bei Überfällen.", "+15 Rüstung in Abenteuern und bei Überfällen."], "SCHUTZ"], ["Streifzug", 3, 1, 0, ["+5 Stärke in Abenteuern und bei Überfällen.", "+10 Stärke in Abenteuern und bei Überfällen.", "+15 Stärke in Abenteuern und bei Überfällen."], "WAFFEN"]],
+    [["Wächter", 1, 3, 1, ["+3 Rüstung. Als Schutz schützt du die Gruppe 155 % so stark, teilst aber nur 40 % aus statt 60 %."], "SCHUTZ"], ["Klingenmeister", 1, 3, 1, ["+4 Stärke. Als Waffen teilst du 103 % aus statt 100 %."], "WAFFEN"], ["Fels in der Brandung", 1, 3, 1, ["+3 Rüstung. Dazu nutzt sich deine Ausrüstung im Bosskampf nur halb so stark ab."], null]],
   ]],
   ["SCHURKE", "Beweglichkeit und Ausdauer - Gift, Finten und Klingen.", [
-    [["Giftklinge", 5, 1, 0, ["+3 Beweglichkeit.", "+6 Beweglichkeit.", "+9 Beweglichkeit.", "+12 Beweglichkeit.", "+15 Beweglichkeit."]], ["Schattenschritt", 3, 1, 0, ["+3 Ausdauer.", "+6 Ausdauer.", "+9 Ausdauer."]]],
-    [["Hinterhalt", 3, 1, 0, ["+2 Beweglichkeit, +1 Ausdauer.", "+4 Beweglichkeit, +2 Ausdauer.", "+6 Beweglichkeit, +3 Ausdauer."]], ["Meuchelmord", 3, 1, 0, ["+4 Beweglichkeit im Bosskampf.", "+8 Beweglichkeit im Bosskampf.", "+12 Beweglichkeit im Bosskampf."]]],
-    [["Kaltblütig", 1, 3, 1, ["+16 Beweglichkeit, -6 Ausdauer. Mehr Beweglichkeit, aber du fällst früher."]], ["Ausweichen", 1, 3, 1, ["-3 Beweglichkeit, +10 Ausdauer. Du hältst mehr aus, teilst aber weniger aus."]], ["Wachsamkeit", 3, 1, 0, ["+1 Beweglichkeit, +1 Ausdauer, +1 Rüstung.", "+2 Beweglichkeit, +2 Ausdauer, +2 Rüstung.", "+3 Beweglichkeit, +3 Ausdauer, +3 Rüstung."]]],
-    [["Beutezug", 3, 1, 0, ["+5 Beweglichkeit in Abenteuern und bei Überfällen.", "+10 Beweglichkeit in Abenteuern und bei Überfällen.", "+15 Beweglichkeit in Abenteuern und bei Überfällen."]]],
-    [["Klingentanz", 1, 3, 1, ["+4 Beweglichkeit. Du teilst 103 % aus statt 100 %."]], ["Diebesglück", 1, 3, 1, ["+3 Beweglichkeit. Dazu ein Siegel mehr nach jedem Bosssieg."]]],
+    [["Giftklinge", 5, 1, 0, ["+3 Beweglichkeit.", "+6 Beweglichkeit.", "+9 Beweglichkeit.", "+12 Beweglichkeit.", "+15 Beweglichkeit."], null], ["Schattenschritt", 3, 1, 0, ["+3 Ausdauer.", "+6 Ausdauer.", "+9 Ausdauer."], null]],
+    [["Hinterhalt", 3, 1, 0, ["+2 Beweglichkeit, +1 Ausdauer.", "+4 Beweglichkeit, +2 Ausdauer.", "+6 Beweglichkeit, +3 Ausdauer."], null], ["Meuchelmord", 3, 1, 0, ["+4 Beweglichkeit im Bosskampf.", "+8 Beweglichkeit im Bosskampf.", "+12 Beweglichkeit im Bosskampf."], null]],
+    [["Kaltblütig", 1, 3, 1, ["+16 Beweglichkeit, -6 Ausdauer. Mehr Beweglichkeit, aber du fällst früher."], null], ["Ausweichen", 1, 3, 1, ["-3 Beweglichkeit, +10 Ausdauer. Du hältst mehr aus, teilst aber weniger aus."], null], ["Wachsamkeit", 3, 1, 0, ["+1 Beweglichkeit, +1 Ausdauer, +1 Rüstung.", "+2 Beweglichkeit, +2 Ausdauer, +2 Rüstung.", "+3 Beweglichkeit, +3 Ausdauer, +3 Rüstung."], null]],
+    [["Beutezug", 3, 1, 0, ["+5 Beweglichkeit in Abenteuern und bei Überfällen.", "+10 Beweglichkeit in Abenteuern und bei Überfällen.", "+15 Beweglichkeit in Abenteuern und bei Überfällen."], null]],
+    [["Klingentanz", 1, 3, 1, ["+4 Beweglichkeit. Du teilst 103 % aus statt 100 %."], null], ["Diebesglück", 1, 3, 1, ["+3 Beweglichkeit. Dazu ein Siegel mehr nach jedem Bosssieg."], null]],
   ]],
   ["JAEGER", "Beweglichkeit und Ausdauer - Pfeile, Fallen und der Begleiter.", [
-    [["Adlerauge", 5, 1, 0, ["+3 Beweglichkeit.", "+6 Beweglichkeit.", "+9 Beweglichkeit.", "+12 Beweglichkeit.", "+15 Beweglichkeit."]], ["Wildnishärte", 3, 1, 0, ["+3 Ausdauer.", "+6 Ausdauer.", "+9 Ausdauer."]]],
-    [["Tiergefährte", 3, 1, 0, ["+2 Beweglichkeit, +1 Rüstung.", "+4 Beweglichkeit, +2 Rüstung.", "+6 Beweglichkeit, +3 Rüstung."]], ["Bestienjäger", 3, 1, 0, ["+4 Beweglichkeit im Bosskampf.", "+8 Beweglichkeit im Bosskampf.", "+12 Beweglichkeit im Bosskampf."]]],
-    [["Scharfschütze", 1, 3, 1, ["+16 Beweglichkeit, -6 Ausdauer. Mehr Beweglichkeit, aber du fällst früher."]], ["Fallensteller", 1, 3, 1, ["-3 Beweglichkeit, +10 Ausdauer. Du hältst mehr aus, teilst aber weniger aus."]], ["Spurenlesen", 3, 1, 0, ["+1 Beweglichkeit, +1 Ausdauer, +1 Rüstung.", "+2 Beweglichkeit, +2 Ausdauer, +2 Rüstung.", "+3 Beweglichkeit, +3 Ausdauer, +3 Rüstung."]]],
-    [["Fernschuss", 3, 1, 0, ["+5 Beweglichkeit in Abenteuern und bei Überfällen.", "+10 Beweglichkeit in Abenteuern und bei Überfällen.", "+15 Beweglichkeit in Abenteuern und bei Überfällen."]]],
-    [["Meisterschütze", 1, 3, 1, ["+4 Beweglichkeit. Du teilst 103 % aus statt 100 %."]], ["Fährtensucher", 1, 3, 1, ["+3 Beweglichkeit. Dazu 10 % mehr Erfahrung aus Kämpfen."]]],
+    [["Adlerauge", 5, 1, 0, ["+3 Beweglichkeit.", "+6 Beweglichkeit.", "+9 Beweglichkeit.", "+12 Beweglichkeit.", "+15 Beweglichkeit."], null], ["Wildnishärte", 3, 1, 0, ["+3 Ausdauer.", "+6 Ausdauer.", "+9 Ausdauer."], null]],
+    [["Tiergefährte", 3, 1, 0, ["+2 Beweglichkeit, +1 Rüstung.", "+4 Beweglichkeit, +2 Rüstung.", "+6 Beweglichkeit, +3 Rüstung."], null], ["Bestienjäger", 3, 1, 0, ["+4 Beweglichkeit im Bosskampf.", "+8 Beweglichkeit im Bosskampf.", "+12 Beweglichkeit im Bosskampf."], null]],
+    [["Scharfschütze", 1, 3, 1, ["+16 Beweglichkeit, -6 Ausdauer. Mehr Beweglichkeit, aber du fällst früher."], null], ["Fallensteller", 1, 3, 1, ["-3 Beweglichkeit, +10 Ausdauer. Du hältst mehr aus, teilst aber weniger aus."], null], ["Spurenlesen", 3, 1, 0, ["+1 Beweglichkeit, +1 Ausdauer, +1 Rüstung.", "+2 Beweglichkeit, +2 Ausdauer, +2 Rüstung.", "+3 Beweglichkeit, +3 Ausdauer, +3 Rüstung."], null]],
+    [["Fernschuss", 3, 1, 0, ["+5 Beweglichkeit in Abenteuern und bei Überfällen.", "+10 Beweglichkeit in Abenteuern und bei Überfällen.", "+15 Beweglichkeit in Abenteuern und bei Überfällen."], null]],
+    [["Meisterschütze", 1, 3, 1, ["+4 Beweglichkeit. Du teilst 103 % aus statt 100 %."], null], ["Fährtensucher", 1, 3, 1, ["+3 Beweglichkeit. Dazu 10 % mehr Erfahrung aus Kämpfen."], null]],
   ]],
   ["MAGIER", "Intelligenz und Ausdauer - Feuer und Frost.", [
-    [["Arkane Macht", 5, 1, 0, ["+3 Intelligenz.", "+6 Intelligenz.", "+9 Intelligenz.", "+12 Intelligenz.", "+15 Intelligenz."]], ["Manaschild", 3, 1, 0, ["+3 Ausdauer.", "+6 Ausdauer.", "+9 Ausdauer."]]],
-    [["Feuerball", 3, 1, 0, ["+2 Intelligenz, +1 Ausdauer.", "+4 Intelligenz, +2 Ausdauer.", "+6 Intelligenz, +3 Ausdauer."]], ["Drachenfeuer", 3, 1, 0, ["+4 Intelligenz im Bosskampf.", "+8 Intelligenz im Bosskampf.", "+12 Intelligenz im Bosskampf."]]],
-    [["Pyromant", 1, 3, 1, ["+16 Intelligenz, -6 Ausdauer. Mehr Intelligenz, aber du fällst früher."]], ["Eisblock", 1, 3, 1, ["-3 Intelligenz, +10 Ausdauer. Du hältst mehr aus, teilst aber weniger aus."]], ["Konzentration", 3, 1, 0, ["+1 Intelligenz, +1 Ausdauer, +1 Rüstung.", "+2 Intelligenz, +2 Ausdauer, +2 Rüstung.", "+3 Intelligenz, +3 Ausdauer, +3 Rüstung."]]],
-    [["Flächenbrand", 3, 1, 0, ["+5 Intelligenz in Abenteuern und bei Überfällen.", "+10 Intelligenz in Abenteuern und bei Überfällen.", "+15 Intelligenz in Abenteuern und bei Überfällen."]]],
-    [["Erzmagier", 1, 3, 1, ["+4 Intelligenz. Du teilst 103 % aus statt 100 %."]], ["Zeitkrümmung", 1, 3, 1, ["+3 Intelligenz. Dazu nutzt sich deine Ausrüstung im Bosskampf nur halb so stark ab."]]],
+    [["Arkane Macht", 5, 1, 0, ["+3 Intelligenz.", "+6 Intelligenz.", "+9 Intelligenz.", "+12 Intelligenz.", "+15 Intelligenz."], null], ["Manaschild", 3, 1, 0, ["+3 Ausdauer.", "+6 Ausdauer.", "+9 Ausdauer."], null]],
+    [["Feuerball", 3, 1, 0, ["+2 Intelligenz, +1 Ausdauer.", "+4 Intelligenz, +2 Ausdauer.", "+6 Intelligenz, +3 Ausdauer."], null], ["Drachenfeuer", 3, 1, 0, ["+4 Intelligenz im Bosskampf.", "+8 Intelligenz im Bosskampf.", "+12 Intelligenz im Bosskampf."], null]],
+    [["Pyromant", 1, 3, 1, ["+16 Intelligenz, -6 Ausdauer. Mehr Intelligenz, aber du fällst früher."], null], ["Eisblock", 1, 3, 1, ["-3 Intelligenz, +10 Ausdauer. Du hältst mehr aus, teilst aber weniger aus."], null], ["Konzentration", 3, 1, 0, ["+1 Intelligenz, +1 Ausdauer, +1 Rüstung.", "+2 Intelligenz, +2 Ausdauer, +2 Rüstung.", "+3 Intelligenz, +3 Ausdauer, +3 Rüstung."], null]],
+    [["Flächenbrand", 3, 1, 0, ["+5 Intelligenz in Abenteuern und bei Überfällen.", "+10 Intelligenz in Abenteuern und bei Überfällen.", "+15 Intelligenz in Abenteuern und bei Überfällen."], null]],
+    [["Erzmagier", 1, 3, 1, ["+4 Intelligenz. Du teilst 103 % aus statt 100 %."], null], ["Zeitkrümmung", 1, 3, 1, ["+3 Intelligenz. Dazu nutzt sich deine Ausrüstung im Bosskampf nur halb so stark ab."], null]],
   ]],
   ["PRIESTER", "Intelligenz und Ausdauer - mit Keystones für Heilig und Schatten.", [
-    [["Gebet", 5, 1, 0, ["+3 Intelligenz.", "+6 Intelligenz.", "+9 Intelligenz.", "+12 Intelligenz.", "+15 Intelligenz."]], ["Glaubensstärke", 3, 1, 0, ["+3 Ausdauer.", "+6 Ausdauer.", "+9 Ausdauer."]]],
-    [["Feldscher", 3, 1, 0, ["+2 Intelligenz, +1 Rüstung.", "+4 Intelligenz, +2 Rüstung.", "+6 Intelligenz, +3 Rüstung."]], ["Schattenwort", 3, 1, 0, ["Als Heiliger gehen 10 % mehr deiner Intelligenz in Schaden statt in Heilung.", "Als Heiliger gehen 20 % mehr deiner Intelligenz in Schaden statt in Heilung.", "Als Heiliger gehen 30,0 % mehr deiner Intelligenz in Schaden statt in Heilung."]], ["Lichtschild", 3, 1, 0, ["+4 Intelligenz im Bosskampf.", "+8 Intelligenz im Bosskampf.", "+12 Intelligenz im Bosskampf."]]],
-    [["Inbrunst", 1, 3, 1, ["+16 Intelligenz, -6 Ausdauer. Mehr Intelligenz, aber du fällst früher."]], ["Feldlazarett", 1, 3, 1, ["+3 Intelligenz. Als Heiliger heilst du 125 %, verstärkst aber nur 96 %."]], ["Andacht", 3, 1, 0, ["+1 Intelligenz, +1 Ausdauer, +1 Rüstung.", "+2 Intelligenz, +2 Ausdauer, +2 Rüstung.", "+3 Intelligenz, +3 Ausdauer, +3 Rüstung."]]],
-    [["Pilgerschaft", 3, 1, 0, ["+5 Intelligenz in Abenteuern und bei Überfällen.", "+10 Intelligenz in Abenteuern und bei Überfällen.", "+15 Intelligenz in Abenteuern und bei Überfällen."]]],
-    [["Märtyrer", 1, 3, 1, ["+3 Intelligenz. Als Heiliger verstärkst du die Gruppe 124 %, teilst selbst aber nur noch 70 % aus."]], ["Kampfprediger", 1, 3, 1, ["+9 Intelligenz. Als Heiliger gehen 50 % deiner Intelligenz in Schaden statt 30 %."]], ["Heiliger", 1, 3, 1, ["+3 Intelligenz. Dazu 10 % mehr Erfahrung aus Kämpfen."]]],
+    [["Gebet", 5, 1, 0, ["+3 Intelligenz.", "+6 Intelligenz.", "+9 Intelligenz.", "+12 Intelligenz.", "+15 Intelligenz."], null], ["Glaubensstärke", 3, 1, 0, ["+3 Ausdauer.", "+6 Ausdauer.", "+9 Ausdauer."], null]],
+    [["Feldscher", 3, 1, 0, ["+2 Intelligenz, +1 Rüstung.", "+4 Intelligenz, +2 Rüstung.", "+6 Intelligenz, +3 Rüstung."], null], ["Schattenwort", 3, 1, 0, ["Als Heiliger gehen 10 % mehr deiner Intelligenz in Schaden statt in Heilung.", "Als Heiliger gehen 20 % mehr deiner Intelligenz in Schaden statt in Heilung.", "Als Heiliger gehen 30,0 % mehr deiner Intelligenz in Schaden statt in Heilung."], "HEILIG"], ["Lichtschild", 3, 1, 0, ["+4 Intelligenz im Bosskampf.", "+8 Intelligenz im Bosskampf.", "+12 Intelligenz im Bosskampf."], null]],
+    [["Inbrunst", 1, 3, 1, ["+16 Intelligenz, -6 Ausdauer. Mehr Intelligenz, aber du fällst früher."], null], ["Feldlazarett", 1, 3, 1, ["+3 Intelligenz. Als Heiliger heilst du 125 %, verstärkst aber nur 96 %."], "HEILIG"], ["(Name fehlt)", 1, 3, 1, ["-3 Intelligenz, +10 Ausdauer."], "SCHATTEN"], ["Andacht", 3, 1, 0, ["+1 Intelligenz, +1 Ausdauer, +1 Rüstung.", "+2 Intelligenz, +2 Ausdauer, +2 Rüstung.", "+3 Intelligenz, +3 Ausdauer, +3 Rüstung."], null]],
+    [["Pilgerschaft", 3, 1, 0, ["+5 Intelligenz in Abenteuern und bei Überfällen.", "+10 Intelligenz in Abenteuern und bei Überfällen.", "+15 Intelligenz in Abenteuern und bei Überfällen."], null]],
+    [["Märtyrer", 1, 3, 1, ["+3 Intelligenz. Als Heiliger verstärkst du die Gruppe 124 %, teilst selbst aber nur noch 70 % aus."], "HEILIG"], ["Kampfprediger", 1, 3, 1, ["+9 Intelligenz. Als Heiliger gehen 50 % deiner Intelligenz in Schaden statt 30 %."], "HEILIG"], ["Heiliger", 1, 3, 1, ["+3 Intelligenz. Dazu 10 % mehr Erfahrung aus Kämpfen."], null], ["(Name fehlt)", 1, 3, 1, ["+4 Intelligenz. Du teilst 103 % aus statt 100 %."], "SCHATTEN"]],
   ]],
 ];
 const TALENT_TITLE = { 0: "Ab Anfang" };
+const TALENT_SPECS = { KRIEGER: ["SCHUTZ", "WAFFEN"], PRIESTER: ["HEILIG", "SCHATTEN"] };
 function talentCell(t) {
-  const [name, ranks, cost, key, fx] = t;
+  const [name, ranks, cost, key, fx, only] = t;
   const effect = ranks === 1 ? fx[0] : `${fx[0].replace(/\.$/, "")} je Rang, am Ende ${fx[ranks - 1].replace(/\.$/, "")}.`;
   return el("div", { class: key ? "tl key" : "tl", title: fx.map((f, i) => `Rang ${i + 1}: ${f}`).join("\n") },
-    el("div", { class: "tn" }, el("b", {}, name), el("span", { class: "tc" }, `${key ? "Keystone | " : ""}${cost} ${cost === 1 ? "Punkt" : "Punkte"} | ${count(ranks, "Rang", "Ränge")}`)),
+    el("div", { class: "tn" }, el("b", {}, name), el("span", { class: "tc" }, `${only ? `nur ${specLabel(only)} | ` : ""}${key ? "Keystone | " : ""}${cost} ${cost === 1 ? "Punkt" : "Punkte"} | ${count(ranks, "Rang", "Ränge")}`)),
     el("div", { class: "te" }, effect));
 }
 function viewTalents() {
-  const box = el("div");
-  const show = (cls) => {
+  const box = el("div"), specBox = el("div", { class: "head start" });
+  let cls = TALENT_TREES[0][0], spec = "";
+  const show = () => {
     const [, desc, rows] = TALENT_TREES.find(([k]) => k === cls);
+    const specs = TALENT_SPECS[cls] || [];
+    specBox.replaceChildren(...(specs.length ? [seg([["", "Alle"], ...specs.map((k) => [k, specLabel(k)])], spec, (k) => { spec = k; show(); })] : []));
+    const note = specs.length ? ' Talente mit dem Vermerk "nur ..." erscheinen nur bei dieser Spezialisierung; wähle sie oben, um ihren Baum allein zu sehen.' : "";
     box.replaceChildren(card(classLabel(cls), el("p", { class: "note" }, desc),
       ...rows.map((talents, i) => el("div", { class: "trow" },
         el("div", { class: "tg" }, `Reihe ${i + 1}`, el("small", {}, i ? `ab ${5 * i} Punkten` : TALENT_TITLE[0])),
-        el("div", { class: "tcells" }, ...talents.map(talentCell))))),
-      el("p", { class: "note" }, "Jede Reihe öffnet sich, wenn du in der Klasse 5 Punkte mehr verteilt hast. Keystones kosten 3 Punkte, alle anderen 1 Punkt je Rang. Fahre über ein Talent, um alle Ränge zu sehen."));
+        el("div", { class: "tcells" }, ...talents.filter((t) => !spec || !t[5] || t[5] === spec).map(talentCell))))),
+      el("p", { class: "note" }, "Jede Reihe öffnet sich, wenn du in der Klasse 5 Punkte mehr verteilt hast. Keystones kosten 3 Punkte, alle anderen 1 Punkt je Rang. Fahre über ein Talent, um alle Ränge zu sehen." + note));
   };
-  show(TALENT_TREES[0][0]);
+  show();
   return [el("div", { class: "head" }, el("h1", {}, "Talentbäume"),
-    seg(TALENT_TREES.map(([k]) => [k, classLabel(k)]), TALENT_TREES[0][0], show)), box];
+    seg(TALENT_TREES.map(([k]) => [k, classLabel(k)]), cls, (k) => { cls = k; spec = ""; show(); })), specBox, box];
 }
 function classOverview(c) {
   if (!c) return [card("Klassen", el("p", { class: "note" }, "Noch keine Klassen erfasst."))];

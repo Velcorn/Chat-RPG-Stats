@@ -20,6 +20,7 @@ coleio_lol
 # --- Top 100 (automatisch, bitte hier nichts eintragen) ---
 anonymenichtraucher
 annonaki7
+vatom__
 frankydude
 daskobar
 ginlu154
@@ -39,7 +40,6 @@ cyrillizius
 misteryuki
 lordfamech
 mrphytonic
-vatom__
 pilgor
 ecdercamper
 yiggle11

@@ -62,7 +62,8 @@ daraus folgen (`build.SPEC_ROLES`: Schutz zieht die Treffer, Heilig heilt, alle 
 aktiven Spielern mit gelesenem Profil, gesamt und je Gilde. Die Spielerseite bekommt `profile` (Stufe, Klasse,
 Spezialisierung, Rolle, die fünf Werte, mittleres Item-Level, belegte Plätze aus `equippedPieces` der Rangliste);
 die Seite zeigt sie unter Spiel, Klassen und auf jeder Spielerseite in der Kachel Figur (`gearHero`): Ausrüstungswert
-und Rang, daneben die Stufe statt der Kampfkraft, darunter die fünf Werte mit dem Hauptwert der Klasse zuerst.
+und Rang, daneben die Kampfkraft, die Stufe als Hinweis darunter, darunter die fünf Werte mit dem Hauptwert der Klasse
+zuerst.
 
 Für den Verlauf schreibt der Bau `progress.json` (`src/progress.py`, nur Season 1): Für jeden Kalendertag (Berliner Zeit)
 seit dem ersten Lauf der Stand am Ende des Tages (heute: jetzt) unter den jetzt aktiven Spielern, deren Stufe oder

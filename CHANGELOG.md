@@ -42,6 +42,13 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 | 0.45.10 | 2026.10.15 |
 | 0.45.9 | 2026.10.15 |
 
+## 2026.12.13 (13.12.2026)
+
+### Oberfläche
+
+- Spielerseite: Neben dem Ausrüstungswert steht wieder die Kampfkraft, bei allen Spielern gleich. Die Stufe steht jetzt
+  als Hinweis darunter.
+
 ## 2026.12.12 (12.12.2026)
 
 ### Oberfläche

@@ -42,6 +42,13 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 | 0.45.10 | 2026.10.15 |
 | 0.45.9 | 2026.10.15 |
 
+## 2026.12.12 (12.12.2026)
+
+### Oberfläche
+
+- Kacheln: Lange Namen, etwa bei Platz 1, werden kleiner geschrieben, damit sie in die Kachel passen. Erst wenn auch die
+  kleinste Schrift nicht reicht, werden sie mit "..." gekürzt.
+
 ## 2026.12.11 (11.12.2026)
 
 ### Neu

@@ -587,10 +587,21 @@ function loadBase(path) {
   return cache[key];
 }
 
+// A tile value that is too long for its tile shrinks its font to fit (down to 11 px, then the ellipsis cuts it).
+function fitValue(box) {
+  let w = -1;
+  new ResizeObserver(() => {
+    if (!box.isConnected || box.clientWidth === w) return;
+    w = box.clientWidth;
+    box.style.fontSize = "";
+    if (box.scrollWidth > w) box.style.fontSize = Math.max(11, parseFloat(getComputedStyle(box).fontSize) * w / box.scrollWidth - 0.5) + "px";
+  }).observe(box);
+  return box;
+}
 function tile(label, value, sub, power) {
   return el("div", { class: "card tile" + (power == null ? "" : " kk") },
     el("div", { class: "label" }, label), power == null ? null : el("div", { class: "label pwl", title: "Ausrüstung plus Talente; der Rang zählt nur die Ausrüstung" }, "Kampfkraft"),
-    el("div", { class: "value", title: typeof value === "string" ? value : null }, value), power == null ? null : el("div", { class: "pwv" }, fmtInt(power)),
+    fitValue(el("div", { class: "value", title: typeof value === "string" ? value : null }, value)), power == null ? null : el("div", { class: "pwv" }, fmtInt(power)),
     el("div", { class: "sub" }, sub ?? ""));
 }
 function card(title, ...body) { return el("section", { class: "card" }, title ? el("h2", {}, title) : null, ...body); }

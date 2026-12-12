@@ -1113,7 +1113,10 @@ function distributionCard(title, marks, note, guilds = []) {
     histogram(box, rows, { marks, step, range: { lo, hi } });
   };
   load("players.json").then((list) => { ps = list; requestAnimationFrame(draw); }).catch(() => {});
-  const picker = tabs.length ? seg([["", "Alle"], ...tabs.map((g) => [g.login, g.login])], "", (k) => { pick = k; draw(); }) : null;
+  // A dropdown, not buttons: with more than a few guilds a row of buttons runs off a phone screen.
+  const picker = tabs.length ? el("select", { class: "cmp", "aria-label": "Gilde" }, el("option", { value: "" }, "Alle Gilden"),
+    ...tabs.map((g) => el("option", { value: g.login }, g.login))) : null;
+  picker?.addEventListener("change", () => { pick = picker.value; draw(); });
   const modes = tabs.length ? seg([["bars", "Spieler je Wert"], ["pct", "Wert je Perzentil"]], "bars", (k) => { mode = k; draw(); }) : null;
   return card(title, el("div", { class: "head start" }, modes, picker), box, count, noteEl);
 }

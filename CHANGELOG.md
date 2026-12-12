@@ -48,6 +48,8 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 
 - Kacheln: Lange Namen, etwa bei Platz 1, werden kleiner geschrieben, damit sie in die Kachel passen. Erst wenn auch die
   kleinste Schrift nicht reicht, werden sie mit "..." gekürzt.
+- Verteilung der Ausrüstungswerte: Die Gilde wählt man jetzt in einer Auswahlliste statt über eine Reihe von Knöpfen,
+  die auf dem Handy bei sechs Gilden über den Rand hinauslief.
 
 ## 2026.12.11 (11.12.2026)
 

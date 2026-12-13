@@ -46,8 +46,12 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 
 ### Oberfläche
 
-- Spielerseite: Neben dem Ausrüstungswert steht wieder die Kampfkraft, bei allen Spielern gleich. Die Stufe steht jetzt
-  als Hinweis darunter.
+- Spielerseite: Neben dem Ausrüstungswert steht wieder die Kampfkraft, bei allen Spielern gleich. Die Stufe steht als
+  eigenes Feld groß neben dem Rang.
+
+### Entfernt
+
+- Spielerseite: Belegte Plätze und das mittlere Item-Level stehen nicht mehr in der Kachel Figur.
 
 ## 2026.12.12 (12.12.2026)
 

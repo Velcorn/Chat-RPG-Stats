@@ -330,7 +330,7 @@
   .hero .hl { color: var(--text-secondary); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
   .hv { display: grid; grid-template-columns: auto auto 1fr; align-items: center; column-gap: 14px; margin: 0 0 6px; }
   .hv .hlw { grid-column: 1 / -1; }
-  .hv .rankpill { grid-column: 3; grid-row: 2; justify-self: end; }
+  .hv .pills { grid-column: 3; grid-row: 2; justify-self: end; display: flex; gap: 8px; }
   .hv .pwb { display: flex; flex-direction: column; align-self: start; margin-top: 6px; gap: 2px; }
   .hv .pwl { font-size: 11px; line-height: 1.1; color: var(--text-muted); }
   .hv .pwv { font-size: 26px; font-weight: 650; line-height: 1; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
@@ -340,7 +340,6 @@
               border: 1px solid color-mix(in srgb, var(--text-primary) 14%, transparent); }
   .rankpill small { font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .08em; font-weight: 500; }
   .hero .chips { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; margin-bottom: 10px; }
-  .hero .slots-warn { color: var(--warning); }
   .srs { display: grid; gap: 8px; margin: 6px 0; }
   .sr { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }
   .sr .bar { display: block; position: relative; margin: 0; height: 6px; border-radius: 3px; background: var(--surface-2); }
@@ -1607,13 +1606,12 @@ function gearHero(p) {
       el("span", { class: "big" }, fmtInt(p.gear)),
       p.power != null ? el("span", { class: "pwb", title: "Ausrüstung plus Talente; der Rang zählt nur die Ausrüstung" },
         el("span", { class: "pwv" }, fmtInt(p.power)), el("span", { class: "pwl" }, "Kampfkraft")) : el("span"),
-      el("span", { class: "rankpill", title: f.exact ? "Platz in der Rangliste des Spiels" : "geschätzt unter allen erfassten Spielern" }, rank, el("small", {}, "Rang"))),
+      el("div", { class: "pills" },
+        pr?.lvl != null ? el("span", { class: "rankpill", title: "Stufe der Figur" }, fmtInt(pr.lvl), el("small", {}, "Stufe")) : null,
+        el("span", { class: "rankpill", title: f.exact ? "Platz in der Rangliste des Spiels" : "geschätzt unter allen erfassten Spielern" }, rank, el("small", {}, "Rang")))),
     el("div", { class: "chips" }, p.day == null ? null : el("span", {}, "24 h ", delta(p.day)),
       gap ? el("span", { class: "muted" }, gap) : null,
-      p.pace == null ? null : el("span", { class: "muted", title: "Durchschnitt der letzten 7 Tage" }, `${signed(p.pace, 1)} / Tag`),
-      pr?.lvl != null ? el("span", { class: "muted" }, `Stufe ${fmtInt(pr.lvl)}`) : null,
-      pr?.pieces != null ? el("span", { class: pr.pieces < 9 ? "slots-warn" : "muted" }, `${fmtInt(pr.pieces)}/9 Plätze`) : null,
-      pr?.ilvl > 0 ? el("span", { class: "muted" }, `Ø iLvl ${fmtInt(pr.ilvl)}`) : null),
+      p.pace == null ? null : el("span", { class: "muted", title: "Durchschnitt der letzten 7 Tage" }, `${signed(p.pace, 1)} / Tag`)),
     rows.length ? el("div", { class: "srs" }, ...rows) : null,
     pr ? el("p", { class: "note" }, pr.cls ? classLabel(pr.cls) + spec : "noch keine Klasse (kommt mit dem ersten Kampf)") : null,
     pr && vitals ? el("p", { class: "note" }, vitals) : null,

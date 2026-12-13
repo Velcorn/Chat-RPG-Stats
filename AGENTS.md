@@ -100,7 +100,7 @@ Python modules live in `src/` (flat, no package; tests and tools need `PYTHONPAT
   archive-only (`isBetaView`), as are the ATK/DEF/SUP views (board columns, the player's split bars and build map,
   `roleMixCard`) and the Beta damage reduction curve. Beta routes, including shared player links and the season report, use the
   data in `data/seasons/beta/`. In Season 1, `gearHero` shows the Figur tile for players with a profile,
-  with Kampfkraft beside the gear score and level, class, attributes and the equipped piece count when known. The site changelog uses the current build's `data/changelog.json`.
+  with Kampfkraft beside the gear score, level and rank as pills, class and attributes when known. The site changelog uses the current build's `data/changelog.json`.
   The build publishes only the rules while the season's state has no `players`; it copies the archive from the data
   root. Season 1 has no default end date.
   The Beta cutoff is `seasons.BETA_END`. The build accepts `--season-end` in Unix seconds.

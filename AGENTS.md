@@ -3,7 +3,7 @@
 Public, read-only stats dashboard for the Twitch chat RPG at rpg.sola.rip. Season 1 is collected since its start (2026-12-09 16:00 Berlin
 time, `seasons.STARTS`). The Beta archive freezes data commit `c570cce3`, the first snapshot with
 the final boss win (2026-10-28 18:15:54 Berlin time).
-See README.md (German) for what the dashboard shows and how it calculates.
+See README.md (German) for what the dashboard shows and docs/funktionsweise.md for how it collects and calculates.
 
 ## Principles
 
@@ -14,7 +14,7 @@ See README.md (German) for what the dashboard shows and how it calculates.
   per-player requests without need; the watchlist is capped (opt-in for players; the channel owners are on it by default). The board's top 100 also get the watchlist data, but in one pass a day, on the first run of the day (`TOP_WATCH`, about 100 requests at 7 Uhr; the operator's decision, 09.10.2026); since 0.26.0 also in every run those whose board score no longer matches the gear sum of their last profile (`collect.slot_sum`, about 6 a run; the operator's decision, 11.10.2026). The site's operator can ask us to stop at any time.
 - **No activity logs per player.** Store values and their changes (gear, silver, stat totals), never a player's
   individual quests or fights with times and channels: that would show when and where someone plays.
-- The README's request table must match what `collect.snapshot` actually does.
+- The request table in docs/funktionsweise.md ("Anfragen") must match what `collect.snapshot` actually does.
 - **Never mention the operator's other projects or accounts** anywhere (README, docs, page, changelog, comments, commit
   messages). This project stands on its own.
 
@@ -50,8 +50,9 @@ keep it.
 ## After every change
 
 1. `PYTHONPATH=src uv run python -m unittest discover tests` and `uv run ruff check` (the commit hook runs both; CI runs the same hooks plus coverage).
-2. Keep the docs current in the same commit, so they never lag the code: README.md (short; what it shows, the request
-   table, schedule, setup and commands must be true today), docs/funktionsweise.md (data flow and every calculation)
+2. Keep the docs current in the same commit, so they never lag the code: README.md (short, for visitors: what the site
+   shows, where the data comes from, watchlist, issues), docs/funktionsweise.md (request table, data flow, every
+   calculation, setup and commands)
    and this file's map and facts. Grep them for every number, name and behaviour the change touches, removed things
    included. Operator details (timers, workflow plumbing) belong in docs/funktionsweise.md and this file, not the README.
 3. If visitors notice a change, use CalVer YYYY.MM.DD, exactly one version per calendar day, without suffixes.

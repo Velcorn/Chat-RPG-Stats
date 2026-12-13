@@ -1,7 +1,7 @@
 # Funktionsweise
 
 Wie Daten hereinkommen, wie sie gespeichert werden und wie die Seite rechnet. Was das Projekt ist und wie du es
-benutzt, steht in der [README](../README.md).
+benutzt, steht in der [README](../README.md); wie man es lokal startet, unter [Entwicklung](#entwicklung).
 
 ## Prüfung auf den Start von Season 1
 
@@ -28,7 +28,7 @@ kam am 01.12.2026 (die ersten Anmeldungen vor dem Start); seit der Umstellung am
 Zeitplan (alle 5 Min., von 1 bis 9 Uhr alle 15) -> src/collect.py -> Zweig "data" -> src/build.py -> GitHub Pages
 ```
 
-1. **Sammeln** (`src/collect.py`): fragt die öffentlichen Schnittstellen ab (Tabelle in der README), bildet daraus den
+1. **Sammeln** (`src/collect.py`): fragt die öffentlichen Schnittstellen ab (Tabelle unter [Anfragen](#anfragen)), bildet daraus den
    aktuellen Stand und schreibt nur die Änderungen zum letzten Lauf. Seit 0.23.0 hat ein Lauf zwei Teile (zwei Jobs der
    Action, `--part core` und `--part profiles`): Zuerst der Kern (Gildenliste, Ranglisten, Kämpfe, Kanäle, Regeln, die
    Tagesdaten; etwa 17 Anfragen, rund 45 Sekunden), danach Speichern, Bauen und Veröffentlichen. Dann die Profile
@@ -116,6 +116,31 @@ ein systemd-Timer (`deploy/chat-rpg-stats-collect.timer`, Einrichtung im Kopf de
 rund um die Uhr per `gh workflow run` (von 1 bis 9 Uhr Berliner Zeit alle 15 Minuten, `OnCalendar` mit zwei Zeilen) (bis 0.36.0 alle 15 Minuten; das ist ein Lauf von etwa zwei Minuten, die Läufe überlappen also nicht, und eine Minute wäre auf GitHub nicht machbar: ein Lauf mit Bauen und Veröffentlichen dauert mindestens zwei Minuten, GitHubs eigener Zeitplan kennt nichts unter 5 Minuten). Der GitHub-Zeitplan diente als Rückfall. Die Scheibe der übrigen aktiven Spieler ist seit 0.36.0 ein Hundertachtzigstel statt ein Sechzigstel (`SWEEP_RUNS`), damit jeder Spieler weiter etwa einmal am Tag gelesen wird: etwa 15 statt 48 Anfragen je Lauf; der Kern etwa 12, die Beobachtungsliste 7, die geänderten Top-100-Profile im Mittel etwa 2, zusammen etwa 36 Anfragen je Lauf und 7.500 am Tag (vorher 62 je Lauf und 4.200, bei Lauf alle 5 Minuten ohne diese Änderung wären es 12.600 gewesen).
 
 Änderungen an `site/` oder `src/` lösen nur Bauen und Veröffentlichen aus, ohne neue Anfragen.
+
+## Anfragen
+
+Der Sammler fragt nur öffentliche Schnittstellen ab, die das Spiel ohne Anmeldung zeigt, im Abstand von 2 Sekunden und
+mit dem Projekt im User-Agent. Die Seite nennt im Fuß die Zahl der Anfragen am Tag (gemessen am letzten Lauf, mal 224
+Läufe am Tag: 12 pro Stunde, von 1 bis 9 Uhr 4).
+
+| Daten | Quelle | Anfragen pro Lauf |
+|---|---|---|
+| Kampfkraft, Spenden und Aktivität aller Gildenmitglieder | Gildenliste und Gildenseiten | 1 + 1 pro Gilde (auch ohne Mitglieder, solange sie eine Kasse hat: ihre Bosssiege zählen mit) |
+| Ausrüstungswert (Summe der fünf Werte) der aktiven Mitglieder außerhalb der Top 100, jeder etwa einmal am Tag | Spielerseite | eine Scheibe von 1/180 (`SWEEP_RUNS`) |
+| Top 100 nach Ausrüstungswert (mit den fünf Werten) | Rangliste | 1 |
+| Die letzten 20 Kämpfe aller Kanäle | Kampfarchiv | 1 |
+| Gefallene, Rollen, Schaden, Heilung und Verstärkung jedes neuen Kampfes (nur Summen) | Kampfbericht | 1 pro neuem Kampf, etwa 3 pro Lauf |
+| Durchschnittliche Kampfkraft und Empfehlung des zuletzt angezeigten Kampfes | laufender Kampf | 1 |
+| Kanäle | Kanalliste, Live-Status | 1 |
+| Regeln des Spiels (für den Änderungsverlauf) | Regeln | 1 |
+| Erste Siege der Gilden über jeden Boss | Erstkills | 1 pro Tag |
+| Spieler auf der Beobachtungsliste | Spielerseite | 1 pro Spieler |
+| Top 100 der Rangliste (ohne Liste) | Spielerseite | 100 einmal am Tag im ersten Lauf, sonst nur, wessen Eintrag in der Rangliste sich seit dem letzten Profil geändert hat (höchstens 30 je Lauf, `TOP_READS`) |
+
+Für Season 1 hebt der Sammler aus den Spielerseiten zusätzlich Stufe, Klasse, Spezialisierung, die fünf Werte, das
+mittlere Item-Level und die getragenen Stücke (Item-Level, Seltenheit, Werte, Set) auf, aus den Gildenseiten die
+Gebäudestufen und die Steuer. Ist die Seite des Spiels nicht erreichbar, fällt der Lauf aus. Gespeichert wird nur, was
+sich geändert hat.
 
 ## Beobachtungsliste
 
@@ -239,3 +264,22 @@ Einmalig von Hand: liest die Berichte der Kämpfe der letzten gut sechs Tage noc
 nach dem Sieg um 18:13:12 Uhr). Für Season 1 ist kein Ende vorgegeben. Der Bau kann über `--season-end` einen
 Zeitpunkt in Unix-Sekunden verwenden. Sobald der Stand diesen Zeitpunkt erreicht, setzt der Bau in `summary.json`
 unter `season` die Felder `end` und `ended`. Danach zeigt die Saisonseite "Saison beendet" mit den Tagen bis zum Ende, die Spielerseite nennt die Karte "Endstand" ohne Tempo und Tage bis zu einem Rang, und die Fußzeile sagt, dass die Sammlung beendet ist. Der Sammler-Timer des Hosts ist abgeschaltet; die Seite bleibt auf dem letzten Stand stehen. Der Bericht "Als Seite lesen" (`viewSeason`) folgt den Kapiteln des Films (Podium, Weg an die Spitze mit den Wechseln, Wachstum und Bauweise aus `summary.abspann`, Rekorde, Zahlen, Gilden zum Schluss, erste Bosssiege) und benutzt nach dem Saisonende (`season.ended`) die Wörter des Rückblicks statt "aktuell".
+
+## Entwicklung
+
+Python 3.13 ohne Laufzeit-Abhängigkeiten, verwaltet mit [uv](https://docs.astral.sh/uv/). Die Seite ist eine einzelne
+HTML-Datei ohne Build-Schritt.
+
+```
+uv run python src/collect.py --data data    # ein Lauf
+uv run python src/build.py --data data --out _site   # die Dateien für die Seite
+PYTHONPATH=src uv run python src/archive.py --data data --id beta --label "Beta"  # Saisonende
+uv run python -m http.server -d _site            # ansehen unter http://localhost:8000
+PYTHONPATH=src uv run python -m unittest discover tests
+uv run ruff check
+uv run prek install                              # Git-Hooks: ruff, Tests, Dateihygiene, einfache Satzzeichen
+```
+
+Eigene Kopie (Fork): unter Settings -> Pages als Quelle "GitHub Actions" wählen. Die Action `CI` prüft jeden Push und
+jeden Pull Request (dieselben Hooks wie lokal, dazu die Testabdeckung, aus der das Badge entsteht). Neue Fassungen der
+Actions und Abhängigkeiten werden als Änderungsvorschläge geprüft.

@@ -289,8 +289,12 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
 
     gear_order = gear_key(players, details)
 
-    def rank(g):  # ties share a rank
-        return bisect.bisect_left([-x for x in order], -g) + 1
+    # A full board reserves all official places even if a slower profile sweep has conflicting values.
+    reserved = on_board if len(on_board) == 100 else set()
+    outside = sorted(-v for x, v in gear.items() if x not in reserved)
+
+    def rank(g):
+        return len(reserved) + bisect.bisect_left(outside, -g) + 1
 
     paces = {login: pace(h.gs[login], now) for login in gear}
     day = {login: change(h.gs[login], now, DAY) for login in gear}
@@ -360,6 +364,7 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
                            "week": change(gear_series, now, 7 * DAY),
                            "treasury_week": change(treasury_series, now, 7 * DAY),
                            "avg_gear": rounded(statistics.mean(active_gear), 1) if active_gear else None,
+                           "median_gear": statistics.median(active_gear) if active_gear else None,
                            "donated": sum(players[m].get("donated") or 0 for m in members),
                            "top": [row(m) for m in sorted(members, key=gear_order)[:10]],
                            "donors": [{**row(m), "donated": players[m].get("donated")}
@@ -367,6 +372,20 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
                            "series": h.guilds.get(g, [])})
 
     boss_rec = state.get("boss_rec", {})
+    prior_scores = {x: v for x, series in h.gs.items() if (v := value_at(series, now - DAY)) is not None}
+    yesterday = sorted(prior_scores.values(), reverse=True)
+    thresholds = [{"rank": k, "gear": order[k - 1], "prior": yesterday[k - 1] if len(yesterday) >= k else None}
+                  for k in (1, 3, 10, 25, 50, 100, 250, 500, 1000, 2000, 5000) if k <= len(order)]
+    prior_board = {k: x for x, series in h.rank.items() if (k := value_at(series, now - DAY)) is not None}
+    previous = {x: k for k, x in prior_board.items()}
+    if len(previous) == 100:
+        rest = sorted(-v for x, v in prior_scores.items() if x not in previous)
+        previous.update({x: 101 + bisect.bisect_left(rest, -v) for x, v in prior_scores.items() if x not in previous})
+    for target_rank in thresholds:
+        k = target_rank["rank"]
+        if k <= len(board):
+            target_rank["gear"] = gear[board[k - 1]]
+            target_rank["prior"] = prior_scores.get(prior_board.get(k))
     pay_rows = fightstats.payout_rows(h.fights, h.fightx)
     loot_rows = fightstats.loot_rows(h.fights, h.fightx)
     summary_stats = fightstats.fight_stats(h.fights, h.fightx, now, boss_rec=boss_rec)
@@ -375,7 +394,7 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
     summary |= {"load": {"per_run": h.requests,
                         "runs_per_day": collect.RUNS_PER_DAY},
                "players": len(players),
-               "ranked": len(gear),
+               "ranked": len(gear), "thresholds": thresholds,
                "active": sum(1 for p in players.values() if p.get("active")),
                "board": board_rows, "power_board": power_rows,
                "risers": {"day": risers(DAY), "week": risers(7 * DAY)},
@@ -390,6 +409,7 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
                         "before": fightstats.fight_stats(h.fights, h.fightx, now, hi=fightstats.UPDATE,
                                                          boss_rec=boss_rec)},
                "payout": fightstats.payout(pay_rows),
+               "comparisons": fightstats.comparisons(h.fights, h.fightx, now),
                "loot": fightstats.loot(loot_rows),
                "guild_fights": fightstats.guild_fights(h.fights, h.fightx, now),
                "stat_curves": fightstats.stat_curves(h.fights, h.fightx, now, boss_rec=boss_rec),
@@ -407,7 +427,8 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
     target = prepare_output(out, summary, items)
     (target / "p").mkdir()
     write(target / "players.json", [
-        [login, p.get("name") or login, p["gs"], p.get("guild"), bool(p.get("active"))]
+        [login, p.get("name") or login, p["gs"], p.get("guild"), bool(p.get("active")),
+         day.get(login), details.get(login, {}).get("cls"), details.get(login, {}).get("spec")]
         for login, p in sorted(players.items(), key=lambda kv: gear_order(kv[0])) if p.get("gs") is not None])
     with_split = [x for x in gear if all(details.get(x, {}).get(k) is not None for k in ("atk", "def", "sup"))]
     # Every known split without names, for the build map: [attack, defense, support, gear score].
@@ -425,10 +446,14 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
     if top := top_lapse(h, players):
         write(target / "toplapse.json", top)
     gear_sorted = sorted(gear.values())
+    equipped = {x: w["items"] for x, w in state.get("watch", {}).items() if w.get("items") and x in gear}
     for login in gear:
-        write(target / "p" / f"{login}.json", player_page(login, h, state, now, rank, paces, with_split,
-                                                          top100_gear, top100_pace, guild_members,
-                                                          gear_sorted))
+        page = player_page(login, h, state, now, rank, paces, with_split, top100_gear, top100_pace,
+                           guild_members, gear_sorted, equipped)
+        if login in previous:
+            page["forecast"]["change"] = previous[login] - page["forecast"]["rank"]
+            page["forecast"]["change_exact"] = login in on_board and previous[login] <= 100
+        write(target / "p" / f"{login}.json", page)
     if include_archives:
         publish_archives(data, target, manifest)
     return summary
@@ -627,8 +652,23 @@ def class_peers(login: str, g: int, players: dict, details: dict, with_split: li
     return out
 
 
+def slot_benchmarks(login, equipped, details):
+    """Compare worn item levels with other observed players of the same class within three levels."""
+    d = details[login]
+    if not d.get("cls") or not d.get("lvl"):
+        return {}
+    peers = [items for x, items in equipped.items() if x != login and details.get(x, {}).get("cls") == d["cls"]
+             and details[x].get("lvl") and abs(details[x]["lvl"] - d["lvl"]) <= 3]
+    result = {}
+    for slot, item in equipped[login].items():
+        levels = [items[slot][1] for items in peers if slot in items and items[slot][1] is not None]
+        if len(levels) >= 5 and item[1] is not None:
+            result[slot] = {"median": statistics.median(levels), "n": len(levels)}
+    return result
+
+
 def player_page(login, h, state, now, rank, paces, with_split, top100_gear, top100_pace, guild_members,
-                gear_sorted) -> dict:
+                gear_sorted, equipped=None) -> dict:
     players, details = state["players"], state["details"]
     p = players[login]
     g = p["gs"]
@@ -637,16 +677,18 @@ def player_page(login, h, state, now, rank, paces, with_split, top100_gear, top1
     next_gap = higher[0] - g + 1 if higher else None
     lower = max((x["gs"] for k, x in players.items() if k != login and x.get("gs") is not None and x["gs"] <= g),
                 default=None)
-    on_board = h.rank[login][-1][1] if h.rank.get(login) else None
     board = state["boards"].get("gear", [])
     place = next((i for i, (x, _) in enumerate(board) if x == login), None)
+    on_board = None if place is None else place + 1
     gap = None if place is None else board_gap(place, [v for _, v in board],
                                                [{"silver": details.get(x, {}).get("silver")} for x, _ in board])
     forecast = {"rank": on_board or rank(g), "exact": on_board is not None, "next_gap": next_gap, "gap": gap,
                 "next_days": rounded(next_gap / my_pace, 1) if next_gap and my_pace and my_pace > 0 else None,
                 "top100_gap": None, "top100_days": None,
                 "lead": g - lower if next_gap is None and lower is not None else None}
-    if top100_gear is not None and g <= top100_gear:
+    if place is None and top100_gear is not None and g > top100_gear:
+        forecast["score_rank"] = 1 + len(gear_sorted) - bisect.bisect_right(gear_sorted, g)
+    if place is None and top100_gear is not None and g <= top100_gear:
         gap = top100_gear - g + 1
         forecast["top100_gap"] = gap
         edge = my_pace - (top100_pace or 0) if my_pace is not None else None
@@ -689,6 +731,8 @@ def player_page(login, h, state, now, rank, paces, with_split, top100_gear, top1
     profile = {k: d.get(k) for k in ("lvl", "cls", "spec", "attrs", "ilvl", "pieces")} if "lvl" in d else None
     if profile:
         profile["role"] = SPEC_ROLES.get(d.get("spec"), "FIGHTER") if d.get("spec") else None
+    if profile and equipped and login in equipped:
+        profile["benchmarks"] = slot_benchmarks(login, equipped, details)
     standing = {"better": rounded(100 * bisect.bisect_left(gear_sorted, g) / len(gear_sorted), 1),
                 "of": len(gear_sorted)}
     return {"login": login, "standing": standing, "name": p.get("name") or login, "gear": g, "power": p.get("gear"),

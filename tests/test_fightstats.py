@@ -31,6 +31,18 @@ def fight(i, outcome="VICTORY", kind="ADVENTURE", hour=20, **extra):
             "outcome": outcome, "fighters": 4, "endedAt": f"2026-10-02T{hour:02d}:10:00Z", **extra}
 
 
+class ComparisonTests(unittest.TestCase):
+    def test_window_and_independent_reward_samples(self):
+        fights = [{"id": i, "kind": "BOSS", "outcome": "VICTORY" if not i else "DEFEAT",
+                   "endedAt": datetime.fromtimestamp(NOW - i * 86400, UTC).isoformat()} for i in range(2)]
+        extra = {0: {"pg": {"a": {"n": 2, "s": 120}, "d": {"n": 1, "s": -30}}},
+                 1: {"lt": {"el": 4, "wn": 1}}}
+        windows = fightstats.comparisons(fights, extra, NOW)
+        day, week = windows["day"][0], windows["week"][0]
+        self.assertEqual((day["n"], day["silver"], day["drop"]), (1, 30, None))
+        self.assertEqual((week["n"], week["wins"], week["paid"], week["drop"]), (2, 1, 3, 25))
+
+
 class SpecRowsTests(unittest.TestCase):
     def test_pools_old_counts_and_new_totals_over_adventures_and_bosses(self):
         tank = "KRIEGER/SCHUTZ"

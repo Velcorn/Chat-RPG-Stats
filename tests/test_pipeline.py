@@ -337,7 +337,8 @@ class BuildEdgeTests(unittest.TestCase):
         summary, out = pipe.build(T0)
         self.assertEqual(summary["top100"]["gear"], 500 - 99)
         page = json.loads((out / "p" / "swept.json").read_text())
-        self.assertEqual((page["gear"], page["power"], page["forecast"]["rank"]), (430, 460, 71))
+        self.assertEqual((page["gear"], page["power"], page["forecast"]["score_rank"]), (430, 460, 71))
+        self.assertEqual(page["forecast"]["rank"], 101)  # all official positions are taken
         self.assertEqual(json.loads((out / "p" / "p000.json").read_text())["gear"], 500)
 
     def test_a_player_not_read_this_run_keeps_the_last_gear_score(self):
@@ -368,6 +369,29 @@ class BuildEdgeTests(unittest.TestCase):
         gap = summary["top100"]["gear"] - chaser["gear"] + 1
         self.assertEqual(chaser["forecast"]["top100_gap"], gap)
         self.assertEqual(chaser["forecast"]["top100_days"], round(gap / (5 - 1), 1))
+
+    def test_official_ties_reserve_the_full_board(self):
+        pipe = Pipeline()
+        board = [(f"p{i:03d}", 100, 10, 10, 10) for i in range(100)]
+        members = [member(lo, g) for lo, g, *_ in board] + [member("other", 100)]
+        pipe.run(snap({"karni": members}, board=board), T0)
+        summary, out = pipe.build(T0)
+        self.assertEqual(summary["thresholds"][-1], {"rank": 100, "gear": 100, "prior": None})
+        for login in ("p098", "p099"):
+            page = json.loads((out / "p" / f"{login}.json").read_text())
+            self.assertIsNone(page["forecast"]["top100_gap"])
+            self.assertTrue(page["forecast"]["exact"])
+        other = json.loads((out / "p" / "other.json").read_text())
+        self.assertEqual((other["forecast"]["rank"], other["forecast"]["top100_gap"]), (101, 1))
+
+    def test_slot_median_excludes_self_unrelated_and_small_groups(self):
+        details = {i: {"cls": "MAGIER", "lvl": 30} for i in range(8)}
+        details[6]["cls"] = "KRIEGER"
+        details[7]["lvl"] = 34
+        items = {i: {"BOOTS": ["", i]} for i in details}
+        self.assertEqual(build.slot_benchmarks(0, items, details), {"BOOTS": {"median": 3, "n": 5}})
+        del items[5]
+        self.assertEqual(build.slot_benchmarks(0, items, details), {})
 
     def test_watch_data(self):
         pipe = Pipeline()
@@ -773,7 +797,12 @@ class AbspannSummaryTests(unittest.TestCase):
                            {"t": now, "fights": fights,
                             "fightx": {i: {"cx": {"KRIEGER/SCHUTZ": [i + 19, 1], "?/": [1, 0]}}
                                        for i in range(1, 4)}}])
+        h.gs["a"] = [[first, 30], [midnight, 50]]
+        h.gs["b"] = [[first, 20]]
+        players["a"]["gs"], players["b"]["gs"] = 50, 20
         data = progress(h, players, {}, now, build.rounded)
+        self.assertEqual([r["median"] for r in data["scores"]], [25, 35])
+        self.assertEqual(data["scores"][0]["top"], [30, 30, 30, 30])
         self.assertEqual(data["days"], ["2026-12-09", "2026-12-10"])
         self.assertEqual(data["levels"]["daily"], [
             {"n": 4, "median": 2.5, "max": 4, "p90": 4, "gain": None},

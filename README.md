@@ -15,6 +15,13 @@ Saisonmenü oben rechts.
 > **Hinweis:** Dieses Projekt ist (fast) komplett vibe-coded, also größtenteils von einer KI geschrieben und nur
 > stichprobenartig von Hand geprüft. Die Zahlen sind Schätzungen; Benutzung auf eigene Gefahr.
 
+## Deinen Stand ansehen
+
+Suche deinen Twitch-Namen und wähle auf der Spielerseite "Das bin ich". Die Auswahl bleibt in deinem Browser.
+Unter **Ranglisten > Rund um mich** siehst du die Spieler direkt vor und hinter dir, auch für Gilde oder Klasse.
+Die Top 100 kommen vom Spiel. Weitere Plätze sind Schätzungen unter den erfassten Spielern.
+**Kämpfe > Vergleich** zeigt Siege, Silber und Beute im selben Zeitraum.
+
 ## Woher die Daten kommen
 
 Ein Sammler liest etwa alle 5 Minuten (von 1 bis 9 Uhr alle 15) die öffentlichen Schnittstellen, die das Spiel ohne

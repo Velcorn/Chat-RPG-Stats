@@ -116,6 +116,11 @@ Python modules live in `src/` (flat, no package; tests and tools need `PYTHONPAT
   matching pushes. A failed deployment is retried once after 30 seconds. The host's systemd timer
   (`deploy/chat-rpg-stats-collect.{service,timer}`) dispatches it every 5 minutes (01-09 every 15); paused between seasons.
 
+## Dashboard comparisons
+
+- `build.py` reserves a full official board before estimating outside ranks. Keep the first five search index fields stable. The appended fields are 24-hour change, class and specialization. The site uses these for nearby ranks and group comparisons.
+- `thresholds` compares current and prior-day scores. `slot_benchmarks` uses at least five other same-class profiles within three levels. `fightstats.comparisons` groups the same reports by day, week and season with separate payment and loot denominators. No additional collection requests.
+
 ## Game API facts
 
 - Public without login: `/api/rules`, `/api/leaderboard?by=gear|gold&limit=100` (max 100; `silver` and `level` return

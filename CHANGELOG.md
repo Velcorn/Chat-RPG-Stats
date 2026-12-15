@@ -42,6 +42,30 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 | 0.45.10 | 2026.10.15 |
 | 0.45.9 | 2026.10.15 |
 
+## 2026.12.15 (15.12.2026)
+
+### Neu
+
+- "Das bin ich" zeigt auf der Startseite Rang, Abstand zum nächsten Ziel und Fortschritt. Unter Ranglisten zeigt "Rund um mich" die Nachbarn, auch innerhalb der Gilde oder Klasse.
+- Der Saisonbericht zeigt tägliche Grenzen der besten 1, 5, 10 und 25 Prozent und Stufenmeilensteine. Das Profil zeigt den Rangverlauf über 24 Stunden und den Vergleich mit dem Gildenmedian.
+- Ranglisten und Saisonbericht zeigen die Ausrüstungswerte wichtiger Plätze und ihre Änderung in 24 Stunden.
+- Kämpfe lassen sich über 24 Stunden, sieben Tage oder die Saison nach Siegen, Silber und Beute vergleichen.
+- Die Spielerseite vergleicht Item-Level je Platz mit der eigenen Klasse. Die Klassenübersicht zeigt Spezialisierungen der Top 25 und Top 100 neben allen bekannten.
+
+### Verbessert
+
+- Gilden lassen sich nach mittlerem Ausrüstungswert, Kampfkraft und deren Zuwachs ordnen. Änderungen am Händlerpreis zeigen ein Rechenbeispiel.
+
+### Oberfläche
+
+- Die Startseite stellt die Suche nach oben und klappt Offline-Kanäle ein. Die Verteilung steht bei den Ranglisten. Das eigene Profil bleibt direkt erreichbar.
+- Die Spielerseite zeigt Rang und Gilde vor der Ausrüstung. Die Verlaufskurve vergleicht automatisch mit dem Platz davor oder der Top-100-Grenze.
+
+### Behoben
+
+- Während der Saison öffnet sich der Saisonbericht mit dem aktuellen Stand. Der Film meldet den Sieg erst nach Saisonende.
+- Wer bei gleichem Wert wie Platz 100 bereits in der Rangliste steht, sieht keine fehlenden Punkte mehr. Geschätzte Plätze beginnen bei voller Rangliste hinter Platz 100 und bleiben auch auf der Saisonkarte gekennzeichnet.
+
 ## 2026.12.13 (13.12.2026)
 
 ### Oberfläche

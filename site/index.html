@@ -164,6 +164,7 @@
                    padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: var(--surface-1);
                    border-top: 1px solid var(--border); }
     header .tabs a { flex: 1 1 0; text-align: center; padding: 8px 2px; white-space: nowrap; }
+    header .tabs a[data-view="saison"] { display: none; }
     body { padding-bottom: 64px; }
     .sub { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     .sub a { flex: 0 0 auto; padding: 3px 8px; }
@@ -490,6 +491,10 @@
   .tn { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; } .tc { font-size: 11px; color: var(--text-muted); text-align: right; }
   .te { font-size: 13px; color: var(--text-secondary); margin-top: 3px; }
   @media (max-width: 600px) { .trow { grid-template-columns: 1fr; gap: 6px; } }
+  tr.mine > td { background: color-mix(in srgb, var(--accent) 18%, var(--surface-1)); font-weight: 700; }
+  .card > summary { cursor: pointer; color: var(--text-secondary); }
+  .card > summary + .grid { margin-top: 14px; }
+  #my-profile[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -500,12 +505,14 @@
       <input id="q" type="search" placeholder="Spieler suchen (Twitch-Name)" autocomplete="off" aria-label="Spieler suchen">
       <div id="suggest" class="suggest" hidden></div>
     </div>
+    <a id="my-profile" hidden>Mein Profil</a>
     <nav class="tabs">
-      <a href="#/start" data-view="start">Start</a>
+      <a href="#/start" data-view="start">Übersicht</a>
       <a href="#/rangliste" data-view="rangliste">Ranglisten</a>
       <a href="#/gilden" data-view="gilden">Gilden</a>
       <a href="#/kaempfe" data-view="kaempfe">Kämpfe</a>
       <a href="#/spiel" data-view="spiel">Spiel</a>
+      <a href="#/saison/seite" data-view="saison">Saison</a>
     </nav>
     <select id="season" class="season-pick" aria-label="Saison"></select>
   </header>
@@ -610,13 +617,14 @@ function playerLink(r) { return el("a", { href: `#/spieler/${r.login}` }, r.name
 // tooltip), `stick` stays in view while the table scrolls sideways (several may; none given: the first column that is
 // no number and no rank).
 function table(cols, rows, opts = {}) {
+  const saved = getMe();
   const first = cols.findIndex((c) => !c.num && c.label !== "#");
   const pinned = cols.some((c) => c.stick) ? cols.map((c) => !!c.stick) : cols.map((_, i) => i === first);
   const cls = (c, i) => [c.num ? "num" : "", c.sm === false ? "hide-sm" : "", pinned[i] ? "stick" : ""].filter(Boolean).join(" ") || null;
   const head = (c) => c.short ? [el("span", { class: "lg" }, c.label), el("span", { class: "st" }, c.short)] : c.label;
   const box = el("div", { class: "wide-table" }, el("table", { class: opts.cards ? "cards" : null },
     el("thead", {}, el("tr", {}, cols.map((c, i) => el("th", { class: cls(c, i), title: c.title || (c.short ? c.label : null) }, head(c))))),
-    el("tbody", {}, rows.map((r) => el("tr", {}, cols.map((c, i) => el("td", { class: cls(c, i), "data-label": c.short || c.label }, c.get(r))))))));
+    el("tbody", {}, rows.map((r) => el("tr", { class: saved && r.login === saved ? "mine" : null }, cols.map((c, i) => el("td", { class: cls(c, i), "data-label": c.short || c.label }, c.get(r))))))));
   // Pinned columns sit next to each other: each one starts where the pinned ones before it end.
   if (pinned.filter(Boolean).length > 1) requestAnimationFrame(() => {
     const row = box.querySelector("tr");
@@ -925,14 +933,20 @@ function chartCard(title, series, opts = {}) {
   if (opts.compare && opts.compare.length) {
     picker = el("select", { class: "cmp", "aria-label": "Vergleich" }, el("option", { value: "" }, "ohne Vergleich"),
       ...opts.compare.map((c) => el("option", { value: c.key }, c.label)));
-    const show = async (c, arg) => { try { const got = await c.load(arg); ctl.setCompare(got ? [got] : []); } catch { ctl.setCompare([]); } };
+    let request = 0;
+    const show = async (c, arg) => {
+      const id = ++request;
+      const got = await c.load(arg).catch(() => null);
+      if (id === request && ctl) ctl.setCompare(got ? [got] : []);
+    };
     // "anderer Spieler": a name field with the known players as suggestions.
     asked = el("input", { class: "cmp", type: "search", placeholder: "Name", list: "cmp-names", hidden: "" });
     asked.addEventListener("change", () => show(opts.compare.find((x) => x.ask), asked.value.trim().toLowerCase()));
     picker.addEventListener("change", async () => {
       const c = opts.compare.find((x) => x.key === picker.value);
       asked.hidden = !(c && c.ask);
-      if (!c) return ctl.setCompare([]);
+      request++;
+      if (!c) return ctl?.setCompare([]);
       if (c.ask) {
         if (!document.getElementById("cmp-names")) {
           const list = el("datalist", { id: "cmp-names" });
@@ -949,6 +963,10 @@ function chartCard(title, series, opts = {}) {
   const start = () => {
     if (!box.isConnected || !box.clientWidth) return void (tries++ < 300 && requestAnimationFrame(start));
     ctl = lineChart(box, pts, { label: title, ...opts, compare: [], onView });
+    if (picker && opts.initial && opts.compare.some((c) => c.key === opts.initial)) {
+      picker.value = opts.initial;
+      picker.dispatchEvent(new Event("change"));
+    }
   };
   requestAnimationFrame(start);
   return el("section", { class: "card" }, el("div", { class: "chart-head" }, el("h2", {}, title), el("div", { class: "chart-ctl" }, picker, asked, buttons)), box);
@@ -1329,6 +1347,7 @@ function roleMixCard(s) {
     "Rolle = größter Wert der Ausrüstung (DEF Schildträger, ATK Kämpfer, SUP Unterstützer). Die gewählte Rolle nennt das Spiel nicht."));
 }
 function viewRanks(s, sub) {
+  if (sub === "umfeld") return nearby(s);
   if (sub === "zeitraffer") return viewTopLapse();
   const scroll = (title, cols, rows) => [card(title, el("div", { class: "scroll" }, table(cols, rows)))];
   if (sub === "kampfkraft") return [
@@ -1362,6 +1381,7 @@ function viewRanks(s, sub) {
       el("p", { class: "note" }, "Gezählt wird nur, was über dem eigenen Höchstwert der Vorwoche liegt; ein Einbruch mit Wiederanstieg zählt nicht."))];
   }
   return [
+    meCard(s),
     ...scroll("Rangliste Ausrüstungswert (Top 100)", [
       { label: "#", num: true, stick: true, get: (r) => r.rank },
       { label: "", stick: true, title: "Plätze seit gestern", get: (r) => r.rank_change ? delta(r.rank_change) : "" },
@@ -1377,6 +1397,9 @@ function viewRanks(s, sub) {
         { label: "SUP", num: true, sm: false, get: (r) => fmtInt(r.sup) }] : []),
     ], s.board),
     el("p", { class: "note" }, "Bei gleichem Ausrüstungswert entscheidet das Silber: wer mehr hat, steht weiter oben. Der Abstand zeigt, wie weit es bis zum Platz davor fehlt, bei Gleichstand in Silber. Platz 1 hat keinen: sein Vorsprung ist der Rückstand von Platz 2."),
+    thresholdsCard(s),
+    distributionCard("Ausrüstungswert der aktiven Spieler", [{ v: s.top100.gear, label: `Platz 100: ${fmtInt(s.top100.gear)}`, cls: "ref" }],
+      "Jeder Balken zählt die aktiven Spieler mit diesem Ausrüstungswert; der Strich ist die Grenze zur Top 100 (aller Spieler). Alle Reiter haben dieselbe Achse der Ausrüstungswerte.", s.guilds),
   ];
 }
 
@@ -1522,7 +1545,7 @@ function fightCard(st) {
 function shareText(p, login) {
   const f = p.forecast, g = p.guild;
   return [`${p.name}: Ausrüstungswert ${fmtInt(p.gear)}` + (p.day == null ? "" : ` (${signed(p.day)} in 24 Stunden)`),
-    `${f.exact ? "Rang" : "etwa Rang"} ${fmtInt(f.rank)}, mehr Ausrüstung als ${fmtDec(p.standing.better, 1)} % der Spieler` + (g ? `, Gilde ${g.name}` : ""),
+    `${f.exact ? "Rang" : "etwa Rang"} ${fmtInt(f.rank)}, mehr Ausrüstung als ${fmtDec(Math.min(99.9, p.standing.better), 1)} % der erfassten Spieler` + (g ? `, Gilde ${g.name}` : ""),
     `${location.origin}${location.pathname}?s=${SEASON_ID || "current"}#/spieler/${encodeURIComponent(login)}`].join("\n");
 }
 // "Das bin ich": the player's login stays in this browser only (localStorage, never sent anywhere); the start page then
@@ -1533,21 +1556,88 @@ function setMe(login) { try { if (login) localStorage.setItem(ME_KEY, login); el
 function meButton(login) {
   const text = () => getMe() === login ? "Nicht ich" : "Das bin ich";
   const b = el("button", { class: "pill", type: "button", style: "cursor:pointer;background:none", title: "Merkt sich deinen Namen nur in diesem Browser" }, text());
-  b.addEventListener("click", () => { setMe(getMe() === login ? "" : login); b.textContent = text(); });
+  b.addEventListener("click", () => { setMe(getMe() === login ? "" : login); b.textContent = text(); profileShortcut(); });
   return b;
 }
-function meCard() {
+function profileShortcut() {
+  const link = $("my-profile"), me = getMe();
+  link.hidden = !me;
+  link.href = "#/spieler/" + encodeURIComponent(me);
+}
+
+function goalText(s, p) {
+  if (s.season?.ended || s.season?.archived) return "";
+  const goal = s.thresholds?.filter((t) => t.rank < p.forecast.rank).at(-1);
+  if (!goal) return "";
+  const gear = goal.gear;
+  const diff = gear - p.gear;
+  if (diff < 0) return "Dein erfasster Wert liegt über der offiziellen Grenze. Rangliste und Profile werden zeitversetzt aktualisiert.";
+  const movement = goal.prior == null || p.day == null ? null : p.day - (gear - goal.prior);
+  return (goal.rank === 1 ? "Platz 1" : "Top " + fmtInt(goal.rank)) + " bei " + fmtInt(gear) +
+    " AW. " + (diff ? count(diff, "Punkt", "Punkte") + " bis zum Gleichstand" : "Gleicher Wert") +
+    ", " + count(diff + 1, "Punkt", "Punkte") + " zum Überholen." +
+    (movement == null ? "" : movement === 0 ? " Abstand in 24 h unverändert." :
+      " Abstand in 24 h um " + count(Math.abs(movement), "Punkt", "Punkte") + (movement > 0 ? " gesunken." : " gestiegen."));
+}
+
+function rankMovement(f) {
+  if (f.change == null) return "";
+  return " (" + (f.change_exact ? "" : "ca. ") + signed(f.change) + (Math.abs(f.change) === 1 ? " Platz" : " Plätze") + " in 24 h)";
+}
+
+function meCard(s) {
   const me = getMe();
   if (!me) return null;
-  const box = el("section", { class: "card" }, el("h2", {}, "Du"), el("p", { class: "note" }, "Lade ..."));
-  load(`p/${encodeURIComponent(me)}.json`).then((p) => {
+  const box = el("section", { class: "card hero" }, "Lade Profil ...");
+  load("p/" + encodeURIComponent(me) + ".json").then((p) => {
     const f = p.forecast;
-    box.replaceChildren(el("h2", {}, "Du"),
-      el("div", { class: "head" }, el("a", { href: `#/spieler/${encodeURIComponent(me)}` }, p.name),
-        el("span", {}, `${f.exact ? "Rang" : "etwa Rang"} ${fmtInt(f.rank)}`)),
-      el("p", { class: "note" }, `Ausrüstung ${fmtInt(p.gear)}` + (p.day == null ? "" : ` (${signed(p.day)} in 24 Stunden)`)));
-  }).catch(() => box.remove());
+    box.replaceChildren(el("div", { class: "head" }, el("h2", {}, playerLink({ login: me, name: p.name })),
+      el("a", { href: "#/rangliste/umfeld" }, "Rund um mich")),
+      el("p", {}, el("strong", {}, (f.exact ? "Offizieller Rang " : "Geschätzter Rang ") + fmtInt(f.rank)),
+        rankMovement(f), " · " + fmtInt(p.gear) + " AW",
+        p.day == null ? "" : " (" + signed(p.day) + " in 24 h)"),
+      el("p", { class: "secondary" }, "Mehr Ausrüstungswert als " + (p.standing.better >= 99.95 ? "99,9" : fmtDec(p.standing.better, 1)) + " % von " + fmtInt(p.standing.of) + " erfassten Spielern."),
+      el("strong", {}, goalText(s, p)),
+      p.pace != null && p.peers?.pace != null ? el("p", { class: "note" },
+        "AW pro Tag: " + signed(p.pace, 1) + " · Ähnliche Spieler im Median: " + signed(p.peers.pace, 1)) : "",
+      el("div", { class: "head" }, p.guild ? el("a", { href: "#/gilden/" + p.guild.login }, p.guild.name + " · Platz " + fmtInt(p.guild.gear_rank)) : "",
+        el("a", { href: "#/spieler/" + encodeURIComponent(me) }, "Fortschritt ansehen")));
+  }).catch(() => box.replaceChildren("Dein Profil ist in dieser Saison noch nicht erfasst."));
   return box;
+}
+
+async function nearby(s) {
+  const me = getMe(), list = me ? await load("players.json") : [], own = list.find((r) => r[0] === me);
+  if (!own) return [card("Rund um mich", "Suche oben deinen Namen und wähle auf deinem Profil \"Das bin ich\". Die Auswahl bleibt in diesem Browser.")];
+  const options = [["all", "Alle"]];
+  if (own[3]) options.push(["guild", "Meine Gilde"]);
+  if (own[6]) options.push(["class", "Meine Klasse"]);
+  const board = new Map(s.board.map((r) => [r.login, r.rank])), box = el("div", { class: "scroll" });
+  function show(key) {
+    const group = list.filter((r) => key === "all" || (key === "guild" ? r[3] === own[3] : r[6] === own[6]));
+    if (key === "all" && board.size === 100) group.sort((a, b) => (board.get(a[0]) ?? Infinity) - (board.get(b[0]) ?? Infinity));
+    const i = group.indexOf(own), start = Math.max(0, i - 3);
+    const rows = group.slice(start, i + 4).map(([login, name, gear, , , day]) => ({
+      login, name, gear, day, rank: key === "all" && board.has(login) ? board.get(login) :
+        "ca. " + fmtInt(1 + group.findIndex((r) => r[2] === gear && (key !== "all" || board.size !== 100 || !board.has(r[0]))))
+    }));
+    box.replaceChildren(el("p", { class: "note" }, fmtInt(group.length) + " erfasst. Gleiche Werte teilen sich den geschätzten Rang. Nur die offiziellen Top 100 berücksichtigen Silber beim Rang."),
+      table([{ label: "Rang", get: (r) => r.rank }, { label: "Spieler", get: playerLink },
+        { label: "AW", num: true, get: (r) => fmtInt(r.gear) },
+        { label: "24 h", num: true, get: (r) => r.day == null ? "-" : delta(r.day) },
+        { label: "Zu dir", num: true, get: (r) => signed(r.gear - own[2]) }], rows));
+  }
+  show("all");
+  return [meCard(s), card("Rund um mich", seg(options, "all", show), box)];
+}
+
+function thresholdsCard(s) {
+  if (!s.thresholds?.length) return null;
+  return card("Wie viel Ausrüstung braucht man?", table([
+    { label: "Ziel", get: (t) => t.rank === 1 ? "Platz 1" : "Top " + fmtInt(t.rank) },
+    { label: "Ausrüstungswert", short: "AW", num: true, get: (t) => fmtInt(t.gear) },
+    { label: "24 h", num: true, get: (t) => t.prior == null ? "-" : delta(t.gear - t.prior) }
+  ], s.thresholds), el("p", { class: "note" }, "Grenzen unter den erfassten Spielern. Bei gleichem Wert entscheidet im Spiel das Silber. Die Erfassung kann zeitlich abweichen."));
 }
 function shareButton(p, login) {
   const b = el("button", { class: "pill", type: "button", style: "cursor:pointer;background:none" }, "Teilen");
@@ -1573,8 +1663,8 @@ function gearHero(p) {
   const f = p.forecast, cls = p.peers && p.peers.cls;
   const rank = f.exact ? `#${f.rank}` : `~#${fmtInt(f.rank)}`;
   const g = f.gap, tieText = g && g.tie ? `${fmtSilver(g.amount)} Silber` : null;
-  const gap = tieText ? (g.ahead ? `${tieText} vor #2` : `${tieText} bis #${fmtInt(f.rank - 1)}`)
-    : f.next_gap != null ? `${fmtInt(f.next_gap)} bis #${fmtInt(f.rank - 1)}`
+  const gap = f.score_rank ? "Zeitversetzte Daten" : tieText ? (g.ahead ? `${tieText} vor #2` : `${tieText} Rückstand auf #${fmtInt(f.rank - 1)}`)
+    : f.next_gap != null ? `${fmtInt(f.next_gap)} zum Überholen`
     : f.lead != null ? `${fmtInt(f.lead)} vor #2` : "";
   const max = Math.max(1, ...["atk", "def", "sup"].flatMap((k) => [sp ? sp[k] : 0, cls ? (cls.band ? cls.band[k][1] : cls.med[k]) : 0])) * 1.1;
   const at = (v) => `${100 * v / max}%`;
@@ -1627,6 +1717,10 @@ function gearCompare(s, p, login) {
   const first = s.board[0];
   if (first && first.login !== login) out.push({ key: "first", label: "Platz 1", load: () => of(first.login, first.name) });
   out.push({ key: "next", label: "Nächster Platz", load: async () => {
+    if (p.board_rank > 1) {
+      const above = s.board[p.board_rank - 2];
+      if (above) return of(above.login, above.name);
+    }
     const ps = await load("players.json"), i = ps.findIndex((q) => q[0] === login);
     return i > 0 ? of(ps[i - 1][0], ps[i - 1][1]) : null;
   } });
@@ -1645,28 +1739,33 @@ async function viewPlayer(s, login) {
       el("a", { href: WATCH_FORM }, "Beobachtungsliste"), " dazu."))];
   }
   const f = p.forecast, g = p.guild, ended = !!s.season?.ended;
-  const hero = gearHero(p);
+  const hero = gearHero(p), goal = goalText(s, p);
 
   let top100;
-  if (f.top100_gap == null) top100 = p.board_rank ? `drin, Platz ${p.board_rank}` : "-";
-  else top100 = `${count(f.top100_gap, "Punkt", "Punkte")} bis zur Grenze` + (ended ? "" : f.top100_days ? `, bei deinem Tempo ${inDays(f.top100_days)}`
+  if (p.board_rank) top100 = "drin, Platz " + p.board_rank + (p.gear === s.top100.gear ? " (gleicher Wert wie Platz 100)" : "");
+  else if (f.score_rank) top100 = "Wert entspricht etwa Platz " + fmtInt(f.score_rank) + ", noch nicht auf der offiziellen Liste.";
+  else if (f.top100_gap == null) top100 = "-";
+  else top100 = `${count(f.top100_gap, "Punkt", "Punkte")} nötig, um die Grenze zu übertreffen` + (ended ? "" : f.top100_days ? `, bei deinem Tempo ${inDays(f.top100_days)}`
     : p.pace == null ? "" : ", die Grenze steigt schneller als du");
   const forecast = el("dl", { class: "facts" },
+    el("dt", {}, f.exact ? "Offizieller Rang" : "Geschätzter Rang"), el("dd", {}, fmtInt(f.rank) + rankMovement(f)),
     el("dt", {}, "Vergleich"), el("dd", {}, p.standing.better >= 99.95
-      ? `Mehr als alle ${fmtInt(p.standing.of)} erfassten Spieler`
+      ? "Mehr als 99,9 % der erfassten Spieler"
       : `Mehr als ${fmtDec(p.standing.better, 1)} % der ${fmtInt(p.standing.of)} Spieler`),
-    el("dt", {}, "Nächster Rang"), el("dd", {}, f.gap && f.gap.tie
+    el("dt", {}, "Nächster Rang"), el("dd", {}, f.score_rank ? "Zeitversetzte Daten" : f.gap && f.gap.tie
       ? (f.gap.ahead ? `du stehst vorn, ${fmtSilver(f.gap.amount)} Silber vor #2 (gleicher Ausrüstungswert, das Silber entscheidet)`
-        : `${fmtSilver(f.gap.amount)} Silber (gleicher Ausrüstungswert, das Silber entscheidet)`)
+        : `${fmtSilver(f.gap.amount)} Silber Rückstand bei gleichem Ausrüstungswert`)
       : f.next_gap == null ? "du stehst vorn"
-      : `${count(f.next_gap, "Punkt", "Punkte")}` + (!ended && f.next_days ? `, bei deinem Tempo ${inDays(f.next_days)}` : "")),
+      : `${count(f.next_gap, "Punkt", "Punkte")} zum Überholen` + (!ended && f.next_days ? `, bei deinem Tempo ${inDays(f.next_days)}` : "")),
     el("dt", {}, "Top 100"), el("dd", {}, top100),
     ended ? null : el("dt", {}, "Tempo"), ended ? null : el("dd", {}, p.peers && p.peers.pace != null && p.pace != null
       ? `${signed(p.pace, 1)} pro Tag (Ähnliche: ${signed(p.peers.pace, 1)})`
       : "nach 12 Stunden Verlauf"));
+  const median = g && s.guilds.find((row) => row.login === g.login)?.median_gear;
   const guild = g ? el("dl", { class: "facts" },
     el("dt", {}, "Name"), el("dd", {}, el("a", { href: `#/gilden/${g.login}` }, g.name), ` (${count(g.members, "Mitglied", "Mitglieder")})`),
     el("dt", {}, "Ausrüstungswert"), el("dd", { title: g.gear_share == null ? "" : `${fmtDec(g.gear_share, 2)} % der Kampfkraft der Gilde` }, `#${fmtInt(g.gear_rank)} von ${fmtInt(g.members)}`),
+    median == null ? null : [el("dt", {}, "Median der Aktiven"), el("dd", {}, fmtDec(median) + " AW (du: " + signed(p.gear - median, 1) + ")")],
     el("dt", {}, "Spendenrang"), el("dd", { title: g.donation_share == null ? "" : `${fmtDec(g.donation_share, 2)} % aller Spenden der Gilde` },
       `#${fmtInt(g.donation_rank)} mit ${fmtSilver(g.donated)}` + (g.donation_gap ? `, ${fmtSilver(g.donation_gap)} bis zum nächsten` : "")))
     : el("p", { class: "note" }, "In keiner Gilde.");
@@ -1677,12 +1776,13 @@ async function viewPlayer(s, login) {
     el("div", { class: "head start" }, el("h1", {}, p.name), g ? el("a", { href: `#/gilden/${g.login}` }, g.name) : null,
       p.active === false ? el("span", { class: "tag" }, "laut Gilde inaktiv") : null,
       gameLink(`/spieler/${login}`, "Im Spiel"), el("a", { href: `#/abspann/${encodeURIComponent(login)}` }, "Abspann"), shareButton(p, login), meButton(login)),
-    el("div", { class: "grid two" }, hero, chartCard("Ausrüstungswert", p.series.gear, { until: s.generated, compare: gearCompare(s, p, login) })),
-    !isBetaView() && p.watch && p.watch.items ? itemsCard(p.watch.items) : null,
-    hasGear ? gearCard(p.watch.slots, p.power) : null,
-    hasGear ? upgradePlanCard(p.watch.slots) : null,
+    el("div", { class: "grid two" }, hero, chartCard("Ausrüstungswert", p.series.gear, { until: s.generated, compare: gearCompare(s, p, login), initial: f.rank > 1 && f.rank < 100 ? "next" : "border" })),
     // Prognose (Endstand once the season is over) and Gilde in one card, side by side
     el("section", { class: "card" }, el("div", { class: "grid two" }, el("div", {}, el("h2", {}, ended ? "Endstand" : "Prognose"), forecast), el("div", {}, el("h2", {}, "Gilde"), guild))),
+    goal ? card("Nächstes Ziel", goal) : null,
+    !isBetaView() && p.watch && p.watch.items ? itemsCard(p.watch.items, p.profile?.benchmarks) : null,
+    hasGear ? gearCard(p.watch.slots, p.power) : null,
+    hasGear ? upgradePlanCard(p.watch.slots) : null,
   ];
   const charts = [];
   if (p.series.rank.length) charts.push(chartCard("Rang (Top 100)", p.series.rank, { invert: true, until: s.generated }));
@@ -1755,6 +1855,8 @@ async function viewGuildRace(s) {
     { label: "Gilde", get: (g) => el("a", { href: `#/gilden/${g.login}` }, g.name) },
     { label: "Mitglieder", num: true, get: (g) => `${fmtInt(g.members)} (${fmtInt(g.active)} aktiv)` },
     { label: "Ø Ausrüstungswert", short: "Ø AW", num: true, title: "Durchschnitt der aktiven Mitglieder", get: (g) => fmtDec(g.avg_gear, 1) },
+    { label: "Kampfkraft", num: true, get: (g) => fmtInt(g.gear) },
+    { label: "24 h", num: true, get: (g) => g.day == null ? "-" : delta(g.day) },
     { label: "Kasse", num: true, get: (g) => fmtSilver(g.treasury) },
     { label: "Kasse je Mitglied", num: true, sm: false, get: (g) => fmtSilver(perMember(g, g.treasury)) },
     { label: "Kasse 7 Tage", num: true, sm: false, get: (g) => g.treasury_week == null ? "-" : el("span", { class: g.treasury_week >= 0 ? "up" : "down" }, signed(g.treasury_week)) },
@@ -1764,11 +1866,18 @@ async function viewGuildRace(s) {
   ];
   // Small guilds would top every average, so they only count from 10 active members and stand last in the table.
   const big = (g) => g.active >= 10;
-  const ranked = [...s.guilds].sort((x, y) => (big(y) - big(x)) || ((y.avg_gear || 0) - (x.avg_gear || 0)));
+  const guildTable = el("div", { class: "scroll" });
+  function sortGuilds(key) {
+    const ranked = [...s.guilds].sort((a, b) => (key === "avg_gear" ? big(b) - big(a) : 0) ||
+      (b[key] ?? -Infinity) - (a[key] ?? -Infinity));
+    guildTable.replaceChildren(table(cols, ranked, { cards: true }));
+  }
+  sortGuilds("avg_gear");
   return [el("section", { class: "grid" },
     el("div", { class: "head" }, el("h1", {}, "Gilden im Vergleich")),
     guildTiles(s),
-    card("Alle Gilden nach Ø Ausrüstungswert", el("div", { class: "scroll" }, table(cols, ranked, { cards: true })),
+    card("Alle Gilden", seg([["avg_gear", "Ø AW"], ["gear", "Kampfkraft"], ["day", "Zuwachs 24 h"]], "avg_gear", sortGuilds), guildTable,
+      el("p", { class: "note" }, "Kampfkraft zählt die ganze Gilde einschließlich Talenten. Ein- und Austritte beeinflussen den Zuwachs."),
       el("p", { class: "note" }, "Die Kacheln zählen je (aktivem) Mitglied statt Summen, damit nicht einfach die größten Gilden gewinnen. Gilden unter 10 Aktiven gewinnen keine Kachel.")),
     chartCard("Silber in den Gildenkassen", s.economy.series.map((p) => [p.t, p.treasury]), { fmt: fmtSilver, until: s.generated }),
     guildFightsCard(s),
@@ -1861,16 +1970,21 @@ function viewStart(s) {
   const lastRule = s.rules.log[0];
   const more = (href, text) => el("p", { class: "note" }, el("a", { href }, text));
   return [
-    meCard(),
+    meCard(s),
+    card("Spieler suchen", el("div", { id: "hero-search" }), el("p", { class: "note" },
+      getMe() ? "Auf einem anderen Profil kannst du deine Auswahl ändern." : 'Wähle im Profil "Das bin ich", um hier deinen Fortschritt zu sehen. Die Auswahl bleibt in diesem Browser.')),
     el("div", { class: "grid tiles" },
       tile("Spieler erfasst", fmtInt(s.players), `${fmtInt(s.active)} davon aktiv`),
-      tile("Platz 1", top[0] ? playerLink(top[0]) : "-", top[0] ? `${fmtInt(top[0].gear)} Ausrüstungswert` : ""),
+      tile("Grenze Top 100", fmtInt(s.top100.gear), "Ausrüstungswert"),
       tile("Kämpfe", fmtInt(t.n), t.n ? `${fmtInt(t.wins)} gewonnen, letzte ${fmtInt(s.stats.days)} Tage` : ""),
       tile("Gilden", fmtInt(s.guilds.length), `${fmtInt(s.guilds.reduce((n, g) => n + g.members, 0))} Mitglieder`)),
     s.abspann && s.season?.archived ? card(null, el("div", { class: "head" },
       el("div", {}, el("h2", {}, "Der Abspann der Saison"), el("p", { class: "note" }, "Der Weg an die Spitze, die Überholmanöver, das Rennen der Besten und mehr, als Film.")),
       el("a", { class: "season-badge", href: "#/saison/abspann" }, "Film ansehen"))) : null,
-    card("Spieler suchen", el("div", { id: "hero-search" }), el("p", { class: "note" }, "Erfasst sind alle aktiven Gildenmitglieder und die Top 100.")),
+
+    s.risers.day.length ? card("Größter Zuwachs in 24 Stunden", playerLink(s.risers.day[0]),
+      " · " + signed(s.risers.day[0].gain) + " AW über dem bisherigen Wochenhoch · ",
+      el("a", { href: "#/rangliste/aufsteiger" }, "Alle Aufsteiger")) : null,
     el("div", { class: "grid two" },
       card("Top 5 nach Ausrüstungswert", top.length ? [table([
         { label: "#", num: true, get: (r) => fmtInt(r.rank) },
@@ -1881,21 +1995,21 @@ function viewStart(s) {
         { label: "Gilde", get: (g) => el("a", { href: `#/gilden/${g.login}` }, g.login) },
         { label: "Aktive", num: true, get: (g) => fmtInt(g.active) },
         { label: "Ø Ausrüstungswert", num: true, get: (g) => fmtDec(g.avg_gear, 1) },
-      ], guilds), more("#/gilden/vergleich", "Gilden im Vergleich")] : el("p", { class: "note" }, "Noch keine Gilden mit mindestens 10 aktiven Mitgliedern.")),
+      ], guilds.slice(0, 3)), more("#/gilden/vergleich", "Gilden im Vergleich")] : el("p", { class: "note" }, "Noch keine Gilden mit mindestens 10 aktiven Mitgliedern.")),
     ),
     ...[isBetaView() ? roleMixCard(s) : null].filter(Boolean),  // Season 1: the spec decides the role, not the gear
-    distributionCard("Ausrüstungswert der aktiven Spieler", [{ v: s.top100.gear, label: `Platz 100: ${fmtInt(s.top100.gear)}`, cls: "ref" }],
-      "Jeder Balken zählt die aktiven Spieler mit diesem Ausrüstungswert; der Strich ist die Grenze zur Top 100 (aller Spieler). Alle Reiter haben dieselbe Achse der Ausrüstungswerte.", s.guilds),
     card("Zuletzt", el("dl", { class: "facts" },
-        el("dt", {}, "Changelog"), el("dd", {}, lastRule
-          ? el("a", { href: "#/spiel/regeln" }, `${ruleName(lastRule[1])}: ${ruleText(lastRule[1], lastRule[2])} -> ${ruleText(lastRule[1], lastRule[3])} (${fmtTime(lastRule[0])})`)
+        el("dt", {}, "Regeländerung"), el("dd", {}, lastRule
+          ? el("a", { href: "#/spiel/regeln" }, `${ruleName(lastRule[1])}: ${ruleText(lastRule[1], lastRule[2])} -> ${ruleText(lastRule[1], lastRule[3])}${ruleImpact(lastRule)} (${fmtTime(lastRule[0])})`)
           : "keine seit Beginn der Aufzeichnung"),
         el("dt", {}, "Kampf"), el("dd", {}, s.fights.recent[0]
-          ? el("a", { href: "#/kaempfe/letzte" }, `${fightLabel(s.fights.recent[0])} in #${s.fights.recent[0].channel}, ${fmtTime(iso(s.fights.recent[0].endedAt))}`)
+          ? el("a", { href: "#/kaempfe/letzte" }, `${fightLabel(s.fights.recent[0])} (${s.fights.recent[0].outcome === "VICTORY" ? "Sieg" : "Niederlage"}) in #${s.fights.recent[0].channel}, ${fmtTime(iso(s.fights.recent[0].endedAt))}`)
           : "noch keiner erfasst"),
         el("dt", {}, "Daten vom"), el("dd", {}, fmtTime(s.generated)))),
-    el("h2", { class: "section" }, "Die Kanäle"),
-    el("div", { class: "grid streams" }, streams.map(streamCard))];
+    streams.some((r) => r.live) ? el("div", { class: "grid streams" }, streams.filter((r) => r.live).map(streamCard)) : null,
+    streams.some((r) => !r.live) ? el("details", { class: "card" },
+      el("summary", {}, "Offline-Kanäle (" + streams.filter((r) => !r.live).length + ")"),
+      el("div", { class: "grid streams" }, streams.filter((r) => !r.live).map(streamCard))) : null];
 }
 
 const RECENT_COLS = (s) => [
@@ -2113,13 +2227,13 @@ function viewLoot(s) {
       { label: "Teilnehmer", num: true, sm: false, title: "Spieler mit Anteil an der Beute, über alle Kämpfe", get: (t) => fmtInt(t.eligible) },
       { label: "Stücke", num: true, get: (t) => fmtInt(t.items) },
       { label: "Je 100", num: true, title: "Stücke je 100 Teilnehmer", get: (t) => el("strong", {}, fmtDec(t.per100, 2)) },
-      { label: "Spieler mit Stück", num: true, sm: false, title: "Anteil der Teilnehmer, die mindestens ein Stück bekamen", get: (t) => pctv(t.eligible ? 100 * t.winners / t.eligible : null) },
+      { label: "Spieler mit Stück", num: true, title: "Anteil der Teilnehmer, die mindestens ein Stück bekamen", get: (t) => pctv(t.eligible ? 100 * t.winners / t.eligible : null) },
       { label: "Ø je Kampf", num: true, sm: false, get: (t) => fmtDec(t.per_fight?.mean, 1) },
       { label: "Std", num: true, sm: false, title: "Standardabweichung der Stücke je Kampf", get: (t) => fmtDec(t.per_fight?.std, 1) },
       { label: "Min", num: true, sm: false, get: (t) => fmtInt(t.per_fight?.min) },
       { label: "Max", num: true, sm: false, get: (t) => fmtInt(t.per_fight?.max) },
       { label: "Schicksalsstücke", num: true, sm: false, title: "Garantierte Stücke (Boss-Schicksal)", get: (t) => fmtInt(t.guaranteed) },
-      { label: "Stufen", sm: false, get: tiers },
+      { label: "Stufen", get: tiers },
     ], types)),
       el("p", { class: "note" }, "Rohdaten, eine Zeile je Kampf: ", dl("csv", "CSV"), " | ", dl("json", "JSON"), ".")),
   ];
@@ -2219,8 +2333,30 @@ function viewPayout(s) {
   ];
 }
 
+function fightComparison(s) {
+  let period = "week", sort = "n";
+  const box = el("div", { class: "scroll" });
+  function render() {
+    const rows = s.comparisons[period].map((r) => ({ ...r, rate: 100 * r.wins / r.n }));
+    rows.sort((a, b) => (b[sort] ?? -Infinity) - (a[sort] ?? -Infinity) || b.n - a.n);
+    box.replaceChildren(rows.length ? table([
+      { label: "Kampf", get: fightLabel },
+      { label: "Kämpfe", num: true, get: (r) => fmtInt(r.n) + (r.n < 5 ? " *" : "") },
+      { label: "Siege", num: true, get: (r) => pctv(r.rate) },
+      { label: "Ø Silber (Anzahl)", num: true, get: (r) => r.paid ? fmtDec(r.silver) + " (" + fmtInt(r.paid) + ")" : "-" },
+      { label: "Mit Beute (Anzahl)", num: true, get: (r) => r.eligible ? pctv(r.drop) + " (" + fmtInt(r.eligible) + ")" : "-" }
+    ], rows, { cards: true }) : "Noch keine Kämpfe in diesem Zeitraum.");
+  }
+  render();
+  return card("Kämpfe vergleichen", el("div", { class: "head" },
+    seg([["day", "24 h"], ["week", "7 Tage"], ["season", "Saison"]], period, (v) => { period = v; render(); }),
+    seg([["n", "Anzahl"], ["rate", "Siege"], ["silver", "Silber"], ["drop", "Beute"]], sort, (v) => { sort = v; render(); })),
+    el("p", { class: "note" }, "* Unter fünf Kämpfe. Silber je erfasster Abrechnung, auch Verluste und Gefallene. Beute zeigt den Anteil der Berechtigten mit mindestens einem nicht garantierten Stück. In Klammern steht die jeweilige Zahl der Teilnahmen. Fehlende Daten zählen nicht als null."), box);
+}
+
 function viewFights(s, sub) {
   const since = s.since ? el("p", { class: "note" }, `Erfasst seit ${fmtSince(s.since)}.`) : null;
+  if (sub === "vergleich" && s.comparisons) return [fightComparison(s)];
   if (sub === "kraft") return [eraBar(s), ...viewPower(s)];
   if (sub === "auszahlung") return viewPayout(s);
   if (sub === "beute") return viewLoot(s);
@@ -2256,7 +2392,7 @@ async function suggest() {
   picked = 0;
   box.replaceChildren(...hits.map((p, i) => el("a", { href: `#/spieler/${p[0]}`, class: i === 0 ? "on" : null },
     el("span", {}, p[1]), el("span", { class: "muted" }, `${fmtInt(p[2])} | ${p[3] || "keine Gilde"}`))));
-  if (!hits.length) box.append(el("div", { class: "note", style: "padding:6px 10px;margin:0" }, "Nicht erfasst"));
+  if (!hits.length) box.append(el("div", { class: "note", style: "padding:6px 10px;margin:0" }, "Kein Treffer. Erfasst sind die Top 100 und aktive Gildenmitglieder. ", /^[a-z0-9_]+$/.test(q) ? gameLink("/spieler/" + q, "Im Spiel nachsehen") : null));
   box.hidden = false;
 }
 $("q").addEventListener("input", suggest);
@@ -2393,6 +2529,10 @@ function ruleText(key, v) {
   if (typeof v === "number") return unit ? `${fmtInt(v)} ${unit}` : fmtInt(v);
   return String(v);
 }
+function ruleImpact([, key, before, after]) {
+  if (key !== "traderPricePerLevel" || !(before > 0) || !Number.isFinite(after)) return "";
+  return " (" + signed(100 * (after / before - 1), 1) + " %, bei Stufe 30 jetzt " + fmtSilver(30 * after) + " Silber)";
+}
 const ruleName = (key) => ruleInfo(key).label || key;
 
 // The rule changes the collector measured, by day.
@@ -2405,7 +2545,7 @@ function viewChanges(s) {
   const days = new Map();
   for (const r of log) { const k = berlinDay(r[0]); (days.get(k) || days.set(k, []).get(k)).push(r); }
   const heading = (k) => k.split("-").reverse().join(".");
-  const rule = (r) => el("div", { class: "rule" }, `${fmtClock(r[0])} Uhr: ${ruleName(r[1])} ${ruleText(r[1], r[2])} -> ${ruleText(r[1], r[3])}`);
+  const rule = (r) => el("div", { class: "rule" }, `${fmtClock(r[0])} Uhr: ${ruleName(r[1])} ${ruleText(r[1], r[2])} -> ${ruleText(r[1], r[3])}${ruleImpact(r)}`);
   return [card("Changelog", intro, el("div", { class: "log" }, [...days.keys()].sort().reverse().flatMap((k) => [el("h3", {}, heading(k)), ...days.get(k).map(rule)])))];
 }
 
@@ -2754,14 +2894,23 @@ const RARITY = { GEWOEHNLICH: "Gewöhnlich", SELTEN: "Selten", EPISCH: "Episch",
 const S1_SLOTS = [["WEAPON", "Waffe"], ["SHIELD", "Schild"], ["HELMET", "Helm"], ["CHESTPLATE", "Brustpanzer"],
   ["GLOVES", "Handschuhe"], ["LEGGINGS", "Beinschutz"], ["BOOTS", "Stiefel"], ["RING", "Ring"], ["RING_2", "Ring"]];
 // The worn items (watchlist only): [name, item level, rarity, str, agi, int, sta, armor, set, main stat, type, durability, bound].
-function itemsCard(items) {
+function itemsCard(items, benchmarks) {
   const rows = S1_SLOTS.filter(([k]) => items[k]).map(([k, label]) => [label, items[k]]);
   if (!rows.length) return null;
   const stats = (it) => ATTRS.map((n, i) => it[3 + i] ? `${n} ${fmtInt(it[3 + i])}` : null).filter(Boolean).join(", ") || "-";
-  return card("Getragene Ausrüstung", el("div", { class: "scroll" }, table([
+  const gaps = S1_SLOTS.filter(([k]) => benchmarks?.[k] && items[k])
+    .map(([k, label]) => ({ label, ...benchmarks[k], diff: items[k][1] - benchmarks[k].median })).sort((a, b) => a.diff - b.diff);
+  const low = gaps[0];
+  return card("Getragene Ausrüstung",
+    low ? el("p", { class: "note" }, low.diff < 0 ? low.label + ": " + fmtDec(-low.diff, 1) + " Item-Level unter dem Median. " : "",
+      "Vergleich je Platz mit mindestens fünf anderen beobachteten Spielern derselben Klasse, höchstens drei Stufen entfernt. Höhere Item-Level garantieren keine besseren Werte.") : null, el("div", { class: "scroll" }, table([
     { label: "Platz", get: ([l]) => l },
     { label: "Stück", get: ([, it]) => it[0] },
     { label: "Item-Level", short: "iLvl", num: true, get: ([, it]) => fmtInt(it[1]) },
+    ...(low ? [{ label: "Median (Anzahl)", num: true, get: ([label]) => {
+      const row = gaps.find((r) => r.label === label);
+      return row ? fmtDec(row.median, 1) + " (" + row.n + ")" : "-";
+    } }] : []),
     { label: "Seltenheit", sm: false, get: ([, it]) => RARITY[it[2]] || it[2] || "-" },
     { label: "Werte", sm: false, get: ([, it]) => stats(it) },
     { label: "Haltbarkeit", sm: false, num: true, get: ([, it]) => it[11] == null ? "-" : `${fmtInt(it[11])} %` },
@@ -2784,7 +2933,18 @@ function roleBar(label, roles, n) {
 }
 async function viewClasses(s) {
   const progress = await loadProgress();
-  return [...classOverview(s.classes), classHistoryCard(progress), classFightsCard(progress)];
+  const list = await load("players.json").catch(() => []);
+  const known = list.filter((r) => r[7]), board = new Map(s.board.map((r) => [r.login, r.rank]));
+  const specs = [...new Set(known.map((r) => r[7]))].sort();
+  const columns = [null, 100, 25].map((limit) => {
+    const rows = limit ? known.filter((r) => board.get(r[0]) <= limit) : known;
+    return { label: (limit ? "Top " + limit : "Alle") + " (" + rows.length + ")", num: true,
+      get: (spec) => pct(rows.filter((r) => r[7] === spec).length, rows.length) };
+  });
+  const mix = known.length ? card("Spezialisierungen im Vergleich", el("div", { class: "scroll" },
+    table([{ label: "Spezialisierung", get: specLabel }, ...columns], specs)),
+    el("p", { class: "note" }, "Anteil unter den bekannten Spezialisierungen der jeweiligen Gruppe. Häufigkeit allein sagt nichts über die Stärke aus.")) : null;
+  return [...classOverview(s.classes), mix, classHistoryCard(progress), classFightsCard(progress)];
 }
 // Talent trees per class, written by hand from the game's talent pages: [name, ranks, cost per rank, keystone, effect per rank,
 // the one specialization that sees it (null: both)]. Krieger and Priester show 10 or 12 of their talents per specialization.
@@ -3367,6 +3527,17 @@ async function comparisonSummary() {
   } catch { return null; }
 }
 
+function seasonScores(progress) {
+  if (!progress?.scores?.some((r) => r.n)) return null;
+  const rows = progress.scores.map((r, i) => ({ ...r, day: progress.days[i] })).reverse();
+  return card("Ausrüstungswert im Saisonverlauf", progressTable([
+    { label: "Tag", get: (r) => progressDay(r.day) },
+    { label: "Erfasst", num: true, get: (r) => fmtInt(r.n) },
+    { label: "Median", num: true, get: (r) => fmtDec(r.median) },
+    ...[25, 10, 5, 1].map((k, i) => ({ label: "Top " + k + " %", num: true, get: (r) => fmtInt(r.top[3 - i]) }))
+  ], rows), progressNote("Mindestwerte unter den bis zum Tagesende erfassten Spielern, heute bis zum letzten Stand. Neue Profile können die Grenzen verschieben."));
+}
+
 async function viewSeason(s) {
   const season = s.season || {}, archived = !!season.archived, ended = !!season.ended, over = archived || ended;
   const label = season.label && !(ended && season.label === "Aktuelle Saison") ? season.label : archived ? "Archiv" : ended ? "Die Saison" : "Aktuelle Saison";
@@ -3376,12 +3547,12 @@ async function viewSeason(s) {
   const badge = archived ? "Saison abgeschlossen" : ended ? "Saison beendet" : "Saison läuft";
   const end = (archived || ended) && season.end ? fmtSince(season.end) : `Stand ${fmtTime(s.generated)}`;
   const intro = el("div", { class: "season-hero" },
-    card(null, el("span", { class: "season-badge" }, badge), el("h1", { class: "season-title" }, label === "Die Saison" ? "Der Rückblick auf die Saison" : `${label}: Der Rückblick`),
+    card(null, el("span", { class: "season-badge" }, badge), el("h1", { class: "season-title" }, !over ? "Aktueller Saisonbericht" : label === "Die Saison" ? "Der Rückblick auf die Saison" : `${label}: Der Rückblick`),
       el("p", { class: "secondary" }, archived
         ? "Der unveränderliche Abschluss mit Rangreise, Meilensteinen und den wichtigsten Zahlen."
         : ended ? "Der letzte Boss ist gefallen. Die Zahlen sind der Stand zum Saisonende, mit Rangreise, Meilensteinen und den wichtigsten Zahlen."
         : "Der Zwischenstand wird mit jedem Sammellauf aktualisiert und beim Saisonende unveränderlich archiviert."),
-      s.abspann ? el("p", {}, el("a", { class: "season-badge", href: "#/saison/abspann" }, "Als Film ansehen")) : null),
+      s.abspann && s.finale?.top && !REDUCED_MOTION ? el("p", {}, el("a", { class: "season-badge", href: "#/saison/abspann" }, "Als Film ansehen")) : null),
     card(label, el("div", { class: "season-days" }, days == null ? "-" : count(days, "Tag", "Tage")),
       el("p", { class: "note" }, s.since ? `${fmtSince(s.since)} bis ${end}` : end)));
 
@@ -3472,9 +3643,9 @@ async function viewSeason(s) {
       journey = el("div", { class: "grid two" },
         chartCard(`Ausrüstungswert von ${p.name}`, p.series.gear, { until: s.generated }),
         chartCard(`Rang von ${p.name}`, p.series.rank, { invert: true, until: s.generated, empty: "noch nicht in den Top 100" }));
-      if (getMe()) cards.prepend(seasonShareCard("Dein Abschluss", `${p.name} · #${fmtInt(p.forecast.rank)}`,
+      if (getMe()) cards.prepend(seasonShareCard("Dein Abschluss", `${p.name} · ${p.forecast.exact ? "" : "ca. "}#${fmtInt(p.forecast.rank)}`,
         `${fmtInt(p.gear)} Ausrüstungswert${p.guild ? ` · ${p.guild.name}` : ""}`,
-        `${label}: ${p.name}, Rang ${fmtInt(p.forecast.rank)}, ${fmtInt(p.gear)} Ausrüstungswert.`));
+        `${label}: ${p.name}, ${p.forecast.exact ? "" : "etwa "}Rang ${fmtInt(p.forecast.rank)}, ${fmtInt(p.gear)} Ausrüstungswert.`));
     } catch { /* a player without an archived page: the global report still works */ }
   }
 
@@ -3482,6 +3653,15 @@ async function viewSeason(s) {
   for (const row of [...(s.first_kills || [])].sort((a, b) => (a[4] || "").localeCompare(b[4] || ""))) {
     if (!first.has(row[0])) first.set(row[0], row);
   }
+  const progress = isBetaView() ? null : await loadProgress();
+  const levels = progress?.levels?.daily || [];
+  const reached = [];
+  for (let level = 10; level <= Math.max(0, ...levels.map((d) => d.max || 0)); level += 10) {
+    const i = levels.findIndex((d) => d.max >= level);
+    reached.push(el("div", { class: "milestone" }, progressDay(progress.days[i]), "Stufe " + level + " erreicht"));
+  }
+  const levelMoments = reached.length ? card("Erste beobachtete Stufen", el("div", { class: "milestones" }, reached.reverse()),
+    progressNote("Erster Tagesstand mit mindestens dieser Stufe unter den heute aktiven Spielern.")) : null;
   const milestones = [...first.values()].slice(-8).reverse();
   const moments = milestones.length ? card("Erste Bosssiege", el("div", { class: "milestones" }, ...milestones.map((r) =>
     el("div", { class: "milestone" }, el("span", { class: "muted" }, r[4] ? fmtSince(iso(r[4])) : "-"),
@@ -3495,7 +3675,7 @@ async function viewSeason(s) {
       comparisonCard("Aktive Spieler", s.active, other.data.active),
       comparisonCard("Gewonnene Kämpfe", total.wins, other.data.stats.total.wins))] : [];
 
-  return [el("section", { class: "grid" }, intro, headline, ...stage, ...way, ...growth, ...records, ...numbers, ...guildsEnd, moments,
+  return [el("section", { class: "grid" }, intro, headline, thresholdsCard(s), seasonScores(progress), ...stage, ...way, ...growth, ...records, ...numbers, ...guildsEnd, levelMoments, moments,
     journey, el("div", { class: "head" }, el("h1", {}, "Zum Teilen")), cards, ...compare,
     card(over ? "Die Top 10 zum Schluss" : "Aktuelle Top 10", table([
       { label: "#", num: true, get: (r) => fmtInt(r.rank) },
@@ -3729,9 +3909,13 @@ function abEnd(s, ctx) {
   return { node: sc.root, update() {} };
 }
 
+function seasonIntro(s) {
+  return s.season?.ended || s.season?.archived ? "Das Spiel ist gewonnen" : "Saison läuft";
+}
+
 const AB_SCENES = [
   ["title", 6, (s) => {
-    const sc = abScene("Das Spiel ist gewonnen", "Chat-RPG", "Der Abspann unserer Messungen");
+    const sc = abScene(seasonIntro(s), "Chat-RPG", "Der Abspann unserer Messungen");
     sc.body.append(abNote(`Gemessen ab ${s.since ? fmtSince(s.since).replace(/ Uhr$/, "") : "dem ersten Lauf"}, jede Zahl aus öffentlichen Daten.`));
     return { node: sc.root, update() {} };
   }],
@@ -3992,7 +4176,7 @@ async function viewAbspann(s) {
     .filter(([id]) => id !== "guilds" || s.abspann.guilds.length)
     .filter(([id]) => id !== "builds" || s.abspann.builds.length > 1);
   const stage = abPlayer({ data: s, ctx, list, exit: "#/saison/seite",
-    poster: { kick: "Das Spiel ist gewonnen", title: "Chat-RPG", sub: "Der Abspann unserer Messungen", back: "Lieber als Seite lesen" } });
+    poster: { kick: seasonIntro(s), title: "Chat-RPG", sub: "Der Abspann unserer Messungen", back: "Lieber als Seite lesen" } });
   return [el("section", { class: "grid" }, stage)];
 }
 
@@ -4008,15 +4192,19 @@ const CURRENT_VIEWS = new Set(["start", "spiel", "changelog"]);
 const SECTIONS = {
   changelog: { subs: () => [], render: viewSiteChanges },
   abspann: { subs: () => [], render: viewMyAbspann },
-  saison: { subs: (d) => d.abspann ? [["abspann", "Abspann"], ["seite", "Als Seite lesen"]] : [], render: (d, sub) => sub === "seite" ? viewSeason(d) : viewAbspann(d) },
+  saison: { subs: (d) => {
+    if (!d.abspann || !d.finale?.top || REDUCED_MOTION) return [];
+    const tabs = [["abspann", "Abspann"], ["seite", "Als Seite lesen"]];
+    return d.season?.ended || d.season?.archived ? tabs : tabs.reverse();
+  }, render: (d, sub) => sub === "abspann" ? viewAbspann(d) : viewSeason(d) },
   start: { subs: () => [], render: (s) => s.board ? viewStart(s) : viewCurrentStart() },
-  rangliste: { subs: () => [["ausruestungswert", "Ausrüstungswert"], ["kampfkraft", "Kampfkraft"], ["aufsteiger", "Aufsteiger"], ["zeitraffer", "Zeitraffer"]],
+  rangliste: { subs: () => [["ausruestungswert", "Top 100"], ["umfeld", "Rund um mich"], ["kampfkraft", "Kampfkraft"], ["aufsteiger", "Aufsteiger"], ["zeitraffer", "Zeitraffer"]],
                render: viewRanks },
   gilden: { subs: (s) => [["vergleich", "Vergleich"], ["zeitraffer", "Zeitraffer"], ...s.guilds.map((g) => [g.login, g.name || g.login])], render: viewGuild,
             dropdown: true },
   spiel: { subs: () => [["regeln", "Regeln"], ...(isBetaView() ? [["hoechstwerte", "Höchstwerte"], ["formen", "Formen"], ["spezial", "Spezialitems"], ["verbessern", "Verbessern"]] : [["klassen", "Klassen"], ["talente", "Talente"], ["stufen", "Stufen"], ["gegenstaende", "Gegenstände"], ["formen", "Formen"]])],
            alias: { aenderungen: "regeln", ausruestung: "hoechstwerte", maximum: "hoechstwerte" }, render: viewGame },
-  kaempfe: { subs: () => [["uebersicht", "Übersicht"], ["kraft", "Kampfkraft"], ["auszahlung", "Auszahlung"], ["beute", "Beute"], ["letzte", "Letzte Kämpfe"]],
+  kaempfe: { subs: (s) => [...(s.comparisons ? [["vergleich", "Vergleich"]] : []), ["uebersicht", "Statistik"], ["kraft", "Kampfkraft"], ["auszahlung", "Auszahlung"], ["beute", "Beute"], ["letzte", "Letzte Kämpfe"]],
              render: viewFights },
 };
 async function initSeasons() {
@@ -4052,6 +4240,8 @@ async function route() {
     a.hidden = !full && !CURRENT_VIEWS.has(a.dataset.view);
     a.toggleAttribute("aria-current", a.dataset.view === view);
   }
+  profileShortcut();
+  if (!full) $("my-profile").hidden = true;
   const search = document.querySelector(".search");
   search.hidden = !full;
   const login = decodeURIComponent(arg || "").toLowerCase();

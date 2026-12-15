@@ -119,7 +119,10 @@ def progress(h, players, details, now, rounded, state=None):
     profiles = {login: {} for login in active}
     day = datetime.fromtimestamp(h.first, BERLIN).date()
     today = datetime.fromtimestamp(now, BERLIN).date()
-    days, daily, classes = [], [], []
+    days, daily, classes, scores = [], [], [], []
+    score_history = {x: iter(series) for x, series in h.gs.items()}
+    upcoming = {x: next(series, None) for x, series in score_history.items()}
+    observed = {}
     cutoffs = []
     previous = {}
     guild_gains = defaultdict(list)
@@ -129,6 +132,14 @@ def progress(h, players, details, now, rounded, state=None):
         tomorrow = day + timedelta(days=1)
         cutoff = now if day == today else datetime.combine(tomorrow, time(), BERLIN).timestamp() - 1
         cutoffs.append(cutoff)
+        for x, series in score_history.items():
+            while (point := upcoming[x]) is not None and point[0] <= cutoff:
+                observed[x] = point[1]
+                upcoming[x] = next(series, None)
+        current = [p.get("gs") for p in players.values()] if day == today else list(observed.values())
+        ordered = sorted((v for v in current if v is not None), reverse=True)
+        scores.append({"n": len(ordered), "median": middle(ordered, rounded),
+                       "top": [ordered[ceil(len(ordered) * k / 100) - 1] if ordered else None for k in (1, 5, 10, 25)]})
         levels, cls_counts, spec_counts = {}, Counter(), Counter()
         none = 0
         for login, profile in profiles.items():
@@ -171,6 +182,6 @@ def progress(h, players, details, now, rounded, state=None):
     if not (extra or fights or any(d["n"] for d in daily) or any(c["n"] or c["none"] for c in classes)):
         return None
     latest = {k: v for k, v in daily[-1].items() if k != "gain"}
-    return {"days": days, "levels": {"now": {**latest, "hist": Counter(map(str, levels.values()))},
+    return {"days": days, "scores": scores, "levels": {"now": {**latest, "hist": Counter(map(str, levels.values()))},
                                     "daily": daily, "guilds": guilds},
             "classes": classes, "fights": fights, "fights_since": since, **extra}

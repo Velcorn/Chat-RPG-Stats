@@ -475,3 +475,28 @@ def win_odds(fights: list[dict], extra: dict[int, dict], now: float, days: int =
     out["fit"] = [[round(x, 3), round(100 / (1 + math.exp(-max(-30.0, min(30.0, a + b * x)))), 1)] for x in xs]
     out["mid"] = round(-a / b, 3) if b > 0 and lo - pad <= -a / b <= hi + pad else None
     return out
+
+
+def comparisons(fights, extra, now):
+    """Match outcomes and available reward samples within the same window and encounter."""
+    windows = {}
+    for key, days in (("day", 1), ("week", 7), ("season", None)):
+        groups = defaultdict(list)
+        for f in fights:
+            t = iso_ts(f.get("endedAt"))
+            if t and t <= now and (days is None or t > now - days * DAY):
+                groups[fight_key(f)].append(f)
+        rows = []
+        for (kind, name, level), group in groups.items():
+            reports = [extra.get(f["id"], {}) for f in group]
+            payments = [g for r in reports for g in (r.get("pg") or {}).values() if g]
+            loot = [r["lt"] for r in reports if r.get("lt") and kind != "RAID"]
+            paid = sum(g["n"] for g in payments)
+            eligible = sum(r["el"] for r in loot)
+            rows.append({"kind": kind, "name": name, "level": level, "n": len(group),
+                         "wins": sum(f.get("outcome") == "VICTORY" for f in group),
+                         "paid": paid, "eligible": eligible,
+                         "silver": round(sum(g["s"] for g in payments) / paid, 1) if paid else None,
+                         "drop": round(100 * sum(r["wn"] for r in loot) / eligible, 1) if eligible else None})
+        windows[key] = rows
+    return windows

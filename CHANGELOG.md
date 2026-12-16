@@ -51,6 +51,7 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 ### Hinweis
 
 - Am Seitenende steht jetzt ein Disclaimer in eigener Sache.
+- Die Tabelle Spiel > Formen wird nicht mehr aktualisiert und zeigt den Stand vom 15.12.2026.
 
 ## 2026.12.15 (15.12.2026)
 

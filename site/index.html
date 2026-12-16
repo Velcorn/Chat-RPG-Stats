@@ -2869,7 +2869,7 @@ async function viewFormsS1() {
   rarity.addEventListener("change", fill);
   fill();
   return [el("section", { class: "grid" }, el("div", { class: "head" }, title, tier, rarity),
-    el("p", { class: "note" }, 'Der Name bestimmt, wie sich die Werte verteilen. Die Tabellen zeigen Werte gesehener Gegenstände und wachsen mit neuen Funden. "Funde" zählt, wie oft Gegenstände gesehen wurden.'),
+    el("p", { class: "note" }, 'Der Name bestimmt, wie sich die Werte verteilen. Die Tabellen zeigen Werte gesehener Gegenstände. "Funde" zählt, wie oft Gegenstände gesehen wurden. Die Tabelle wird nicht mehr aktualisiert, sie zeigt den Stand vom 15.12.2026.'),
     overview, el("details", { class: "card fold" }, el("summary", {}, "Alle gesehenen Teile mit Werten"), pieces))];
 }
 

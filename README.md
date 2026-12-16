@@ -29,7 +29,7 @@ Anmeldung zeigt: Rangliste, Gilden, Spielerseiten, Kampfarchiv, Kanäle und Rege
 an und schreibt nichts in den Chat. Gespeichert werden Werte und ihre Änderungen (Ausrüstungswert, Stufe, Spenden), nie
 die einzelnen Quests oder Kämpfe eines Spielers mit Zeit und Kanal; Kämpfe zählen nur als Summen. Besucher lesen nur
 fertige Dateien, die Zahl der Anfragen ans Spiel steht im Seitenfuß. Ausnahme: Die Tabelle Spiel > Formen zeigt Werte
-von Gegenständen, die die Community zusammengetragen hat (nur Werte, ohne Preise, Namen und Zeiten).
+von Gegenständen, die die Community zusammengetragen hat (nur Werte, ohne Preise, Namen und Zeiten). Sie wird seit dem 15.12.2026 nicht mehr aktualisiert.
 
 Welche Anfragen genau, wie gerechnet wird (Rang, Tempo, Prognose, Vergleich) und wie die Daten liegen:
 [docs/funktionsweise.md](docs/funktionsweise.md).

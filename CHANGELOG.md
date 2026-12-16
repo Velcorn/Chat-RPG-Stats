@@ -50,7 +50,7 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 
 ### Behoben
 
-- Spiel > Klassen: Konnten die Daten nicht geladen werden, stand "Noch keine Profile erfasst"; jetzt steht dort, dass das Laden fehlgeschlagen ist.
+- Spiel > Klassen, Stufen und Gegenstände: Konnten die Daten nicht geladen werden, stand dort "Noch keine ... erfasst"; jetzt steht dort, dass das Laden fehlgeschlagen ist.
 
 ### Geändert
 

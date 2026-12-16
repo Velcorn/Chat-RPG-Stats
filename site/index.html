@@ -2022,7 +2022,7 @@ const RECENT_COLS = (s) => [
   { label: "Teilnehmer", num: true, sm: false, get: (f) => fmtInt(f.fighters) },
   { label: "Kasse", num: true, sm: false, title: "Was die Gildenkasse im Kampf verloren (-) oder gewonnen (+) hat", get: (f) => f.gc == null ? "-" : el("span", { class: f.gc < 0 ? "down" : "up" }, signed(f.gc)) },
   { label: "Gefallen", num: true, sm: false, title: "Anteil der Teilnehmer, die in diesem Kampf gefallen sind (nur bei Kämpfen mit Einzelheiten)", get: (f) => pctv(f.death) },
-  { label: "Met", num: true, title: "Runden Met, die vor dem Kampf ausgegeben wurden (aus dem Kampfbericht)", get: (f) => f.met == null ? "-" : fmtInt(f.met) },
+  { label: "Met", num: true, sm: false, title: "Runden Met, die vor dem Kampf ausgegeben wurden (aus dem Kampfbericht)", get: (f) => f.met == null ? "-" : fmtInt(f.met) },
   { label: "Ausgang", get: (f) => f.outcome === "VICTORY" ? el("span", { class: "up" }, "gewonnen") : el("span", { class: "down" }, "verloren") },
 ];
 
@@ -3144,8 +3144,11 @@ async function viewItems() {
   ];
 }
 
+// progress.json failed to load (a dropped connection, a deploy in progress): say so instead of "no data yet".
+const progressMissing = (title) => card(title, progressNote("Die Daten konnten nicht geladen werden. Bitte die Seite neu laden."));
 function classHistoryCard(d) {
-  if (!d || !d.classes.some((r) => r.n || r.none)) {
+  if (!d) return progressMissing("Klassen über die Zeit");
+  if (!d.classes.some((r) => r.n || r.none)) {
     return card("Klassen über die Zeit", progressNote("Noch keine Profile erfasst."));
   }
   const rows = d.days.map((day, i) => ({ day, ...d.classes[i] })).reverse();
@@ -3165,7 +3168,8 @@ function classHistoryCard(d) {
 }
 
 function classFightsCard(d) {
-  if (!d || !Object.keys(d.fights).length) {
+  if (!d) return progressMissing("Klassen in Kämpfen");
+  if (!Object.keys(d.fights).length) {
     return card("Klassen in Kämpfen", progressNote("Noch keine Kämpfe mit Klassen erfasst."));
   }
   const since = d.fights_since == null ? "" : ` seit ${new Date(d.fights_since * 1000).toLocaleDateString("de-DE", { timeZone: TZ })}`;

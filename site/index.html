@@ -2022,6 +2022,7 @@ const RECENT_COLS = (s) => [
   { label: "Teilnehmer", num: true, sm: false, get: (f) => fmtInt(f.fighters) },
   { label: "Kasse", num: true, sm: false, title: "Was die Gildenkasse im Kampf verloren (-) oder gewonnen (+) hat", get: (f) => f.gc == null ? "-" : el("span", { class: f.gc < 0 ? "down" : "up" }, signed(f.gc)) },
   { label: "Gefallen", num: true, sm: false, title: "Anteil der Teilnehmer, die in diesem Kampf gefallen sind (nur bei Kämpfen mit Einzelheiten)", get: (f) => pctv(f.death) },
+  { label: "Met", num: true, sm: false, title: "Runden Met, die vor dem Kampf ausgegeben wurden (aus dem Kampfbericht)", get: (f) => f.met == null ? "-" : fmtInt(f.met) },
   { label: "Ausgang", get: (f) => f.outcome === "VICTORY" ? el("span", { class: "up" }, "gewonnen") : el("span", { class: "down" }, "verloren") },
 ];
 
@@ -2091,6 +2092,18 @@ function specRolesCard({ rows, fights, since }) {
     rows.every((r) => r.silver == null) ? " Silber und Kampfwerte je Spezialisierung werden seit 10.12.2026 erfasst." : ""));
 }
 
+function meadCard(st) {
+  const cell = (r, value) => r.kind == null ? el("strong", {}, value) : value;
+  return card("Met", el("div", { class: "scroll" }, table([
+    { label: "Kampfart", get: (r) => cell(r, KINDS[r.kind] || r.kind || "Alle") },
+    { label: "Kämpfe", num: true, get: (r) => cell(r, fmtInt(r.n)) },
+    { label: "Runden", num: true, title: "Runden Met insgesamt", get: (r) => cell(r, fmtInt(r.met)) },
+    { label: "Ø je Kampf", num: true, get: (r) => cell(r, fmtDec(r.avg, 1)) },
+    { label: "Anteil", num: true, title: "Anteil der Teilnehmer, die eine Runde ausgeben", get: (r) => cell(r, pctv(r.share)) },
+  ], st.mead)), el("p", { class: "note" },
+    `Aus dem Kampfbericht ("... geben eine Runde Met aus"), seit ${fmtSince(st.mead[0].since)}. Nur die Zahl, keine Namen.`));
+}
+
 // Who falls, by role and overall: the facts of the fights with details (rolled into the overview since 0.25.0).
 function survivalCards(st) {
   const t = st.total;
@@ -2101,7 +2114,7 @@ function survivalCards(st) {
     el("dt", {}, "in Niederlagen"), el("dd", {}, t.death_loss === 100 ? "alle (100 %)" : pctv(t.death_loss)),
     el("dt", {}, "Ø Silber, wer überlebt"), el("dd", {}, signed(t.pay_alive)),
     el("dt", {}, "Ø Silber, wer fällt"), el("dd", {}, signed(t.pay_dead))), detailNote(st));
-  if (specs) return [specRolesCard(st.specs), el("div", { class: "grid two" }, facts)];
+  if (specs) return [specRolesCard(st.specs), el("div", { class: "grid two" }, facts, st.mead?.length ? meadCard(st) : null)];
   const roles = card("Rollen", el("div", { class: "scroll" }, table([
     { label: "Rolle", get: (r) => roleLabel(r.role) },
     { label: "Anteil", num: true, title: "Anteil an allen Teilnehmern", get: (r) => pctv(r.share) },

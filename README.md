@@ -6,7 +6,7 @@
 [![license: MIT](https://img.shields.io/github/license/Velcorn/Chat-RPG-Stats)](LICENSE)
 
 Inoffizielle Statistikseite für das Twitch-Chat-RPG [rpg.sola.rip](https://rpg.sola.rip): Ranglisten und Aufsteiger,
-Gilden im Vergleich, Kämpfe mit Auszahlung und Beute, Klassen, Talente und Stufen, dazu eine Seite pro Spieler mit
+Gilden im Vergleich, Kämpfe mit Auszahlung, Beute und Met, Klassen, Talente und Stufen, dazu eine Seite pro Spieler mit
 Verlauf, Prognose und Vergleich mit ähnlich starken Spielern. Frühere Saisons (die Beta) bleiben als Archiv im
 Saisonmenü oben rechts.
 

@@ -258,6 +258,20 @@ def loot_digest(fighters: list[dict]) -> dict:
     return {"el": sum(1 for f in fighters if f.get("lootEligible")), "dr": drops, "gu": guaranteed, "wn": winners}
 
 
+def mead_count(log: list | None) -> int | None:
+    """Count the named buyers and any unnamed remainder in the opening announcement."""
+    if not isinstance(log, list):
+        return None
+    for line in log:
+        if not isinstance(line, str) or "eine Runde Met aus" not in line:
+            continue
+        match = re.search(r"(\w+(?:, \w+)*)(?: und (?:(\d+) weitere|(\w+)))? (?:gibt|geben) eine Runde Met aus", line)
+        if match:
+            names, more, last = match.groups()
+            return names.count(",") + 1 + int(more or 0) + bool(last)
+    return 0
+
+
 def detail_digest(d: dict) -> dict:
     """What one finished fight's detail page adds up to: sums and counts only, nothing per player."""
     n, dead, pay = [0, 0, 0], [0, 0, 0], {True: [], False: []}  # pay: the silver of those standing / fallen
@@ -278,7 +292,8 @@ def detail_digest(d: dict) -> dict:
     guild = {k: v for k, v in (("gn", d.get("guildName")), ("by", d.get("summonedBy")),
                                ("gc", silver_value(d.get("treasuryChange"))),
                                ("go", True if d.get("guildOnly") else None)) if v is not None}
-    return {**guild, "roles": n, "dead": dead, "rsum": by_role,
+    met = mead_count(d.get("log"))
+    return {**guild, **({"met": met} if met is not None else {}), "roles": n, "dead": dead, "rsum": by_role,
             "dmg": tally.get("damage"), "taken": tally.get("taken"), "heal": tally.get("healing"),
             "boost": tally.get("boosted"),
             "round": d.get("round"), "rounds": d.get("maxRounds"), "hp": d.get("hp"), "maxhp": d.get("maxHp"),

@@ -88,6 +88,34 @@ class DigestTests(unittest.TestCase):
         self.assertEqual(d["rsum"], [[50, 60, 0, 0], [340, 16, 0, 0], [10, 4, 20, 8]])
         self.assertNotIn("geheim", str(d))
 
+    def test_mead_count_keeps_only_the_number(self):
+        log = ["Die Gruppe bricht auf. 100 Schilde vorn, 438 Klingen, 155 Heiler. "
+               "geheim, b, c, d, e_5, f und 20 weitere geben eine Runde Met aus!"]
+        digest = collect.detail_digest(detail(log=log))
+        self.assertIsInstance(digest["met"], int)
+        self.assertEqual(digest["met"], 26)
+        self.assertNotIn("geheim", str(digest))
+        self.assertEqual(collect.mead_count(["Aufbruch", "a, b und c geben eine Runde Met aus!"]), 3)
+        self.assertEqual(collect.mead_count(["a gibt eine Runde Met aus!"]), 1)
+        self.assertEqual(collect.detail_digest(detail(log=["Aufbruch"]))["met"], 0)
+        self.assertNotIn("met", collect.detail_digest(detail()))
+        self.assertIsNone(collect.mead_count("a gibt eine Runde Met aus!"))
+
+    def test_mead_uses_only_reports_with_counts_and_pools_participants(self):
+        fights = [fight(1, kind="RAID"), fight(2, hour=18), fight(3), fight(4, hour=17)]
+        extra = {i: collect.detail_digest(detail()) for i in range(1, 5)}
+        self.assertEqual(fightstats.fight_stats(fights, extra, NOW)["mead"], [])
+        extra[1].update(met=2, roles=[1, 4, 1])
+        extra[2].update(met=0)
+        extra[3].update(met=2)
+        since = fightstats.iso_ts(fights[1]["endedAt"])
+        self.assertEqual(fightstats.fight_stats(fights, extra, NOW)["mead"], [
+            {"kind": None, "n": 3, "met": 4, "avg": 1.3, "share": 28.6, "since": since},
+            {"kind": "ADVENTURE", "n": 2, "met": 2, "avg": 1.0, "share": 25.0, "since": since},
+            {"kind": "RAID", "n": 1, "met": 2, "avg": 2.0, "share": 33.3,
+             "since": fightstats.iso_ts(fights[0]["endedAt"])},
+        ])
+
     def test_live_digest_takes_the_engine_numbers(self):
         d = collect.live_digest({"averageGear": 196, "averagePower": 222, "recommendedGear": 0, "minGear": 0,
                                  "battle": {"secondsFought": 50, "enraged": False, "tanksStanding": 3,
@@ -473,6 +501,9 @@ class BackfillTests(unittest.TestCase):
         self.assertEqual((h.runs, h.last), (1, t))
         self.assertEqual(sorted(h.fightx[1]), ["lt", "pay"])
         self.assertEqual(backfill.missing(h, NOW), [])  # fight 1 has its digest, the raid and the old fight don't count
+        self.assertEqual([f["id"] for f in backfill.missing(h, NOW, met=True)], [1, 2])
+        h.fightx[1]["met"] = 0
+        self.assertEqual([f["id"] for f in backfill.missing(h, NOW, met=True)], [2])
         h2 = build.History(iter(records[:1]))
         self.assertEqual([f["id"] for f in backfill.missing(h2, NOW)], [1])
 
@@ -521,6 +552,12 @@ class CoverageGapTests(unittest.TestCase):
             out = list(days.glob("*-backfill.jsonl"))
             self.assertEqual(len(out), 1)
             self.assertEqual(list(json.loads(out[0].read_text())["fightx"]), ["1"])
+            with (mock.patch("sys.argv", [*argv, "--met"]), mock.patch.object(collect, "Site") as site,
+                  redirect_stdout(io.StringIO())):
+                site.return_value.requests = 2
+                site.return_value.get.side_effect = [{"log": ["Aufbruch"]}, {}]
+                self.assertEqual(backfill.main(), 0)
+            self.assertEqual(json.loads(out[0].read_text().splitlines()[-1])["fightx"], {"1": {"met": 0}})
             (days / "2026-10-27.jsonl").write_text("")
             with mock.patch("sys.argv", argv), redirect_stdout(io.StringIO()):
                 self.assertEqual(backfill.main(), 0)

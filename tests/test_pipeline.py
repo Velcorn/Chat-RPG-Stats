@@ -529,6 +529,11 @@ class HelperTests(unittest.TestCase):
         self.assertIsNone(build.class_peers("me", 260, players, details, ["me", "fighter"]))
         self.assertEqual(build.main_stat({"atk": 5, "def": 5, "sup": 1}), "atk")  # a tie: the first
 
+    def test_recent_fights_include_mead_counts_when_known(self):
+        h = build.History([{"t": 1, "fights": [{"id": 1}, {"id": 2}],
+                            "fightx": {"1": {"power": 300}, "2": {"met": 3}}}])
+        self.assertEqual(build.recent_fights(h), [{"id": 2, "met": 3}, {"id": 1}])
+
     def test_history_drops_a_player_off_the_board_and_merges_fight_digests(self):
         h = build.History([{"t": 1, "boards": {"gear": [["a", 9], ["b", 8]]}, "fightx": {"5": {"dead": [1, 0, 0]}}},
                            {"t": 2, "boards": {"gear": [["a", 9]]}, "fightx": {"5": {"power": 300}}}])

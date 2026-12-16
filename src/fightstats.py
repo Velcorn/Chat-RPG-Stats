@@ -137,6 +137,24 @@ def spec_rows(fights: list[dict], extra: dict[int, dict], now: float, days: int 
     return {"rows": rows, "fights": len(ended), "since": min(ended)}
 
 
+def mead_rows(detailed: list[dict], extra: dict[int, dict]) -> list[dict]:
+    groups = defaultdict(list)
+    for f in detailed:
+        if "met" in extra[f["id"]]:
+            groups[None].append(f)
+            if f.get("kind"):
+                groups[f["kind"]].append(f)
+    rows = []
+    for kind, fights in groups.items():
+        digests = [extra[f["id"]] for f in fights]
+        met = sum(d["met"] for d in digests)
+        people = sum(sum(d["roles"]) for d in digests)
+        since = min((t for f in fights if (t := iso_ts(f.get("endedAt"))) is not None), default=None)
+        rows.append({"kind": kind, "n": len(fights), "met": met, "avg": round(met / len(fights), 1),
+                     "share": pct(met, people), "since": since})
+    return sorted(rows, key=lambda r: -r["n"])
+
+
 def fight_stats(fights: list[dict], extra: dict[int, dict], now: float, days: int = 30,
                 lo: float | None = None, hi: float | None = None, boss_rec: dict | None = None) -> dict:
     """The numbers for the last `days` days; `lo`/`hi` cut a game version out of that (fights without a time
@@ -203,7 +221,7 @@ def fight_stats(fights: list[dict], extra: dict[int, dict], now: float, days: in
         "since_detail": min((iso_ts(f.get("endedAt")) or 0 for f in detailed), default=None),
         "total": summarize(window, extra),
         "kinds": sorted(({"kind": k, **summarize(fs, extra)} for k, fs in kinds.items()), key=lambda r: -r["n"]),
-        "types": type_rows, "roles": roles,
+        "types": type_rows, "roles": roles, "mead": mead_rows(detailed, extra),
         "hours": [{"hour": h, **summarize(hours[h], extra)} if hours.get(h) else {"hour": h, "n": 0}
                   for h in range(24)],
         "channels": sorted(({"channel": c, **summarize(fs, extra)} for c, fs in channels.items()),

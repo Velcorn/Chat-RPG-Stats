@@ -44,6 +44,10 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 
 ## 2026.12.16 (16.12.2026)
 
+### Neu
+
+- Met: Wie viele Runden Met vor einem Kampf ausgegeben wurden, aus dem Kampfbericht (nur die Zahl, keine Namen). Je Kampf unter Kämpfe > Letzte Kämpfe, zusammengefasst je Kampfart unter Kämpfe > Statistik. Für die Kämpfe der letzten Woche nachgetragen.
+
 ### Geändert
 
 - Der Sammler pausiert nachts von 0:05 bis 8:55 Uhr; tagsüber bleibt es bei etwa alle 5 Minuten.

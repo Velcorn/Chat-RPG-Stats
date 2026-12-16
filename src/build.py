@@ -480,9 +480,13 @@ def prepare_output(out: Path, summary: dict, items: Path | None = None) -> Path:
 
 
 def recent_fights(h: History, n: int = 50) -> list[dict]:
-    """The last fights, newest first, with the share that fell where the fight has a detail digest."""
-    return [{**f, **fightstats.fallen(h.fightx.get(f["id"])), **fightstats.whose(h.fightx.get(f["id"]))}
-            for f in h.fights[-n:][::-1]]
+    """Newest fights first, with death share, guild details and mead rounds when known."""
+    rows = []
+    for f in h.fights[-n:][::-1]:
+        d = h.fightx.get(f["id"], {})
+        mead = {"met": d["met"]} if "met" in d else {}
+        rows.append({**f, **fightstats.fallen(d), **fightstats.whose(d), **mead})
+    return rows
 
 
 def channel_stats(h: History, state: dict, fights_by_channel: list[dict]) -> dict:

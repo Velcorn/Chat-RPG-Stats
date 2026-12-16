@@ -2022,7 +2022,7 @@ const RECENT_COLS = (s) => [
   { label: "Teilnehmer", num: true, sm: false, get: (f) => fmtInt(f.fighters) },
   { label: "Kasse", num: true, sm: false, title: "Was die Gildenkasse im Kampf verloren (-) oder gewonnen (+) hat", get: (f) => f.gc == null ? "-" : el("span", { class: f.gc < 0 ? "down" : "up" }, signed(f.gc)) },
   { label: "Gefallen", num: true, sm: false, title: "Anteil der Teilnehmer, die in diesem Kampf gefallen sind (nur bei Kämpfen mit Einzelheiten)", get: (f) => pctv(f.death) },
-  { label: "Met", num: true, sm: false, title: "Runden Met, die vor dem Kampf ausgegeben wurden (aus dem Kampfbericht)", get: (f) => f.met == null ? "-" : fmtInt(f.met) },
+  { label: "Met", num: true, title: "Runden Met, die vor dem Kampf ausgegeben wurden (aus dem Kampfbericht)", get: (f) => f.met == null ? "-" : fmtInt(f.met) },
   { label: "Ausgang", get: (f) => f.outcome === "VICTORY" ? el("span", { class: "up" }, "gewonnen") : el("span", { class: "down" }, "verloren") },
 ];
 

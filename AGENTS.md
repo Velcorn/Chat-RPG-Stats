@@ -11,7 +11,7 @@ See README.md (German) for what the dashboard shows and docs/funktionsweise.md f
   One more exception, by the user's decision (11.12.2026): the Season 1 forms table (`#/spiel/formen`) shows item stats seen on the market. The collector still never logs in: a finished file `item_forms.json` (stats only: no prices, ids, names or times) arrives on the host-written `items` branch, the workflow clones it, `build.clean_item_forms` re-validates it with a whitelist and publishes `data/item_forms.json`; the footer says so. Never add prices or any listing detail to it. One exception, by the user's decision (09.10.2026): the static item form table (`FORMS`, `#/spiel/formen`) was checked once by hand against
   market listings read with a login. Nothing in the collector uses a login.
 - **Keep requests low.** One collector for everyone; visitors only read the published files. Don't add endpoints or
-  per-player requests without need; the watchlist is capped (opt-in for players; the channel owners are on it by default). The board's top 100 also get the watchlist data, but in one pass a day, on the first run of the day (`TOP_WATCH`, about 100 requests at 7 Uhr; the operator's decision, 09.10.2026); since 0.26.0 also in every run those whose board score no longer matches the gear sum of their last profile (`collect.slot_sum`, about 6 a run; the operator's decision, 11.10.2026). The site's operator can ask us to stop at any time.
+  per-player requests without need; the watchlist is capped (opt-in for players; the channel owners are on it by default). The board's top 100 also get the watchlist data, but in one pass a day, on the first run of the day (`TOP_WATCH`, about 100 requests after midnight; the operator's decision, 09.10.2026); since 0.26.0 also in every run those whose board score no longer matches the gear sum of their last profile (`collect.slot_sum`, about 6 a run; the operator's decision, 11.10.2026). The site's operator can ask us to stop at any time.
 - **No activity logs per player.** Store values and their changes (gear, silver, stat totals), never a player's
   individual quests or fights with times and channels: that would show when and where someone plays.
 - The request table in docs/funktionsweise.md ("Anfragen") must match what `collect.snapshot` actually does.
@@ -112,9 +112,10 @@ Python modules live in `src/` (flat, no package; tests and tools need `PYTHONPAT
 - `docs/funktionsweise.md`: German detail: data flow, storage, watchlist, every calculation. README stays short.
 - `.pre-commit-config.yaml` (prek: ruff, tests, hygiene, plain punctuation), `.github/workflows/ci.yml` (hooks + coverage; writes
   the coverage badge with `.github/badge.py` to the `badges` branch, don't commit there), `.github/dependabot.yml`.
-- `.github/workflows/collect.yml` (`collect`): schedule every 15 minutes (fallback), manual runs and Pages deployment on
+- `.github/workflows/collect.yml` (`collect`): UTC fallback every 15 minutes from 08:00 to 22:45 plus 23:00 and 23:05, manual runs and Pages deployment on
   matching pushes. A failed deployment is retried once after 30 seconds. The host's systemd timer
-  (`deploy/chat-rpg-stats-collect.{service,timer}`) dispatches it every 5 minutes (01-09 every 15); paused between seasons.
+  (`deploy/chat-rpg-stats-collect.{service,timer}`) dispatches it every 5 minutes from 08:55 to 00:05 Berlin time
+  (183 runs a day). It pauses between seasons.
 
 ## Dashboard comparisons
 

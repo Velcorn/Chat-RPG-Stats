@@ -24,7 +24,7 @@ Die Top 100 kommen vom Spiel. Weitere Plätze sind Schätzungen unter den erfass
 
 ## Woher die Daten kommen
 
-Ein Sammler liest etwa alle 5 Minuten (von 1 bis 9 Uhr alle 15) die öffentlichen Schnittstellen, die das Spiel ohne
+Ein Sammler liest etwa alle 5 Minuten (nachts von 0:05 bis 8:55 Uhr Pause) die öffentlichen Schnittstellen, die das Spiel ohne
 Anmeldung zeigt: Rangliste, Gilden, Spielerseiten, Kampfarchiv, Kanäle und Regeln. Er spielt nicht, meldet sich nirgends
 an und schreibt nichts in den Chat. Gespeichert werden Werte und ihre Änderungen (Ausrüstungswert, Stufe, Spenden), nie
 die einzelnen Quests oder Kämpfe eines Spielers mit Zeit und Kanal; Kämpfe zählen nur als Summen. Besucher lesen nur

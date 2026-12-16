@@ -42,6 +42,16 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 | 0.45.10 | 2026.10.15 |
 | 0.45.9 | 2026.10.15 |
 
+## 2026.12.16 (16.12.2026)
+
+### Geändert
+
+- Der Sammler pausiert nachts von 0:05 bis 8:55 Uhr; tagsüber bleibt es bei etwa alle 5 Minuten.
+
+### Hinweis
+
+- Am Seitenende steht jetzt ein Disclaimer in eigener Sache.
+
 ## 2026.12.15 (15.12.2026)
 
 ### Neu

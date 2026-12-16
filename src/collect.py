@@ -1,6 +1,6 @@
 """Collector: one snapshot of the game's public data, stored as the changes since the last one.
 
-Runs every 15 minutes in GitHub Actions during the game's play window. Reads only public endpoints (no login,
+Runs every 5 minutes from 08:55 to 00:05 Berlin time. Reads only public endpoints (no login,
 no cookies) and never sends anything but GETs. One run is about seventeen requests plus one per new fight and a
 slice of the active players' profiles (about 55, so every active player is read about once a day), two seconds
 apart; once a day come the first kills (one).
@@ -26,7 +26,7 @@ BASE = "https://rpg.sola.rip"
 BERLIN = ZoneInfo("Europe/Berlin")
 PAUSE = 2.0
 BOUND_SOURCES = ("PERSONAL_SHOP", "AUCTION", "TRADER", "SEALED")  # bound to the player, not for the market
-RUNS_PER_DAY = 224  # a run every 5 minutes, round the clock, but every 15 from 1 to 9 o'clock (16 * 12 + 8 * 4)
+RUNS_PER_DAY = 183  # every 5 minutes from 08:55 to 00:05 Berlin time (15 * 12 + 3)
 SWEEP_RUNS = 180  # the active players' profiles are read in this many slices: each one about once a day (60 at 15 min)
 TOP_WATCH = 100  # the board's top players get the watchlist's detailed profile data, all in the day's first run
 TOP_READS = 30  # at most this many of them are read again in a later run of the day (whose board entry changed)

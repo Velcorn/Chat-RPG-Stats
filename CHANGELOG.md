@@ -42,6 +42,17 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 | 0.45.10 | 2026.10.15 |
 | 0.45.9 | 2026.10.15 |
 
+## 2026.12.17 (17.12.2026)
+
+### Neu
+
+- Spiel > Rüstung: was Rüstung in Season 1 bringt, gemessen. Der Wert der Spielerseite im Spiel folgt 100 x R / (R + 70), R ist die Rüstung aus Ausrüstung und Talenten. In Kämpfen zählt die Rüstung gegen den Gegner: gegen den Skelettprinz deutlich mehr, in Abenteuern etwa wie im Profil. Mit Kurven, den gemessenen Werten je Kampfart und den Talenten, die Rüstung geben.
+- Spielerseite (Top 100 und Beobachtungsliste): Schadensminderung mit Rüstung, geschätzter Rüstung aus Talenten und Kurve.
+
+### Geändert
+
+- Spielerseite: "Überleben" heißt jetzt "Schadensminderung", denn der Wert hängt allein an der Rüstung.
+
 ## 2026.12.16 (16.12.2026)
 
 ### Neu

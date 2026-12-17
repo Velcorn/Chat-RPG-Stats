@@ -98,8 +98,9 @@ Python modules live in `src/` (flat, no package; tests and tools need `PYTHONPAT
 - Season UI: `DEFAULT_SEASON` in `site/index.html` is `"current"` (Season 1). The current view is the full dashboard
   once `summary.json` has a `board`; before the first run with players it shows only start, rules (Season 1 German
   labels and help) and changelog. The Beta item catalogs (`hoechstwerte`, `formen`, `spezial`, `verbessern`) stay
-  archive-only (`isBetaView`), as are the ATK/DEF/SUP views (board columns, the player's split bars and build map,
-  `roleMixCard`) and the Beta damage reduction curve. Beta routes, including shared player links and the season report, use the
+  archive-only (`isBetaView`); Season 1 has `klassen`, `talente`, `ruestung` (`viewArmor`, measured armor constants in
+  `ARMOR_FIGHTS`, see docs), `stufen`, `gegenstaende` and `formen` instead. The ATK/DEF/SUP views (board columns, the player's split bars and build map,
+  `roleMixCard`) and the Beta damage reduction curve (DEF, K 80) stay archive-only too. Beta routes, including shared player links and the season report, use the
   data in `data/seasons/beta/`. In Season 1, `gearHero` shows the Figur tile for players with a profile,
   with Kampfkraft beside the gear score, level and rank as pills, class and attributes when known. The site changelog uses the current build's `data/changelog.json`.
   The build publishes only the rules while the season's state has no `players`; it copies the archive from the data

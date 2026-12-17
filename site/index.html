@@ -192,6 +192,9 @@
   .chart .hair { stroke: var(--text-muted); stroke-width: 1; }
   .chart .empty { fill: var(--text-muted); font-size: 13px; }
   .chart.redchart svg { height: 140px; }
+  .chart .armor { fill: none; stroke-width: 1.4; }
+  .armor.b1 { stroke: var(--series-2); } .armor.b2 { stroke: var(--good); }
+  .armor.b3 { stroke: var(--atk); } .armor.b4 { stroke: #a77de0; }
   .redfacts { margin-top: 10px; } .redfacts + .chart { margin-top: 2px; }
   details.fold > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .08em; list-style: none; }
   details.fold > summary::before { content: "+ "; color: var(--text-muted); } details.fold[open] > summary::before { content: "- "; }
@@ -1691,7 +1694,7 @@ function gearHero(p) {
   const spec = pr?.spec ? ` · ${specLabel(pr.spec)} (${roleLabel(pr.role === "HEAL" ? "SUPPORT" : pr.role)})` : "";
   const vitals = [
     p.watch?.life != null ? `Leben ${fmtInt(p.watch.life)}` : null,
-    p.watch?.survival != null ? `Überleben ${fmtInt(p.watch.survival)} %` : null,
+    p.watch?.survival != null ? `Schadensminderung ${fmtInt(p.watch.survival)} %` : null,
   ].filter(Boolean).join(" · ");
   return el("section", { class: "card hero" },
     el("div", { class: "hv" }, el("div", { class: "hl hlw" }, "Ausrüstungswert"),
@@ -1797,9 +1800,10 @@ async function viewPlayer(s, login) {
         STAT_ROWS.flatMap(([name, fn]) => [el("dt", {}, name), el("dd", {}, fn(st))])),
         // the damage reduction directly above its curve
         isBetaView() ? el("dl", { class: "facts redfacts" },
-          el("dt", {}, "Schadensminderung"), el("dd", {}, `${fmtInt(p.watch.survival)} %, Leben ${fmtInt(p.watch.life)}`)) : null,
-        split ? (() => { const b = el("div", { class: "chart redchart" }); requestAnimationFrame(() => reductionCurve(b, split.def, p.watch.survival)); return b; })() : null,
-        split ? el("p", { class: "note" }, `Mehr Verteidigung bringt immer weniger: +10 DEF = +${fmtDec(gainPer10(split.def), 1)} Punkte.`) : null)));
+          el("dt", {}, "Schadensminderung"), el("dd", {}, `${fmtInt(p.watch.survival)} %, Leben ${fmtInt(p.watch.life)}`)) : playerArmor(p),
+        split ? reductionCurve([{ K: 80, cls: "line", label: "DEF" }], Math.max(500, Math.ceil((split.def + 60) / 100) * 100),
+          { d: split.def, survival: p.watch.survival }) : null,
+        split ? el("p", { class: "note" }, `Mehr Verteidigung bringt immer weniger: +10 DEF = +${fmtDec(gainPer10(split.def, 80), 1)} Punkte.`) : null)));
   } else {
     out.push(card("Mehr Statistik", el("p", { class: "note" }, "Ausrüstung und Kampfwerte gibt es für die Top 100 und die ",
       el("a", { href: WATCH_FORM }, "Beobachtungsliste"), " (Eintragen: kurzes Formular auf GitHub).")));
@@ -1816,25 +1820,56 @@ async function viewPlayer(s, login) {
   return out.filter(Boolean);
 }
 
-// Damage reduction as the game computes it: round(100 d / (d + 80)) for the defense d; each point adds less.
-const reduction = (d) => 100 * d / (d + 80);
-const gainPer10 = (d) => reduction(d + 10) - reduction(d);
-function reductionCurve(box, def, survival) {
-  box.replaceChildren();
-  const W = Math.max(240, box.clientWidth), H = 140, m = { l: 36, r: 12, t: 8, b: 24 }, top = Math.max(500, Math.ceil((def + 60) / 100) * 100);
+const reduction = (d, K) => 100 * d / (d + K);
+const gainPer10 = (d, K) => reduction(d + 10, K) - reduction(d, K);
+function reductionCurve(curves, top, point) {
+  const box = el("div", { class: point ? "chart redchart" : "chart" });
+  requestAnimationFrame(() => drawReduction(box, curves, top, point));
+  return box;
+}
+function drawReduction(box, curves, top, point) {
+  const beta = isBetaView(), unit = beta ? "DEF" : "Rüstung";
+  const W = Math.max(240, box.clientWidth), H = point ? 140 : 220, m = { l: 36, r: 12, t: 8, b: 24 };
   const x = (d) => m.l + d / top * (W - m.l - m.r), y = (r) => m.t + (1 - r / 100) * (H - m.t - m.b);
-  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Schadensminderung nach Verteidigung" });
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": beta ? "Schadensminderung nach Verteidigung" : "Schadensminderung nach Rüstung" });
   box.append(svg);
   const axis = sv("g", { class: "axis" });
   for (const r of [0, 25, 50, 75, 100]) axis.append(sv("line", { x1: m.l, x2: W - m.r, y1: y(r), y2: y(r), class: "gridline" }), sv("text", { x: m.l - 6, y: y(r) + 4, "text-anchor": "end" }, `${r} %`));
-  for (let d = 0; d <= top; d += 100) axis.append(sv("text", { x: x(d), y: H - 8, "text-anchor": d === 0 ? "start" : d === top ? "end" : "middle" }, d));
+  const step = beta ? 100 : top / 5;
+  for (let d = 0; d <= top; d += step) axis.append(sv("text", { x: x(d), y: H - 8, "text-anchor": d === 0 ? "start" : d === top ? "end" : "middle" }, beta ? d : fmtInt(d)));
   svg.append(axis);
-  const pts = []; for (let d = 0; d <= top; d += top / 60) pts.push([d, reduction(d)]);
-  svg.append(sv("path", { d: pts.map(([d, r], i) => `${i ? "L" : "M"}${x(d).toFixed(1)},${y(r).toFixed(1)}`).join(""), class: "line" }));
-  svg.append(sv("line", { x1: x(def), x2: x(def), y1: y(reduction(def)), y2: H - m.b, class: "mark me" }), sv("line", { x1: m.l, x2: x(def), y1: y(reduction(def)), y2: y(reduction(def)), class: "mark me" }),
-    sv("circle", { cx: x(def), cy: y(reduction(def)), r: 5, class: "tme" }),
-    sv("text", { x: x(def) + 8, y: y(reduction(def)) + 18, class: "marklabel me" }, `DEF ${fmtInt(def)}: ${fmtInt(survival ?? Math.round(reduction(def)))} %`));
-  svg.append(sv("text", { x: W - m.r, y: m.t + 4, "text-anchor": "end", class: "marklabel" }, "100 x DEF / (DEF + 80)"));
+  for (const { K, cls } of [...curves].reverse()) {
+    const pts = []; for (let d = 0; d <= top; d += top / 60) pts.push([d, reduction(d, K)]);
+    svg.append(sv("path", { d: pts.map(([d, r], i) => `${i ? "L" : "M"}${x(d).toFixed(1)},${y(r).toFixed(1)}`).join(""), class: cls }));
+  }
+  if (point) {
+    const { d, survival } = point, r = reduction(d, curves[0].K), px = x(d), py = y(r);
+    const left = !beta && px > W / 2;
+    svg.append(sv("line", { x1: px, x2: px, y1: py, y2: H - m.b, class: "mark me" }),
+      sv("line", { x1: m.l, x2: px, y1: py, y2: py, class: "mark me" }),
+      sv("circle", { cx: px, cy: py, r: 5, class: "tme" }),
+      sv("text", { x: px + (left ? -8 : 8), y: !beta && py > H - 46 ? py - 12 : py + 18, "text-anchor": left ? "end" : "start", class: "marklabel me" },
+        `${unit} ${fmtInt(d)}: ${fmtInt(survival ?? r)} %`));
+  }
+  svg.append(sv("text", { x: W - m.r, y: m.t + 4, "text-anchor": "end", class: "marklabel" }, beta ? "100 x DEF / (DEF + 80)" : "Rüstung"));
+  if (!beta) box.append(el("div", { class: "legend" }, curves.map(({ cls, label }) =>
+    el("span", {}, el("i", { class: cls === "line" ? "b0" : cls }), label))));
+}
+
+function playerArmor(p) {
+  const survival = p.watch?.survival, gear = p.profile?.attrs?.[4];
+  if (survival == null || gear == null) return null;
+  const [profile, , , ...bosses] = ARMOR_CURVES;
+  let talent = 0;
+  for (let t = 0; t <= 40; t++) {
+    if (Math.round(reduction(gear + t, profile.K)) === survival) { talent = t; break; }
+  }
+  const d = gear + talent;
+  return [el("dl", { class: "facts redfacts" },
+    el("dt", {}, "Schadensminderung"), el("dd", {}, `${fmtInt(survival)} % (Profil)`),
+    el("dt", {}, "Rüstung"), el("dd", {}, fmtInt(gear) + (talent ? ` + etwa ${fmtInt(talent)} aus Talenten` : ""))),
+    reductionCurve([profile, ...bosses], Math.max(150, Math.ceil(d / 50) * 50), { d, survival }),
+    el("p", { class: "note" }, `+10 Rüstung = +${fmtDec(gainPer10(d, profile.K))} Punkte. `, el("a", { href: "#/spiel/ruestung" }, "Mehr dazu"))];
 }
 const perMember = (g, total) => g.members ? total / g.members : null;  // guild totals per member, so size alone doesn't win
 
@@ -2897,6 +2932,7 @@ async function viewGame(s, sub) {
   if (sub === "regeln") return [...viewRules(s), ...await viewChanges(s)];
   if (!isBetaView() && sub === "klassen") return viewClasses(s);
   if (!isBetaView() && sub === "talente") return viewTalents();
+  if (!isBetaView() && sub === "ruestung") return viewArmor();
   if (!isBetaView() && sub === "stufen") return viewLevels();
   if (!isBetaView() && sub === "gegenstaende") return viewItems();
 }
@@ -3010,6 +3046,50 @@ function talentCell(t, inSpec) {
     el("div", { class: "tn" }, el("b", {}, name), el("span", { class: "tc" }, `${only && !inSpec ? `nur ${specLabel(only)} | ` : ""}${key ? "Keystone | " : ""}${cost} ${cost === 1 ? "Punkt" : "Punkte"} | ${count(ranks, "Rang", "Ränge")}`)),
     el("div", { class: "te" }, effect));
 }
+
+// [label, K, fights, K band, base %]: one K per fight type fitted over all its fights (band: within 3 % of the best
+// fit), measured 16./17.12.2026, see docs/funktionsweise.md
+const ARMOR_FIGHTS = [
+  ["Profil (Spielerseite im Spiel)", 70, null, null, null],
+  ["Abenteuer", 75, 4, "73 bis 78", "etwa 7"],
+  ["Überfälle", 65, 3, "64 bis 67", "3 bis 8"],
+  ["Kra'uulmir (Boss, Empfehlung 400)", 60, 4, "57 bis 62", "etwa 9"],
+  ["Skelettprinz (Boss, Empfehlung 225)", 38, 4, "35 bis 40", "14"],
+];
+const ARMOR_CURVES = ARMOR_FIGHTS.map(([label, K], i) => ({ K, cls: i ? `armor b${i}` : "line", label: label.split(" (")[0] }));
+
+function viewArmor() {
+  const fights = table([
+    { label: "Art", get: (r) => r[0] },
+    { label: "K", num: true, get: (r) => fmtInt(r[1]) },
+    { label: "Kämpfe", num: true, get: (r) => fmtInt(r[2]) },
+    { label: "Bereich K", num: true, get: (r) => r[3] ?? "-" },
+    { label: "Grundminderung", num: true, get: (r) => r[4] ? r[4] + " %" : "-" },
+  ], ARMOR_FIGHTS, { cards: true });
+  const talents = TALENT_TREES.map(([cls, , rows]) => {
+    const bonuses = rows.flat().flatMap(([name, , , , effects, spec]) => {
+      const effect = effects.at(-1);
+      if (/Rüstung (im Bosskampf|in Abenteuern)/.test(effect)) return [];  // only there, not in the profile's value
+      const match = effect.match(/\+(\d+) Rüstung/);
+      return match ? [[name, Number(match[1]), spec]] : [];
+    });
+    return el("div", {}, el("h3", {}, classLabel(cls)), table([
+      { label: "Talent", get: ([name, , spec]) => spec ? `${name} (nur ${specLabel(spec)})` : name },
+      { label: "Max. Rüstung", num: true, get: ([, value]) => "+" + fmtInt(value) },
+    ], bonuses));
+  });
+  return [
+    card("Rüstung und Schadensminderung", el("p", {},
+      "Die Spielerseite im Spiel zeigt als Richtwert 100 x R / (R + 70) %, auf ganze Prozent gerundet. R ist die Rüstung aus der Ausrüstung plus feste Boni aus Talenten. Diese Boni fehlen in den Attributen des Profils. Leben und Stufe ändern den Wert nicht. Jeder weitere Rüstungspunkt bringt weniger. Je schwächer der Gegner im Kampf ist, desto mehr bringt Rüstung.")),
+    card("Gemessen in Kämpfen", el("p", {}, "Die Kurven zeigen den Rüstungsanteil in Prozent (100 x R / (R + K)). K hängt vom Gegner ab. Dazu kommt für alle eine Grundminderung."),
+      reductionCurve(ARMOR_CURVES, 150), fights,
+      el("p", { class: "note" }, "Gemessen am 16. und 17.12.2026 an 15 Kämpfen: Die öffentlichen Kampfberichte nennen je Kämpfer den erlittenen und den abgefangenen Schaden (erst seit dem 16.12.), dazu der Wert des Profils; Namen wurden nicht gespeichert. Gezählt haben Überlebende ohne Schutzrolle. Ganz geblockte Treffer heben einen Kämpfer nur über die Kurve, deshalb gilt die untere Kante; dort liegen je Kampf 40 bis 70 % genau auf der Kurve. K gilt je Kampfart für alle ihre Kämpfe zusammen, der Bereich passt fast genauso gut; die Grundminderung bleibt je Gegner fast gleich."),
+      el("p", { class: "note" }, 'Offen bleibt "Eine nette alte Dame am Waldrand" (Empfehlung 520). Zwei Kämpfe ergaben keine klare Kurve. Das Handbuch nennt Magieangriffe, gegen die Rüstung nur halb zählt, und Rüstungsbruch. Woher die Grundminderung (3 bis 14 %) kommt, ist noch offen.')),
+    card("Rüstung aus Talenten", el("div", { class: "grid two" }, talents),
+      el("p", { class: "note" }, "Drachenschild und Torwache gelten nur im Bosskampf bzw. in Abenteuern und Überfällen und stecken nicht im Wert der Spielerseite.")),
+  ];
+}
+
 function viewTalents() {
   const box = el("div");
   let cls = TALENT_TREES[0][0];
@@ -4223,7 +4303,7 @@ const SECTIONS = {
                render: viewRanks },
   gilden: { subs: (s) => [["vergleich", "Vergleich"], ["zeitraffer", "Zeitraffer"], ...s.guilds.map((g) => [g.login, g.name || g.login])], render: viewGuild,
             dropdown: true },
-  spiel: { subs: () => [["regeln", "Regeln"], ...(isBetaView() ? [["hoechstwerte", "Höchstwerte"], ["formen", "Formen"], ["spezial", "Spezialitems"], ["verbessern", "Verbessern"]] : [["klassen", "Klassen"], ["talente", "Talente"], ["stufen", "Stufen"], ["gegenstaende", "Gegenstände"], ["formen", "Formen"]])],
+  spiel: { subs: () => [["regeln", "Regeln"], ...(isBetaView() ? [["hoechstwerte", "Höchstwerte"], ["formen", "Formen"], ["spezial", "Spezialitems"], ["verbessern", "Verbessern"]] : [["klassen", "Klassen"], ["talente", "Talente"], ["ruestung", "Rüstung"], ["stufen", "Stufen"], ["gegenstaende", "Gegenstände"], ["formen", "Formen"]])],
            alias: { aenderungen: "regeln", ausruestung: "hoechstwerte", maximum: "hoechstwerte" }, render: viewGame },
   kaempfe: { subs: (s) => [...(s.comparisons ? [["vergleich", "Vergleich"]] : []), ["uebersicht", "Statistik"], ["kraft", "Kampfkraft"], ["auszahlung", "Auszahlung"], ["beute", "Beute"], ["letzte", "Letzte Kämpfe"]],
              render: viewFights },

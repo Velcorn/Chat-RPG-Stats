@@ -42,6 +42,13 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 | 0.45.10 | 2026.10.15 |
 | 0.45.9 | 2026.10.15 |
 
+## 2026.12.19 (19.12.2026)
+
+### Geändert
+
+- Spiel > Talente: Der Schatten-Keystone der Priester in Reihe 5 heißt Schattengestalt. Der Keystone in Reihe 3 hat
+  noch keinen bekannten Namen.
+
 ## 2026.12.17 (17.12.2026)
 
 ### Neu

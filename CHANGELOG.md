@@ -46,8 +46,8 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 
 ### Geändert
 
-- Spiel > Talente: Der Schatten-Keystone der Priester in Reihe 5 heißt Schattengestalt. Der Keystone in Reihe 3 hat
-  noch keinen bekannten Namen.
+- Spiel > Talente: Die Schatten-Keystones der Priester heißen Schattenschleier (Reihe 3) und Schattengestalt
+  (Reihe 5).
 
 ## 2026.12.17 (17.12.2026)
 

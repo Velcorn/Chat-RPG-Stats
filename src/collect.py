@@ -304,11 +304,13 @@ def detail_digest(d: dict) -> dict:
 
 def live_digest(e: dict) -> dict:
     """The live view of a just finished fight has what the archive lacks: average gear and power, the
-    recommendation and the fight engine's numbers. Only the fight the site still shows."""
+    recommendation, the entry limit (`min`) with the fighters it asks for (`mf`) and has (`fc`), and the fight
+    engine's numbers. Only the fight the site still shows."""
     b = e.get("battle") or {}
     return {"gear": e.get("averageGear"), "power": e.get("averagePower"), "rec": e.get("recommendedGear"),
             "gg": e.get("groupGear") or None, "ggf": bool(e.get("groupGearFinal")),
-            "min": e.get("minGear"), "verdict": e.get("verdict"), "secs": b.get("secondsFought"),
+            "min": e.get("minGear"), "mf": e.get("minFighters"), "fc": e.get("fighterCount"),
+            "verdict": e.get("verdict"), "secs": b.get("secondsFought"),
             "enraged": b.get("enraged"), "gs": b.get("groupStrength"), "gsmax": b.get("groupStrengthMax"),
             "tanks": [b.get("tanksStanding"), b.get("tanksTotal")]}
 

@@ -123,6 +123,8 @@ class DigestTests(unittest.TestCase):
         self.assertEqual((d["gear"], d["power"], d["secs"], d["tanks"]), (196, 222, 50, [3, 4]))
         d = collect.live_digest({"groupGear": 512, "groupGearFinal": True, "battle": {}})
         self.assertEqual((d["gg"], d["ggf"]), (512, True))
+        d = collect.live_digest({"minGear": 600, "minFighters": 14, "fighterCount": 23})
+        self.assertEqual((d["min"], d["mf"], d["fc"]), (600, 14, 23))
 
     def test_record_keeps_details_of_new_fights_once(self):
         snap = {"fights": [{"id": 5, "kind": "BOSS"}], "details": {5: detail()}, "guilds": {}, "boards": {},

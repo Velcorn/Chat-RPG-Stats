@@ -4,7 +4,7 @@ requires-python = ">=3.13"
 
 [[package]]
 name = "chat-rpg-stats"
-version = "2026.12.19"
+version = "2026.12.22"
 source = { virtual = "." }
 
 [package.dev-dependencies]

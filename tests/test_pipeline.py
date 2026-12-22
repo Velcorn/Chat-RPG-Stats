@@ -554,6 +554,38 @@ class UpgradeTriesTests(unittest.TestCase):
             self.assertTrue(0 <= step["ok"] <= step["tries"])
 
 
+class FirstKillLimitTests(unittest.TestCase):
+    def test_rounding_and_attendance(self):
+        members = [(str(i), {"gear": 100 - i, "active": True}) for i in range(1, 13)]
+        limit, rows = build.first_kill_limit(21, members)
+        self.assertEqual(limit, {"need": 6, "steps": [[100, 94, 6], [90, 93, 7], [75, 92, 8], [50, 88, 12]]})
+        self.assertEqual(len(rows), 12)
+        self.assertEqual(build.first_kill_limit(20, members)[0]["need"], 5)
+        self.assertEqual(build.first_kill_limit(49, members), (None, []))
+
+    def test_missing_power_and_too_few_members(self):
+        members = [(str(i), {"gear": i, "active": True}) for i in range(4)]
+        members.append(("unknown", {"active": True, "gear": None}))
+        self.assertEqual(build.first_kill_limit(5, members), (None, []))
+
+    def test_published_limits_include_ties_without_profiles(self):
+        pipe = Pipeline()
+        members = [member(x, 100) for x in "dcba"] + [member(x, 90) for x in "fe"]
+        members.append(member("inactive", 200, active=False))
+        pipe.run(snap({"guild": members}, sweep=False), T0)
+        summary, data = pipe.build(T0)
+        self.assertEqual(summary["guilds"][0]["limit"], {"need": 5, "steps": [[100, 90, 6], [90, 90, 6]]})
+        self.assertEqual(json.loads((data / "limits.json").read_text())["guild"],
+                         [[x.upper(), x, 100 if x < "e" else 90] for x in "abcdef"])
+
+    def test_cut_after_last_tie(self):
+        members = [(str(i), {"gear": power, "active": True}) for i, power in enumerate(range(12, 2, -1))]
+        members.extend([("tie", {"active": True, "gear": 3}), ("below", {"active": True, "gear": 2})])
+        limit, rows = build.first_kill_limit(12, members)
+        self.assertEqual(limit["steps"][-1], [50, 3, 11])
+        self.assertEqual(len(rows), 11)
+
+
 class GuildBossTests(unittest.TestCase):
     def test_a_guild_without_members_adds_its_boss_wins_but_has_no_page(self):
         pipe = Pipeline()

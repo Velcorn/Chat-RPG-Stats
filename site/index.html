@@ -128,6 +128,9 @@
   th { color: var(--text-secondary); font-weight: 600; font-size: 12px; position: sticky; top: 0; background: var(--surface-1); }
   td.num, th.num { text-align: right; white-space: nowrap; }
   td a { color: var(--text-primary); text-decoration: none; } td a:hover { text-decoration: underline; }
+  .limit-line td { border-top: 1px solid var(--border); color: var(--text-secondary); background: var(--surface-2); }
+  .limit-line.main td { border-top: 3px solid var(--accent); color: var(--text-primary); font-weight: 700;
+                         background: color-mix(in srgb, var(--accent) 20%, var(--surface-1)); }
   .scroll { max-height: 520px; overflow: auto; }
   /* A table wider than its card scrolls sideways; the shadows at the edges show that there is more (they only appear
      where something is hidden), and the main column stays in view. */
@@ -1914,6 +1917,8 @@ async function viewGuildRace(s) {
     el("div", { class: "head" }, el("h1", {}, "Gilden im Vergleich")),
     guildTiles(s),
     card("Alle Gilden", seg([["avg_gear", "Ø AW"], ["gear", "Kampfkraft"], ["day", "Zuwachs 24 h"]], "avg_gear", sortGuilds), guildTable,
+      !s.season?.archived && s.open_boss !== false && s.guilds.some((g) => g.limit)
+        ? el("p", { class: "note" }, "Grenze für den Welterst-Sieg: steht auf der Seite jeder Gilde.") : null,
       el("p", { class: "note" }, "Kampfkraft zählt die ganze Gilde einschließlich Talenten. Ein- und Austritte beeinflussen den Zuwachs."),
       el("p", { class: "note" }, "Die Kacheln zählen je (aktivem) Mitglied statt Summen, damit nicht einfach die größten Gilden gewinnen. Gilden unter 10 Aktiven gewinnen keine Kachel.")),
     chartCard("Silber in den Gildenkassen", s.economy.series.map((p) => [p.t, p.treasury]), { fmt: fmtSilver, until: s.generated }),
@@ -1959,6 +1964,48 @@ function firstKillsCard(s, login) {
     el("p", { class: "note" }, "Wer einen Boss zuerst besiegt hat, laut Spiel."));
 }
 
+function limitRoster(members, steps, pages) {
+  const rows = members.map(([name, login, power], i) => ({ name, login, power, rank: i + 1 }));
+  const box = table([
+    { label: "Rang", num: true, get: (r) => fmtInt(r.rank) },
+    { label: "Spieler", get: (r) => pages.has(r.login) ? playerLink(r) : r.name },
+    { label: "Kampfkraft", short: "KK", num: true, get: (r) => fmtInt(r.power) }], rows);
+  box.classList.add("scroll");
+  const lines = box.querySelectorAll("tbody tr");
+  // Count includes everyone tied at the threshold. Several steps can end on the same row.
+  for (const [percent, limit, count] of [...steps].reverse()) {
+    const main = percent === 100;
+    lines[count - 1].after(el("tr", { class: main ? "limit-line main" : "limit-line" },
+      el("td", { colspan: 3 }, `Grenze: ${fmtInt(limit)}, wenn ${main ? "alle" : percent + " %"} da sind`)));
+  }
+  return box;
+}
+
+function firstKillLimitCard(g, boss) {
+  const { need, steps } = g.limit;
+  const details = el("details", { class: "fold" }, el("summary", {}, "Mitglieder nach Kampfkraft"));
+  details.addEventListener("toggle", async () => {
+    if (!details.open || details.childElementCount > 1) return;
+    const status = el("p", { class: "note" }, "Mitglieder werden geladen...");
+    details.append(status);
+    try {
+      const [limits, players] = await Promise.all([load("limits.json"), load("players.json").catch(() => [])]);
+      status.replaceWith(limitRoster(limits[g.login], steps, new Set(players.map((p) => p[0]))));
+    } catch {
+      status.textContent = "Mitglieder konnten nicht geladen werden.";
+    }
+  });
+  return card("Grenze für den Welterst-Sieg", el("div", { class: "grid" },
+    tile("Mindest-Kampfkraft, wenn alle Stärksten da sind", fmtInt(steps[0][1]),
+      boss ? `Aktuell: ${boss[0]}${boss[1] ? `, empfohlen ${fmtInt(boss[1])}` : ""}` : undefined),
+    table([
+      { label: "Von den Stärksten sind da", short: "Anwesend", get: ([percent]) => percent + " %" },
+      { label: "Mindest-Kampfkraft", short: "Mindest-KK", num: true, get: (r) => fmtInt(r[1]) },
+      { label: "Mitglieder ab dieser Kampfkraft", short: "Mitglieder ab KK", num: true, get: (r) => fmtInt(r[2]) }], steps),
+    el("p", { class: "note" }, `Solange ein Boss noch nirgends besiegt ist, muss ein Viertel der aktiven Gilde antreten, mindestens fünf (hier ${fmtInt(need)} von ${fmtInt(g.active)}). Sonst zieht der Boss ab. Die Grenze ist die Kampfkraft, ab der gerade genug Mitglieder übrig bleiben. Ob die Gruppe den Boss schafft, sagt sie nicht.`),
+    details));
+}
+
 function viewGuild(s, login) {
   if (login === "vergleich") return viewGuildRace(s);
   if (login === "zeitraffer") return viewLapse();
@@ -1970,6 +2017,7 @@ function viewGuild(s, login) {
       tile("Mitglieder", fmtInt(g.members), `${fmtInt(g.active)} aktiv (${pct(g.active, g.members)})`),
       tile("Ø Ausrüstungswert", fmtDec(g.avg_gear, 1), "aktive Mitglieder"),
       tile("Bosse", `${fmtInt(g.boss_wins)} Siege`, count(g.boss_losses, "Niederlage", "Niederlagen"))),
+    !s.season?.archived && g.limit && s.open_boss !== false ? firstKillLimitCard(g, s.open_boss) : null,
     el("div", { class: "grid two" },
       chartCard("Kasse", g.series.map((r) => [r[0], r[1]]), { fmt: fmtSilver, until: s.generated }),
       chartCard("Aktive Mitglieder", g.series.map((r) => [r[0], r[3]]), { until: s.generated })),

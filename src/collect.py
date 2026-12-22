@@ -329,6 +329,18 @@ def first_kills_state(rows) -> list[list]:
              r.get("bossOrder")] for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
 
 
+def bosses_state(pages) -> dict[str, list]:
+    """Every boss the guild pages list, in the game's order: name -> [recommendation, beaten by any guild]. The game's
+    `nextIsProgress` only looks at the guild itself, so a boss is open while no guild has won."""
+    out: dict[str, list] = {}
+    for page in pages:
+        for b in ((page or {}).get("boss") or {}).get("bosses") or []:
+            if b.get("name"):
+                old = out.get(b["name"], [None, False])
+                out[b["name"]] = [b.get("nextRecommendedGear") or old[0], old[1] or bool(b.get("highestWon"))]
+    return out
+
+
 def guild_state(page: dict) -> dict:
     g, boss = page.get("guild") or {}, page.get("boss") or {}
     return {"name": g.get("name"), "treasury": g.get("treasurySilver"), "members": g.get("members"),
@@ -422,6 +434,7 @@ def state_from(snap: dict, prev: dict) -> dict:
             "first_kills": (first_kills_state(snap["first_kills"]) if "first_kills" in snap
                             else prev.get("first_kills", [])),
             "boss_rec": (boss_rec_state(snap["compendium"]) if "compendium" in snap else prev.get("boss_rec", {})),
+            "bosses": bosses_state(snap["guilds"].values()) or prev.get("bosses", {}),
             "days": {**prev.get("days", {}), **snap.get("days", {})},
             "fight_last": max([prev.get("fight_last", 0), *(f.get("id", 0) for f in snap["fights"])]),
             "sweep_after": snap.get("sweep_after", prev.get("sweep_after", "")),

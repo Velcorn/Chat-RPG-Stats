@@ -255,6 +255,33 @@ def clean_item_forms(raw: object) -> dict | None:
     return {"version": 1, "generated": generated, "forms": forms}
 
 
+def open_boss(bosses):
+    """The first boss no guild has beaten, as [name, recommendation]; False if all fell, None if not known yet."""
+    if not bosses:
+        return None
+    return next(([name, rec] for name, (rec, beaten) in bosses.items() if not beaten), False)
+
+
+def first_kill_limit(active, members):
+    """Return attendance thresholds and the eligible roster through the final tie."""
+    ranked = sorted([[p.get("name") or login, login, p["gear"]] for login, p in members
+                     if p.get("active") and p.get("gear") is not None], key=lambda r: (-r[2], r[1]))
+    need = max(5, (active + 3) // 4)
+    steps = []
+    for percent in (100, 90, 75, 50):
+        rank = (need * 100 + percent - 1) // percent
+        if rank > len(ranked):
+            break
+        limit = ranked[rank - 1][2]
+        count = rank
+        while count < len(ranked) and ranked[count][2] == limit:
+            count += 1
+        steps.append([percent, limit, count])
+    if not steps:
+        return None, []
+    return {"need": need, "steps": steps}, ranked[:steps[-1][2]]
+
+
 def build(data: Path, out: Path, now: float | None = None, include_archives: bool = True, *,
           season: str = "beta", season_end: int | None = None, items: Path | None = None) -> dict:
     collection = collection_dir(data, season)
@@ -352,15 +379,17 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
         if p.get("guild"):
             guild_members[p["guild"]].append(login)
     guild_rows = []
+    limits = {}
     for g, info in guilds.items():
         if not info.get("members"):  # a guild without members has no page of its own, only boss wins (`guild_boss`)
             continue
         members = guild_members.get(g, [])
+        limit, limits[g] = first_kill_limit(info.get("active") or 0, ((m, players[m]) for m in members))
         active_gear = [players[m]["gs"] for m in members
                        if players[m].get("active") and players[m].get("gs") is not None]
         gear_series = [[r[0], r[4]] for r in h.guilds.get(g, []) if r[4] is not None]
         treasury_series = [[r[0], r[1]] for r in h.guilds.get(g, []) if r[1] is not None]
-        guild_rows.append({"login": g, **info, "day": change(gear_series, now, DAY),
+        guild_rows.append({"login": g, **info, "limit": limit, "day": change(gear_series, now, DAY),
                            "week": change(gear_series, now, 7 * DAY),
                            "treasury_week": change(treasury_series, now, 7 * DAY),
                            "avg_gear": rounded(statistics.mean(active_gear), 1) if active_gear else None,
@@ -415,6 +444,7 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
                "stat_curves": fightstats.stat_curves(h.fights, h.fightx, now, boss_rec=boss_rec),
                "win_odds": fightstats.win_odds(h.fights, h.fightx, now, boss_rec=boss_rec),
                "first_kills": state.get("first_kills", []),
+               "open_boss": open_boss(state.get("bosses")),
                "channels": state.get("channels", {}),
                "channel_stats": channel_stats(h, state, summary_stats["channels"]),
                "guild_boss": {"guilds": len(guilds), "wins": sum(g.get("boss_wins") or 0 for g in guilds.values()),
@@ -426,6 +456,7 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
 
     target = prepare_output(out, summary, items)
     (target / "p").mkdir()
+    write(target / "limits.json", limits)
     write(target / "players.json", [
         [login, p.get("name") or login, p["gs"], p.get("guild"), bool(p.get("active")),
          day.get(login), details.get(login, {}).get("cls"), details.get(login, {}).get("spec")]

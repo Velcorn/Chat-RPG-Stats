@@ -42,6 +42,13 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 | 0.45.10 | 2026.10.15 |
 | 0.45.9 | 2026.10.15 |
 
+## 2026.12.22 (22.12.2026)
+
+### Neu
+
+- Auf der Gildenseite zeigt "Grenze für den Welterst-Sieg", welche Mindest-Kampfkraft du beim Beschwören setzen
+  kannst, wenn alle, 90 %, 75 % oder 50 % der Stärksten da sind. Die aufklappbare Mitgliederliste markiert jede Grenze.
+
 ## 2026.12.19 (19.12.2026)
 
 ### Geändert

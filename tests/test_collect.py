@@ -12,6 +12,7 @@ from unittest import mock
 
 from test_pipeline import member, snap
 
+import build
 import collect
 
 
@@ -486,6 +487,16 @@ class Season1Tests(unittest.TestCase):
         site = FakeSite(s1_answers(**{f"/api/leaderboard?by={b}&limit=100": rows for b in collect.BOARD_FIELDS},
                                    **{f"/api/players/p{i:03}": S1_PROFILE for i in range(len(rows))}))
         self.assertEqual(len(collect.snapshot(site, [], prev={})["watch"]), collect.TOP_READS)
+
+    def test_a_boss_is_open_until_any_guild_beat_it(self):
+        def page(*rows):
+            return {"boss": {"bosses": [{"name": n, "nextRecommendedGear": r, "highestWon": w} for n, r, w in rows]}}
+        got = collect.bosses_state([page(("Mel", 470, 1), ("Kok", 720, 0), ("Zeit", 880, 0)),
+                                    page(("Mel", 470, 0), ("Kok", 720, 1), ("Zeit", 880, 0)), {"boss": None}])
+        self.assertEqual(list(got.items()), [("Mel", [470, True]), ("Kok", [720, True]), ("Zeit", [880, False])])
+        self.assertEqual(build.open_boss(got), ["Zeit", 880])
+        self.assertIs(build.open_boss({"Mel": [470, True]}), False)
+        self.assertIsNone(build.open_boss(None))
 
     def test_a_guild_keeps_its_buildings_and_tax(self):
         page = {"guild": {"name": "Karni", "tax": "1 Gold 5 Silber"}, "members": [],

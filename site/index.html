@@ -1981,7 +1981,7 @@ function limitRoster(members, steps, pages) {
   return box;
 }
 
-function firstKillLimitCard(g, boss) {
+function firstKillLimitCard(g, boss, link = false) {
   const { need, steps } = g.limit;
   const details = el("details", { class: "fold" }, el("summary", {}, "Mitglieder nach Kampfkraft"));
   details.addEventListener("toggle", async () => {
@@ -2003,7 +2003,7 @@ function firstKillLimitCard(g, boss) {
       { label: "Mindest-Kampfkraft", short: "Mindest-KK", num: true, get: (r) => fmtInt(r[1]) },
       { label: "Mitglieder ab dieser Kampfkraft", short: "Mitglieder ab KK", num: true, get: (r) => fmtInt(r[2]) }], steps),
     el("p", { class: "note" }, `Solange ein Boss noch nirgends besiegt ist, muss ein Viertel der aktiven Gilde antreten, mindestens fünf (hier ${fmtInt(need)} von ${fmtInt(g.active)}). Sonst zieht der Boss ab. Die Grenze ist die Kampfkraft, ab der gerade genug Mitglieder übrig bleiben. Ob die Gruppe den Boss schafft, sagt sie nicht.`),
-    details));
+    details, link ? el("a", { href: "#/kaempfe/grenze" }, "Grenze für besiegte Bosse") : null));
 }
 
 function viewGuild(s, login) {
@@ -2017,7 +2017,7 @@ function viewGuild(s, login) {
       tile("Mitglieder", fmtInt(g.members), `${fmtInt(g.active)} aktiv (${pct(g.active, g.members)})`),
       tile("Ø Ausrüstungswert", fmtDec(g.avg_gear, 1), "aktive Mitglieder"),
       tile("Bosse", `${fmtInt(g.boss_wins)} Siege`, count(g.boss_losses, "Niederlage", "Niederlagen"))),
-    !s.season?.archived && g.limit && s.open_boss !== false ? firstKillLimitCard(g, s.open_boss) : null,
+    !s.season?.archived && g.limit && s.open_boss !== false ? firstKillLimitCard(g, s.open_boss, s.boss_limits?.length) : null,
     el("div", { class: "grid two" },
       chartCard("Kasse", g.series.map((r) => [r[0], r[1]]), { fmt: fmtSilver, until: s.generated }),
       chartCard("Aktive Mitglieder", g.series.map((r) => [r[0], r[3]]), { until: s.generated })),
@@ -2452,7 +2452,72 @@ function fightComparison(s) {
     el("p", { class: "note" }, "* Unter fünf Kämpfe. Silber je erfasster Abrechnung, auch Verluste und Gefallene. Beute zeigt den Anteil der Berechtigten mit mindestens einem nicht garantierten Stück. In Klammern steht die jeweilige Zahl der Teilnahmen. Fehlende Daten zählen nicht als null."), box);
 }
 
+function limitEstimate(boss) {
+  if (!boss.best) return [card("Mindest-Kampfkraft", boss.sample < 3
+    ? "Noch zu wenige Kämpfe für eine Schätzung"
+    : "Für eine Schätzung müssen mindestens 100 aktive Spieler eine bekannte Kampfkraft haben.")];
+  const [limit, players, , band] = boss.best;
+  const labels = { sure: "ziemlich sicher", open: "machbar, aber offen", risky: "riskant" };
+  const eligible = (n) => count(n, "aktiver Spieler", "aktive Spieler") + " ab dieser Grenze";
+  const slider = el("input", { type: "range", min: 0, max: boss.steps.at(-1)[0], step: 10, value: limit, "aria-label": "Eigene Grenze" });
+  const chosen = el("strong");
+  const result = el("output", { "aria-live": "polite" });
+  function update() {
+    const [x, n, ratio] = boss.steps[slider.value / 10];
+    chosen.textContent = fmtInt(x);
+    const rating = ratio >= 1.10 ? "sure" : ratio >= 1 ? "open" : "risky";
+    result.textContent = `${fmtDec(100 * ratio)} % der Empfehlung - ${labels[rating]}${x < boss.tried ? ", aber so niedrig zuletzt nicht versucht" : ""} - ${eligible(n)}`;
+  }
+  slider.addEventListener("input", update);
+  update();
+  return [
+    tile("Mindest-Kampfkraft", limit ? fmtInt(limit) : "keine Grenze nötig", `${labels[band]} - ${eligible(players)}`),
+    band === "sure" ? null : el("p", { class: "note" }, "Mit den heutigen Spielern erreicht keine Grenze mit mindestens 100 Aktiven den sicheren Bereich."),
+    card("Eigene Grenze", el("div", { class: "grid" }, el("div", { class: "lapse-ctl" }, chosen, slider), result,
+      el("p", { class: "note" }, "Schätzung aus den aktiven Spielern ab dieser Kampfkraft und den letzten Kämpfen gegen den Boss. Empfohlen wird keine Grenze unter der niedrigsten, die zuletzt versucht wurde. Wer wirklich kommt, Met und Tränke verschieben sie, meist um etwa 4 %. Ab 110 % der Empfehlung wurden im Test 58 von 61 Kämpfen gewonnen, zwischen 100 und 110 % 24 von 33, darunter 10 von 19 (Stand 22.12.2026).")))];
+}
+
+function bossFights(boss) {
+  if (!boss.fights.length) return el("p", { class: "note" }, "Für eine Einschätzung der Siegchance gibt es noch keine Kämpfe.");
+  return card(`Letzte Kämpfe gegen ${boss.name}`, el("div", { class: "scroll" }, table([
+    { label: "Ende", get: (r) => r[0] == null ? "-" : fmtTime(r[0]) },
+    { label: "Kanal", get: (r) => (r[1] ? "#" + r[1] : "-") + (r[8] ? " (nur Gilde)" : "") },
+    { label: "Grenze", num: true, get: (r) => r[2] === 0 ? "keine" : fmtInt(r[2]) },
+    { label: "Teilnehmer", num: true, get: (r) => fmtInt(r[3]) },
+    { label: "Gruppenstärke", num: true, get: (r) => fmtDec(r[5]) },
+    { label: "% der Empfehlung", num: true, get: (r) => r[6] == null ? "-" : fmtDec(100 * r[6]) + " %" },
+    { label: "Ergebnis", get: (r) => r[7] == null ? "-" : r[7] ? "Sieg" : "Niederlage" },
+  ], boss.fights)));
+}
+
+function viewLimits(s) {
+  const bosses = s.boss_limits;
+  const picker = (label, rows) => el("select", { class: "cmp pick", "aria-label": label },
+    rows.map((r, i) => el("option", { value: i }, r.name)));
+  const bossPick = picker("Boss", bosses);
+  bossPick.selectedIndex = Math.max(0, bosses.findLastIndex((b) => b.beaten));
+  const guildPick = picker("Gilde", s.guilds);
+  const body = el("div", { class: "grid" });
+  function render() {
+    const boss = bosses[bossPick.selectedIndex];
+    const parts = [];
+    if (boss.beaten) parts.push(...limitEstimate(boss));
+    else {
+      const guild = s.guilds[guildPick.selectedIndex];
+      parts.push(el("div", { class: "head" }, "Gilde", guildPick),
+        guild?.limit ? firstKillLimitCard(guild, [boss.name, boss.rec])
+          : el("p", { class: "note" }, "Zu wenige aktive Mitglieder mit bekannter Kampfkraft für eine Grenze."));
+    }
+    body.replaceChildren(...parts.filter(Boolean), bossFights(boss));
+  }
+  bossPick.addEventListener("change", render);
+  guildPick.addEventListener("change", render);
+  render();
+  return [el("div", { class: "head" }, el("h1", {}, "Grenze für den Boss"), bossPick), body];
+}
+
 function viewFights(s, sub) {
+  if (sub === "grenze") return viewLimits(s);
   const since = s.since ? el("p", { class: "note" }, `Erfasst seit ${fmtSince(s.since)}.`) : null;
   if (sub === "vergleich" && s.comparisons) return [fightComparison(s)];
   if (sub === "kraft") return [eraBar(s), ...viewPower(s)];
@@ -4353,7 +4418,7 @@ const SECTIONS = {
             dropdown: true },
   spiel: { subs: () => [["regeln", "Regeln"], ...(isBetaView() ? [["hoechstwerte", "Höchstwerte"], ["formen", "Formen"], ["spezial", "Spezialitems"], ["verbessern", "Verbessern"]] : [["klassen", "Klassen"], ["talente", "Talente"], ["ruestung", "Rüstung"], ["stufen", "Stufen"], ["gegenstaende", "Gegenstände"], ["formen", "Formen"]])],
            alias: { aenderungen: "regeln", ausruestung: "hoechstwerte", maximum: "hoechstwerte" }, render: viewGame },
-  kaempfe: { subs: (s) => [...(s.comparisons ? [["vergleich", "Vergleich"]] : []), ["uebersicht", "Statistik"], ["kraft", "Kampfkraft"], ["auszahlung", "Auszahlung"], ["beute", "Beute"], ["letzte", "Letzte Kämpfe"]],
+  kaempfe: { subs: (s) => [...(s.comparisons ? [["vergleich", "Vergleich"]] : []), ["uebersicht", "Statistik"], ["kraft", "Kampfkraft"], ...(s.boss_limits?.length ? [["grenze", "Grenze"]] : []), ["auszahlung", "Auszahlung"], ["beute", "Beute"], ["letzte", "Letzte Kämpfe"]],
              render: viewFights },
 };
 async function initSeasons() {

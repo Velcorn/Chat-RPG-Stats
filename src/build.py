@@ -20,6 +20,7 @@ import collect
 import fightstats
 from fightstats import SPEC_ROLES
 from finale import abspann, finale
+from limits import boss_limits
 from observed import observed
 from progress import progress
 from seasons import BETA_END, COLLECTIONS, collection_dir
@@ -46,6 +47,7 @@ class History:
     def __init__(self, records):
         self.gs: dict[str, list] = defaultdict(list)         # login -> [[t, gear score], ...] (only changes)
         self.power: dict[str, list] = defaultdict(list)      # login -> [[t, Kampfkraft], ...] (only changes)
+        self.active: dict[str, list] = defaultdict(list)
         self.guild: dict[str, list] = defaultdict(list)      # login -> [[t, guild login or None], ...]
         self.details: dict[str, list] = defaultdict(list)    # login -> [[t, {atk, def, sup, silver, quests}], ...]
         self.items: dict[str, list] = defaultdict(list)      # login -> [[t, items], ...]
@@ -90,6 +92,8 @@ class History:
                 self.runs += 1
                 self.requests = rec.get("req", self.requests)
             for login, p in rec.get("players", {}).items():
+                if "active" in p:
+                    put(self.active[login], t, p["active"])
                 for series, key in ((self.gs, "gs"), (self.power, "gear"), (self.guild, "guild")):
                     if key in p and (p[key] is not None or key == "guild"):  # a record only has changed fields
                         put(series[login], t, p[key])
@@ -419,6 +423,7 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
     loot_rows = fightstats.loot_rows(h.fights, h.fightx)
     summary_stats = fightstats.fight_stats(h.fights, h.fightx, now, boss_rec=boss_rec)
     if season == "season1":
+        summary["boss_limits"] = boss_limits(state, h, value_at)
         summary_stats["specs"] = fightstats.spec_rows(h.fights, h.fightx, now)
     summary |= {"load": {"per_run": h.requests,
                         "runs_per_day": collect.RUNS_PER_DAY},

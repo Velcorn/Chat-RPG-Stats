@@ -48,6 +48,9 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 
 - Auf der Gildenseite zeigt "Grenze für den Welterst-Sieg", welche Mindest-Kampfkraft du beim Beschwören setzen
   kannst, wenn alle, 90 %, 75 % oder 50 % der Stärksten da sind. Die aufklappbare Mitgliederliste markiert jede Grenze.
+- Unter "Kämpfe > Grenze" siehst du die letzten Kämpfe gegen einen Boss und kannst ausprobieren, welche
+  Mindest-Kampfkraft für einen Sieg reichen dürfte. Bei unbesiegten Bossen kannst du deine Gilde auswählen
+  und die Grenze für den Welterst-Sieg nachsehen.
 
 ## 2026.12.19 (19.12.2026)
 

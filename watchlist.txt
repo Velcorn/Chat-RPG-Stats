@@ -21,6 +21,7 @@ fireworker2k
 # --- Top 100 (automatisch, bitte hier nichts eintragen) ---
 rayofthedark
 kleinescupcake
+anonymenichtraucher
 nitram272
 mprostacks
 madeinabyss
@@ -118,4 +119,3 @@ joelzhsk
 xlunacrysis
 urielsama
 jannickv4
-kamutron

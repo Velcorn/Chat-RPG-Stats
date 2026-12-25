@@ -13,3 +13,4 @@
 {"t":1798185964,"players":{"mikaister":{"gear":290}},"req":12}
 {"t":1798186044,"players":{"aurorathebrave":{"gs":593},"b3rgfest":{"gs":565}},"details":{"b3rgfest":{"attrs":[0,0,285,235,45],"ilvl":56,"life":594,"sv":42},"aurorathebrave":{"silver":1157,"attrs":[0,271,0,230,92],"ilvl":57,"life":572,"sv":58}},"req":28,"part":"profiles"}
 {"t":1798186263,"players":{"starfire0202":{"gear":522}},"guilds":{"tolkin":{"gear":346187},"kiba":{"gear":47542}},"req":12}
+{"t":1798186344,"players":{"baarstar":{"gs":516},"balduinred":{"gs":402},"baitsuu":{"gs":587}},"details":{"baitsuu":{"attrs":[0,263,0,234,90],"ilvl":56,"life":612,"sv":58},"baarstar":{"attrs":[186,0,0,182,148],"ilvl":48,"life":500,"sv":71},"balduinred":{"silver":2519,"attrs":[152,0,0,140,110],"ilvl":40,"life":416}},"req":28,"part":"profiles"}

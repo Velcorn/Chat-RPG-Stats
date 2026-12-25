@@ -311,3 +311,4 @@
 {"t":1798230361,"players":{"brogeniuss":{"gear":623},"der_hopfenheld":{"name":"der_hopfenheld"},"tafka_e":{"gear":472}},"guilds":{"karni":{"gear":432438},"kiba":{"gear":47556}},"req":12}
 {"t":1798230433,"players":{"urielsama":{"gs":577}},"req":28,"part":"profiles"}
 {"t":1798230665,"details":{"kingdexx":{"silver":3557}},"req":12}
+{"t":1798230750,"players":{"urosorg":{"gs":554},"vannepfanne":{"gs":449}},"details":{"urosorg":{"silver":2114,"attrs":[205,0,0,195,154],"ilvl":53,"life":526,"sv":70},"vannepfanne":{"silver":4210,"attrs":[0,0,235,177,37],"ilvl":47,"life":504,"sv":36}},"req":28,"part":"profiles"}

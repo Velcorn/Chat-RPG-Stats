@@ -227,3 +227,4 @@
 {"t":1798217762,"players":{"frissdiekatz":{"gear":346}},"guilds":{"sola":{"gear":79920}},"req":12}
 {"t":1798217840,"players":{"paeddeus":{"gs":45}},"details":{"p0rschi":{"silver":435},"paeddeus":{"attrs":[0,21,0,17,7],"ilvl":4,"life":138,"sv":9}},"req":28,"part":"profiles"}
 {"t":1798218062,"details":{"kimraskor94":{"silver":5405}},"guilds":{"tolkin":{"treasury":537},"karni":{"treasury":62008},"sola":{"treasury":34612},"kiba":{"treasury":2936},"broeki":{"treasury":45408},"wafebreaker":{"treasury":38849}},"req":12}
+{"t":1798218141,"players":{"parkwayryze":{"gs":107},"papavonbaer":{"gs":620}},"details":{"papavonbaer":{"silver":1919,"attrs":[219,0,0,244,157],"life":624},"patheticpancake":{"silver":1209},"parkwayryze":{"silver":432,"attrs":[0,50,0,41,16],"ilvl":12,"life":182,"sv":19},"pazuischemacht":{"silver":599}},"req":28,"part":"profiles"}

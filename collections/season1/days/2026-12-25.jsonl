@@ -299,3 +299,4 @@
 {"t":1798228566,"req":12}
 {"t":1798228648,"players":{"thorbleron":{"gs":433}},"details":{"thorbleron":{"attrs":[0,213,0,166,54],"ilvl":47,"life":446}},"req":28,"part":"profiles"}
 {"t":1798228865,"guilds":{"karni":{"treasury":58404},"sola":{"treasury":34117},"kiba":{"treasury":2582},"broeki":{"treasury":45039},"wafebreaker":{"treasury":38687}},"req":12}
+{"t":1798228961,"players":{"tmoor204":{"gs":623},"tobiascaged":{"gs":118}},"details":{"tmblackcoke":{"silver":8229},"tmoor204":{"silver":1067,"attrs":[221,0,0,238,164],"life":612},"tobiascaged":{"silver":26,"attrs":[47,0,0,42,29],"ilvl":12,"life":202,"sv":30}},"req":28,"part":"profiles"}

@@ -270,3 +270,4 @@
 {"t":1798224148,"players":{"simheld":{"gs":481}},"details":{"simheld":{"silver":644,"attrs":[180,0,0,176,125],"ilvl":44,"life":488}},"req":28,"part":"profiles"}
 {"t":1798224361,"players":{"godlykxrma":{"name":"godlykxrma","gear":0,"donated":0,"active":false,"guild":"tolkin","joined":"2026-12-25T18:42:50.102Z"}},"guilds":{"tolkin":{"members":1483},"karni":{"treasury":60804}},"req":12}
 {"t":1798224441,"players":{"skewdn":{"gs":361}},"details":{"skewdn":{"silver":17,"attrs":[0,170,0,133,58],"ilvl":38,"life":372}},"req":28,"part":"profiles"}
+{"t":1798224660,"players":{"meteorklette":{"gear":462}},"guilds":{"tolkin":{"gear":346710}},"req":12}

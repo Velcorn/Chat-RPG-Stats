@@ -267,3 +267,4 @@
 {"t":1798223763,"players":{"daskobar":{"gear":664},"normaninov":{"gear":520},"depresteve":{"gear":572}},"guilds":{"tolkin":{"gear":346700},"sola":{"gear":79845}},"req":12}
 {"t":1798223847,"players":{"shoplifterbrk":{"gs":468}},"details":{"silberloewe_1":{"silver":1176},"shoplifterbrk":{"silver":9421,"attrs":[0,222,0,176,70],"life":452,"sv":52},"silentkrieger":{"silver":543}},"req":28,"part":"profiles"}
 {"t":1798224064,"details":{"creava":{"silver":7962}},"req":12}
+{"t":1798224148,"players":{"simheld":{"gs":481}},"details":{"simheld":{"silver":644,"attrs":[180,0,0,176,125],"ilvl":44,"life":488}},"req":28,"part":"profiles"}

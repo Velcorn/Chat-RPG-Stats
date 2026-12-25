@@ -327,3 +327,4 @@
 {"t":1798232461,"players":{"frenzke":{"gear":562},"zamedark":{"gear":265}},"guilds":{"tolkin":{"gear":346812},"karni":{"treasury":57181,"gear":432446},"sola":{"treasury":33952},"kiba":{"treasury":2482},"broeki":{"treasury":44916},"wafebreaker":{"treasury":38633}},"req":12}
 {"t":1798232537,"players":{"xcaptnbigbananaa":{"gs":482}},"details":{"xer_xes":{"silver":355},"xchanderix":{"life":530},"xcaptnbigbananaa":{"silver":8428,"attrs":[0,229,0,196,57],"ilvl":46,"life":492,"sv":46}},"req":28,"part":"profiles"}
 {"t":1798232773,"req":12}
+{"t":1798232852,"req":28,"part":"profiles"}

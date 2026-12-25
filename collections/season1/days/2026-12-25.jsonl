@@ -233,3 +233,4 @@
 {"t":1798218658,"req":12}
 {"t":1798218734,"players":{"pixelbreit":{"gs":506}},"details":{"pitti_pinguin":{"silver":1520},"pixelbreit":{"silver":6,"attrs":[0,0,251,215,40],"ilvl":48,"life":548,"sv":38}},"req":28,"part":"profiles"}
 {"t":1798218961,"players":{"th2clemonh":{"gear":654},"gamergator_":{"name":"gamergator_"}},"guilds":{"karni":{"gear":432301}},"req":12}
+{"t":1798219037,"players":{"platzir":{"gs":561},"portgasd_jp":{"gs":499}},"details":{"platzir":{"attrs":[0,0,279,235,47],"ilvl":54,"life":594,"sv":43},"portgasd_jp":{"attrs":[0,229,0,194,76],"life":526,"sv":54}},"req":28,"part":"profiles"}

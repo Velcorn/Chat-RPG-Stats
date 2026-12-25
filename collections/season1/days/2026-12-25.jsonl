@@ -226,3 +226,4 @@
 {"t":1798217545,"details":{"oochaosgoodoo":{"silver":280},"p00r_":{"silver":335,"cls":"PRIESTER","spec":"HEILIG","attrs":[0,0,4,3,0],"life":118}},"req":28,"part":"profiles"}
 {"t":1798217762,"players":{"frissdiekatz":{"gear":346}},"guilds":{"sola":{"gear":79920}},"req":12}
 {"t":1798217840,"players":{"paeddeus":{"gs":45}},"details":{"p0rschi":{"silver":435},"paeddeus":{"attrs":[0,21,0,17,7],"ilvl":4,"life":138,"sv":9}},"req":28,"part":"profiles"}
+{"t":1798218062,"details":{"kimraskor94":{"silver":5405}},"guilds":{"tolkin":{"treasury":537},"karni":{"treasury":62008},"sola":{"treasury":34612},"kiba":{"treasury":2936},"broeki":{"treasury":45408},"wafebreaker":{"treasury":38849}},"req":12}

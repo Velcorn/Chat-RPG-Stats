@@ -227,3 +227,4 @@
 {"t":1798304161,"req":12}
 {"t":1798304241,"players":{"relaxos_raichu":{"gs":566},"rentner_bill":{"gs":419}},"details":{"relaxos_raichu":{"silver":205,"attrs":[0,0,279,241,46],"life":594},"rentner_bill":{"silver":7271,"attrs":[0,205,0,162,52],"ilvl":42,"life":424,"sv":44}},"req":28,"part":"profiles"}
 {"t":1798304460,"req":12}
+{"t":1798304567,"details":{"roambird":{"silver":9067}},"req":28,"part":"profiles"}

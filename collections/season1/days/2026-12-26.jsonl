@@ -261,3 +261,4 @@
 {"t":1798309261,"players":{"bloodii_":{"gear":303},"xer_xes":{"gear":568},"elayla_hrtmt":{"name":"elayla_hrtmt"}},"guilds":{"tolkin":{"gear":347758},"karni":{"gear":432961}},"req":12}
 {"t":1798309340,"req":28,"part":"profiles"}
 {"t":1798309560,"players":{"schlachtwerk":{"gear":449},"dawn341":{"gear":472},"heisenhill":{"gear":427}},"guilds":{"tolkin":{"gear":347769},"karni":{"gear":432967},"sola":{"gear":79896}},"req":12}
+{"t":1798309635,"players":{"strenblume":{"gs":572}},"details":{"strenblume":{"silver":369,"attrs":[0,269,0,238,65],"life":594},"sturbrand":{"silver":1799},"stonekuno":{"silver":5880}},"req":28,"part":"profiles"}

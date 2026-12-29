@@ -7,8 +7,9 @@
 
 Inoffizielle Statistikseite für das Twitch-Chat-RPG [rpg.sola.rip](https://rpg.sola.rip): Ranglisten und Aufsteiger,
 Gilden im Vergleich, Kämpfe mit Auszahlung, Beute und Met, Klassen, Talente und Stufen, dazu eine Seite pro Spieler mit
-Verlauf, Prognose und Vergleich mit ähnlich starken Spielern. Frühere Saisons (die Beta) bleiben als Archiv im
-Saisonmenü oben rechts.
+Verlauf, Prognose und Vergleich mit ähnlich starken Spielern. Unter **Ranglisten > Zeitvergleich** stehen zwei Tage
+direkt nebeneinander (Bewegung, Neu- und Aussteiger), und viele Tabellen lassen sich als CSV-Datei laden. Frühere
+Saisons (die Beta) bleiben als Archiv im Saisonmenü oben rechts.
 
 **Zur Seite: <https://velcorn.github.io/Chat-RPG-Stats/>**
 
@@ -30,7 +31,7 @@ Anmeldung zeigt: Rangliste, Gilden, Spielerseiten, Kampfarchiv, Kanäle und Rege
 an und schreibt nichts in den Chat. Gespeichert werden Werte und ihre Änderungen (Ausrüstungswert, Stufe, Spenden), nie
 die einzelnen Quests oder Kämpfe eines Spielers mit Zeit und Kanal; Kämpfe zählen nur als Summen. Besucher lesen nur
 fertige Dateien, die Zahl der Anfragen ans Spiel steht im Seitenfuß. Ausnahme: Die Tabelle Spiel > Formen zeigt Werte
-von Gegenständen, die die Community zusammengetragen hat (nur Werte, ohne Preise, Namen und Zeiten). Sie wird seit dem 15.12.2026 nicht mehr aktualisiert.
+von Gegenständen, die die Community zusammengetragen hat (nur Werte, ohne Preise, Namen und Zeiten). Sie wird seit dem 15.12.2026 nicht mehr aktualisiert. Die Kampfkraft-Rangliste zählt nur Spieler, die aktuell in einer Gilde stehen; ihre Werte stammen von den Gildenseiten des Spiels.
 
 Welche Anfragen genau, wie gerechnet wird (Rang, Tempo, Prognose, Vergleich) und wie die Daten liegen:
 [docs/funktionsweise.md](docs/funktionsweise.md).

@@ -171,10 +171,10 @@ Reisemarken, Heimatbonus, Ruhebonus, Klassenwechsel, Sets und Bossbelohnungen. U
 - **Saisons und Archiv** (`#/saison`, Saisonauswahl oben rechts): Während der Saison öffnet sich der aktuelle Bericht als Seite. Nach Saisonende öffnet sich der Bericht als Film (`#/saison/abspann`, `viewAbspann` und `AB_SCENES` in `site/index.html`; jede Szene baut ihren Knoten einmal und zeichnet mit `update(p)`, der Spieler stellt Pause, Tempo ½/1/2/4, "Auto weiter" und Sprung zwischen den Kapiteln; `?kapitel=race` oder `?kapitel=race:0.5` startet beim Kapitel, im Test auch halb durch). Die Daten kommen aus `summary.abspann` (`finale.abspann`: `overtakes` Wechsel des ersten Platzes je Tag, davon bei gleichem Wert (Silber entschied) und die längste Serie; `growth` Zuwachs des höchsten Werts je Tag und die Tage mit Regeländerungen; `builds` Mittel der Anteile von Angriff, Verteidigung und Unterstützung je drei Tage aus den bekannten Aufteilungen, ab 30 Spielern; `guilds` Durchschnittswert der aktiven Mitglieder je Gilde ab 10 aktiven, auf 90 Punkte ausgedünnt), aus `toplapse.json` (Rennen, Zeitkapsel), `timelapse.json` (Platz 100) und dem Bericht (`finale`, `board`). Was das Spiel im eigenen Abspann zeigt, wiederholt die Seite nicht. Archive ohne `abspann`, und wer reduzierte Bewegung eingestellt hat, sehen den Bericht als Seite (`#/saison/seite`). Im Rennen zeigt das letzte Bild Rang, Wert und das Silber des letzten Laufs (`s.board`). Dein Abspann (`#/abspann/<login>`, `viewMyAbspann`, derselbe Spieler `abPlayer`) nimmt `p/<login>.json`: Ausrüstungswert (`series.gear`), das Feld aus `timelapse.json` (Median und beste 10 % der aktiven Spieler), den Rang in den Top 100 (`series.rank`, ohne die Zeiten außerhalb), die Aufteilung `split` neben dem Mittel der Klasse (`peers.cls.med`) und das Silber (`series.silver`, nur für Top 100 und Beobachtungsliste); Kapitel ohne Daten fallen weg. Er läuft nur für erfasste Spieler. Der Bericht als Seite: "Aktueller Saisonbericht" zeigt den laufenden Zwischenstand. Der Bericht ist seit 2026.10.25 wie ein Abspann von oben nach unten aufgebaut (`summary.json` -> `finale`, `src/finale.py`; ältere Archive ohne `finale` zeigen die kurze Fassung): das Podium (Platz 1 bis 3, auf dem Desktop mit Platz 1 in der Mitte); "Der Weg an die Spitze" mit dem Verlauf des höchsten Ausrüstungswerts, wer ihn als Erster erreicht hat (`first`, aus den Verläufen des Ausrüstungswerts) und wer ihn wie lange hielt (`alt`/`first_alt`: der zweite Höchstwert 680 (`finale.ALT_MAX`, ein Aufbau mit Zweihandwaffe) und wer ihn zuerst erreichte; `now` zählt Spieler auf beiden Werten; `holders`: Stunden, in denen der Spieler auf Platz 1 der Rangliste stand, ohne die Sperrstunde (`finale.open_hours` nach der Spielzeit aus den Regeln, Berliner Zeit, `History.window` mit jeder Änderung); bei gleichem Wert ordnet das Silber, ein geteilter Wert teilt die Spitze also nicht; die längste zusammenhängende Phase und die Zahl aller Halter stehen noch in den Daten, die Seite zeigt sie nicht; gemessen bei jedem Sammellauf (alle 5 bis 15 Minuten; `History.leader` hält jeden Wechsel des ersten Platzes, die Zeit bis zum nächsten Wechsel gehört dem Halter) ab 12 Stunden nach `GEAR_SINCE`, davor zählte die Rangliste Kampfkraft); "Rekorde" (`records`: größte Spender und höchste Kampfkraft laut Gildenseiten; der größte Zuwachs fiel weg, ihn führten späte Einsteiger an); "Die Saison in Zahlen" (Spieler, Kämpfe, Bosssiege aller Gilden (`guild_boss`: der Sammler liest auch eine Gilde ohne Mitglieder, solange sie eine Kasse hat; sie steht nicht in `guilds` und hat keine Seite, ihre Siege und Niederlagen zählen nur hier), Gespendetes und der Verlauf von Platz 100 als Einstiegshürde); "Das Podium" in Gold, Silber und Bronze; "Das Gildenfinale" (die Kacheln des Gildenvergleichs, also Durchschnitte je Mitglied, mit einer Tabelle); die Saisonmomente; Dauer, Platz 1, höchster Ausrüstungswert und aktive Spieler stehen in diesen Teilen; teilbare Abschlusskarten für Rangliste, Bosskämpfe, stärkste Gilde und den im Browser als "Das bin ich" gemerkten Spieler; Verlauf von Ausrüstungswert und Rang dieses Spielers (ohne Auswahl der aktuelle Erste); erste Gildensiege als Meilensteine; Top 10; bei einem Archiv der Vergleich mit der laufenden Saison, beim laufenden Bericht mit dem jüngsten Archiv. Die Auswahl von "Beta" setzt `?s=beta`. Ranglisten, Gilden, Kämpfe und Kataloge verwenden die eingefrorenen Dateien dieses Archivs. Ohne `s` in der URL wählt `DEFAULT_SEASON` in `site/index.html` (seit 09.12.2026 `"current"`) die aktuelle Saison; `?s=current` tut das ausdrücklich. Höchstwerte, Formen, Spezialitems und Verbessern beschreiben die Gegenstände der Beta und stehen nur im Archiv. Geteilte Spielerlinks enthalten die Saison ausdrücklich. `src/archive.py --data data --id beta --label "Beta"` baut das Beta-Archiv aus dem Datencommit `c570cce3`, dem ersten Sammelstand mit dem letzten Bosssieg. Es baut den letzten Stand neu, versieht dessen `summary.json` mit Beginn, Ende und Archivkennung, kopiert alle erzeugten öffentlichen Dateien unveränderlich nach `data/seasons/<id>/` und ergänzt `data/seasons.json`. Es überschreibt nie ein vorhandenes Archiv. Die rohen Tagesdateien bleiben erhalten. `src/build.py` kopiert den Index und die Archive danach in jedes Pages-Artefakt. Das Archivieren verändert den Sammlerstand nicht.
 
 - **Ranglisten** (`#/rangliste/...`): `ausruestungswert` (Standard, die Rangliste des Spiels, `by=gear`, Top 100, mit ATK, DEF und SUP je Spieler; seit 0.31.0 gibt es die Karte "Rollen in der Top 100" (seit 0.34.1 auf der Startseite zwischen Top 5 / Gilden und der Verteilung der Ausrüstungswerte, vorher über dieser Rangliste): je Top 10, 25, 50 und 100 ein Balken mit dem Anteil Schildträger, Kämpfer und Unterstützer, gelesen am größten Wert der Ausrüstung (DEF, ATK oder SUP; bei Gleichstand gilt der erste in dieser Reihenfolge ATK, DEF, SUP), denn welche Rolle ein Spieler im Kampf wählt, nennt das Spiel nicht; gezählt werden die Spieler mit bekannter Verteilung, `summary.json` -> `top100.roles`),
-  `kampfkraft` (seit 0.22.0: die Top 100 aller erfassten Spieler nach der Kampfkraft, die ihre Gildenseiten nennen, mit der Veränderung in 24 Stunden aus dem Verlauf der Kampfkraft und dem Ausrüstungswert daneben; das Spiel ordnet nur nach dem Ausrüstungswert, die beiden Reihenfolgen weichen deutlich ab) und
+  `kampfkraft` (seit 0.22.0: die Top 100 der Spieler mit verifizierter Kampfkraft (aktuell in einer Gilde, der Wert von der Gildenseite; Spieler nur vom Spielbrett oder mit altem Wert nach einem Gildenwechsel fehlen), mit der Veränderung in 24 Stunden aus dem Verlauf der Kampfkraft (nur bewertet, wenn der Spieler am Vortag schon in einer Gilde stand) und dem Ausrüstungswert daneben; das Spiel ordnet nur nach dem Ausrüstungswert, die beiden Reihenfolgen weichen deutlich ab) und
   `aufsteiger`. Die Ranglisten Silber, Errungenschaften und Quests des Spiels zeigt die Seite seit 0.22.0 nicht mehr, sie stehen im Spiel genauso; der Sammler fragt nur noch `by=gear`.
   **Zwei Werte:** Die Gildenseiten des Spiels nennen für jedes Mitglied und für die Gilde die Kampfkraft (Ausrüstung plus Talente; beim Spieler mit Ausrüstungswert 328 und 32 Talentpunkten ist es 360). Sie ist als Maß für die Stärke unzuverlässig (Talente zählen mit), deshalb rechnet die Seite mit dem Ausrüstungswert, der Summe aus Angriff, Verteidigung und Unterstützung. Den gibt es nur für die Top 100 (Rangliste) und im Profil eines Spielers. Darum liest der Sammler zusätzlich einmal am Tag das Profil jedes aktiven Gildenmitglieds außerhalb der Top 100 (rund 3.300 Spieler, in Scheiben von etwa 55 je Lauf, der Reihe nach nach Namen; die Top 100 liefern den Wert schon, die Beobachtungsliste ebenso). Daraus kommen Rang, Verlauf, Tempo, Aufsteiger, Prognose, Gilden-Durchschnitt, Vergleich mit ähnlichen Spielern (jetzt für alle mit der Verteilung aus dem Profil) und die Spielerseiten. Die Grenze zur Top 100 ist der Ausrüstungswert des Spielers auf Platz 100. Nicht aktive Spieler werden nicht gelesen: sie haben keinen Ausrüstungswert, kommen weder in Rang und Suche noch in die Prognose und haben keine Spielerseite. Bis alle aktiven Spieler einmal gelesen sind (am ersten Tag nach der Umstellung), fehlen auch von ihnen einige im Rang, der dann zu gut ausfällt. Kampfkraft bleibt für die Summen der Gilden (Veränderung in 24 Stunden und 7 Tagen), als Zeile auf der Spielerseite und seit 0.22.0 als eigene Rangliste; die Kampfseiten vergleichen ohnehin die Kampfkraft der Gruppe mit der Empfehlung.
-- **Gilden** (`#/gilden/<Gilde>`): `vergleich` (Standard) stellt alle Gilden nebeneinander, sortiert nach dem durchschnittlichen Ausrüstungswert der Aktiven; Gilden mit weniger als 10 aktiven Mitgliedern stehen unten und gewinnen keine Kachel (zwei Mitglieder würden jeden Durchschnitt anführen). Die Kacheln nennen den Streamer-Namen der Gilde. Der Vergleich zeigt auch den Verlauf des Silbers in allen Gildenkassen der letzten 30 Tage (`economy`). Spalten: Mitglieder, durchschnittlicher Ausrüstungswert der Aktiven, Kasse und ihre Veränderung in 7 Tagen, Spenden, Bossiege und -niederlagen (die Veränderung der Gilde in 24 Stunden und 7 Tagen zeigt die Seite seit 0.45.8 nicht mehr: Sie schwankt mit den Wechseln der aktiven Spieler und sagt wenig; `day`/`week` stehen weiter in `summary.json`). Kacheln (seit 2026.10.25 nur noch Durchschnitte, damit nicht einfach die größten Gilden gewinnen): höchster Durchschnitt des Ausrüstungswerts, höchster Anteil aktiver Mitglieder, größte Kasse je Mitglied, meist gespendet je Mitglied; die Tabelle hat dazu die Spalten "Kasse je Mitglied" und "Gespendet je Mitglied". Unter der Tabelle stehen die ersten Siege der Gilden über jeden Boss, je Boss eine Zeile ohne Stufe, denn es gibt nur noch eine (`/api/guilds/first-kills`, eine Anfrage pro Tag); die Gildenseite nennt die der eigenen Gilde. Dazu eine Unterseite pro Gilde, der Tab trägt den Namen des Streamers, die Überschrift den vollen Gildennamen. Gebäude und Bosse der Gilden zeigt die Seite nicht (das Spiel zeigt sie auf seiner Gildenseite genauso).
+- **Gilden** (`#/gilden/<Gilde>`): `vergleich` (Standard) stellt alle Gilden nebeneinander, sortiert wie `summary.json` sie liefert: nach der offiziellen Gesamt-Kampfkraft der Gildenseite absteigend, bei Gleichstand nach der Kasse und dann dem Login (Season 1; das Beta-Archiv sortiert nur nach dem offiziellen Wert); Gilden mit weniger als 10 aktiven Mitgliedern stehen unten und gewinnen keine Kachel (zwei Mitglieder würden jeden Durchschnitt anführen). Die Kacheln nennen den Streamer-Namen der Gilde. Der Vergleich zeigt auch den Verlauf des Silbers in allen Gildenkassen der letzten 30 Tage (`economy`). Spalten: Mitglieder, durchschnittlicher Ausrüstungswert der Aktiven, Kasse und ihre Veränderung in 7 Tagen, Spenden, Bossiege und -niederlagen (die Veränderung der Gilde in 24 Stunden und 7 Tagen zeigt die Seite seit 0.45.8 nicht mehr: Sie schwankt mit den Wechseln der aktiven Spieler und sagt wenig; `day`/`week` stehen weiter in `summary.json`). Kacheln (seit 2026.10.25 nur noch Durchschnitte, damit nicht einfach die größten Gilden gewinnen): höchster Durchschnitt des Ausrüstungswerts, höchster Anteil aktiver Mitglieder, größte Kasse je Mitglied, meist gespendet je Mitglied; die Tabelle hat dazu die Spalten "Kasse je Mitglied" und "Gespendet je Mitglied". Unter der Tabelle stehen die ersten Siege der Gilden über jeden Boss, je Boss eine Zeile ohne Stufe, denn es gibt nur noch eine (`/api/guilds/first-kills`, eine Anfrage pro Tag); die Gildenseite nennt die der eigenen Gilde. Dazu eine Unterseite pro Gilde, der Tab trägt den Namen des Streamers, die Überschrift den vollen Gildennamen. Gebäude und Bosse der Gilden zeigt die Seite nicht (das Spiel zeigt sie auf seiner Gildenseite genauso).
   **Grenze für den Welterst-Sieg** (seit 2026.12.22, außerhalb des Archivs): Solange noch keine Gilde den Boss
   besiegt hat, dürfen nur Mitglieder der beschwörenden Gilde kämpfen. Damit der Boss bleibt, müssen mindestens
   `need = max(5, aufrunden(active / 4))` antreten. Dafür zählt die Gildenangabe `active`, auch wenn einzelne Werte fehlen.
@@ -336,6 +336,98 @@ Einmalig von Hand: liest die Berichte der Kämpfe der letzten gut sechs Tage noc
 nach dem Sieg um 18:13:12 Uhr). Für Season 1 ist kein Ende vorgegeben. Der Bau kann über `--season-end` einen
 Zeitpunkt in Unix-Sekunden verwenden. Sobald der Stand diesen Zeitpunkt erreicht, setzt der Bau in `summary.json`
 unter `season` die Felder `end` und `ended`. Danach zeigt die Saisonseite "Saison beendet" mit den Tagen bis zum Ende, die Spielerseite nennt die Karte "Endstand" ohne Tempo und Tage bis zu einem Rang, und die Fußzeile sagt, dass die Sammlung beendet ist. Der Sammler-Timer des Hosts ist abgeschaltet; die Seite bleibt auf dem letzten Stand stehen. Der Bericht "Als Seite lesen" (`viewSeason`) folgt den Kapiteln des Films (Podium, Weg an die Spitze mit den Wechseln, Wachstum und Bauweise aus `summary.abspann`, Rekorde, Zahlen, Gilden zum Schluss, erste Bosssiege) und benutzt nach dem Saisonende (`season.ended`) die Wörter des Rückblicks statt "aktuell".
+
+## Tagesstände und Saisondaten (Season 1)
+
+Der Bau von Season 1 (`--season season1`) schreibt zusätzlich `data/daily.json` und ergänzt `summary.json` und die
+Spielerprofile; Beta-Archive bleiben ohne diese Dateien und Schlüssel (nur Season 1 bekommt sie, wie `boss_limits`
+und `progress.json`).
+
+**Kampfkraft gilt als verifiziert, solange der Spieler in einer Gilde ist** (`guild` gesetzt und `gear` bekannt): der
+Wert stammt aus den Gildenseiten. Spieler ohne Gilde (bei ihnen ist der Wert der Ausrüstungswert der Rangliste) und
+Gilden-Austritte (der Stand behält die letzte Kampfkraft) bleiben aus jeder Kampfkraft-Rangliste und -Statistik
+heraus. Gleichstände ordnen Wert absteigend, Silber absteigend, Login aufsteigend.
+
+**`data/daily.json`** (`src/analytics.py`, `daily_snapshots`): ein Eintrag je Berliner Kalendertag mit mindestens
+einem Lauf, aufsteigend; `date` ist der Tag, `ts` der letzte Lauf des Tages, `runs` die Zahl der Kern-Läufe (die
+Profilhälfte zählt zum selben Lauf, die Nachträge `days/<Tag>-backfill.jsonl` nicht). Ein Tag ohne Lauf fehlt; der
+heutige, noch unvollständige Tag steht drin. Je Tag: `players` (bekannte Spieler, Aktive, mit bekanntem
+Ausrüstungswert, mit verifizierter Kampfkraft, mit bekannter Klasse und Spezialisierung und die Lücken), `aw_top`
+(die offizielle Rangliste des Tages, bis zu 100 Zeilen `[login, Wert, Klasse, Spezialisierung, Gilde, Stufe]`),
+`kk_top` (bis zu 100 verifizierte Kampfkraftwerte in der Reihenfolge oben), `aw_cutoff` und `kk_cutoff` (Wert von
+Platz 100, sonst null), `classes_active` und `specs_active` (aktive Spieler je Klasse bzw. Klasse/Spezialisierung;
+Unbekanntes zählt als `UNBEKANNT`, beide Summen sind exakt die Zahl der Aktiven), `cls_by_level` (aktive Spieler je
+Klasse und Stufe) und `guild_counts` (aktive Spieler je Gilde).
+
+**Gilden und Kampfkraft-Rangliste in `summary.json`:** Die Gildenliste steht in einer Reihenfolge (offizielle
+Gesamt-Kampfkraft absteigend, dann Schatzkammer absteigend, dann Login) und jede Zeile bekommt `kk_rank` darin,
+dazu `kk_sum` (Summe der verifizierten Kampfkraft der Mitglieder mit bekanntem Wert) und `kk_source` ("page" bei
+offiziellem Gildenwert, sonst "sum" aus der Mitgliedersumme). Die Kampfkraft-Rangliste (`power_board`) zählt nur
+verifizierte Werte.
+
+**Spielerprofile (`p/<login>.json`):** `kk_verified` sagt, ob die Kampfkraft verifiziert ist. Ohne Gilde gibt die Seite keine Kampfkraft aus (`power` bleibt null). `benchmarks` vergleicht
+den Ausrüstungswert mit den aktiven Spielern bekannter Werte derselben Klasse, Spezialisierung und Gilde (`n`,
+`aw_p50` und `aw_p90` als Rangwerte, `aw_pct` = Anteil der Gruppe auf oder unter dem eigenen Wert und `lvl_matched`
+für die Mitglieder mit höchstens zwei Stufen Unterschied); Gruppen unter 8 Spielern fehlen, `lvl_matched` ist dann
+null. `peer_growth` stellt den eigenen Zuwachs über 7 und 14 Tage und seit Saisonbeginn (`me`) neben den Median
+derselben Gruppen; unter 8 Werten oder ohne Daten alt genug steht null, die Saison nimmt sonst den ersten bekannten
+Wert. Die 7- und 14-Tage-Zuwächse brauchen Werte vor Beginn des Zeitraums.
+
+**Patch-Marker und Frische in `summary.json`:** `patches` listet jede beobachtete Regeländerung (`rules_log`,
+angezeigt unter Spiel > Regeln) als Marker `[ts, Datum, Titel]` auf, aufsteigend, ohne zukünftige; nur beobachtete
+Regeländerungen, Änderungen, die keine der beobachteten Regeln berühren, erscheinen nicht als Marker.
+`patch_stats` beschreibt zu den neuesten drei Markern mit mindestens zwei vollen Tagen Kampfdaten auf beiden Seiten
+die Kämpfe davor und danach (`days` = volle Tage je Seite, 3 wo die Daten so weit reichen, sonst 2; `fights`,
+`win_pct` und `payout_median` = Median des mittleren Silbers der Überlebenden je Kampf). Das ist Beschreibung, kein
+Beweis einer Ursache. `freshness` nennt `last_run`, `stale` (außerhalb der Nachtpause länger als 40 Minuten ohne
+Lauf) und `paused` (Nachtpause 00:05 bis 08:55 Uhr Berliner Zeit; in ihr ist nichts veraltet).
+
+Die Anfragetabelle oben bleibt unverändert: der Sammler liest weiter genau dieselben Endpunkte, all das entsteht
+aus denselben Läufen.
+
+**Wie die Seite die Tagesstände zeigt (2026.12.29):** `site/js/app.mjs` hält die Rechenlogik (auch für die
+Node-Tests in `site/tests`), `site/index.html` baut damit die Ansichten.
+
+- **Ranglisten > Zeitvergleich** (`viewCompare`): zwei `<select>` wählen zwei erfasste Tage, ein Umschalter die
+  Metrik (AW = die offizielle Rangliste, KK = verifizierte Kampfkraft). `compareDays` stellt jeden Spieler des
+  jüngeren Tages mit seiner Bewegung hin (alter Rang minus neuer, positiv heißt geklettert), Ein- und Aussteiger
+  bekommen eigene Tabellen, und der Reiter "Alle Bewegung / ±5 / ±10 / ±25 / ±50 Plätze" filtert nach dem Betrag der
+  Bewegung. "Tage oben" zählt mit `daysInTop` die erfassten Tage in der Top-100-Liste der Metrik (bis zum jüngsten
+  Tag, bei Aussteigern bis zum älteren). Der Notizzettel nennt die Platz-100-Grenze beider Tage. Das Beta-Archiv
+  führt den Reiter nicht.
+- **Spiel > Klassen, "Verteilung im Trend"** (`trendsCard`): `topTrend` zählt je Gruppe (Klasse, Klasse mit
+  Spezialisierung) die Anteile unter Aktiven mit bekannter Gruppe oder in den Top 10/25/50/100 nach AW oder KK.
+  Der Gildenfilter greift erst nach Auswahl der globalen Top-Liste. Der Faktor vergleicht mit allen Aktiven.
+  Stufenbereinigt wird die beobachtete Anzahl durch die Summe der aktiven Gruppenanteile auf den jeweiligen
+  Stufen der ausgewählten Spieler geteilt (`cls_by_level`, `spec_by_level`). Unbekannte Gruppen und nicht
+  vergleichbare Stufen entfallen dabei. Die Tages-CSV umfasst die ganze Saison, je Tag und vertretene Gruppe
+  eine Zeile. Das Vergleichsfenster (7 Tage, 14 Tage, Saison) nimmt den
+  nächstliegenden erfassten Tag davor (`dayAt`), die Saison den ersten; reichen die Daten nicht so weit zurück,
+  bleiben die Vergleichsspalten leer. Die Änderung steht in Prozentpunkten, die Spalten "Median Stufe" (Median der
+  Stufen) und "Gilden" (Zahl der Gilden in diesem Kreis) ergänzen das Bild. Ohne `daily.json` zeigt die Seite
+  weiterhin die alte statische Tabelle.
+- **CSV-Dateien**: `csvString` schreibt UTF-8 mit Byte-Order-Mark (damit Excel utf-8 und Semikolon versteht),
+  Semikolon als Trenner, ISO-Datum (`YYYY-MM-DD`), deutsche Zahlen (Dezimalkomma) und verdoppelt Anführungszeichen
+  in Feldern mit Semikolon, Anführungszeichen oder Zeilenumbruch. Das Datum richtet sich nach Berliner Zeit.
+  Bei Text mit einem möglichen Formelanfang (=, +, - oder @) steht ein Apostroph vor dem Feldinhalt.
+  Negative Zahlen bleiben Zahlen. Jede CSV-Schaltfläche lädt genau die Zeilen, die
+  die Tabelle gerade zeigt - auch nach einem umgeschalteten Reiter (Aufsteiger, Gildenvergleich, Zeitvergleich,
+  Verteilung im Trend) oder einem gewählten Boss (Kämpfe > Grenze). Die Dateinamen nennen Inhalt und Tag
+  (`chat-rpg-zeitvergleich-bewegung-ausruestungswert-2026-12-01_bis_2026-12-29.csv`).
+- **Frische**: Die Kopfzeile zeigt neben dem Stand einen Knopf mit dem letzten Sammellauf ("Lauf 14:35", in der
+  Nachtpause "Nachtpause", ohne Lauf seit über 40 Minuten "veraltet"). Ein Klick wirft die gemerkten Dateien der
+  Seite weg und rendert neu. Bei Rückkehr zum Tab lädt die Live-Saison nach mehr als zehn Minuten neu;
+  keine Hintergrundabfragen und kein automatisches Nachladen von Archiven.
+- **Spielerseiten**: "Vergleich mit ähnlichen Spielern" (`benchmarks`) und "Zuwachs im Vergleich" (`peer_growth`)
+  zeigen die Werte aus dem Profil als Tabelle; Gruppen unter 8 Spielern fehlen, fehlende Werte stehen als "-".
+- **Spiel > Regeln**: "Kämpfe um Regeländerungen" (`patch_stats`) nennt je Regeländerung die Kämpfe davor und
+  danach (volle Tage, Kämpfe, Siege in Prozent, Median des mittleren Silbers der Überlebenden) - als Beschreibung,
+  ohne Aussage über die Ursache.
+- **Navigation**: Die sechs Hauptreiter bleiben. "Beute" und "Auszahlung" teilen sich eine Seite (`beute`, der alte
+  Link `auszahlung` gilt weiter, `SECTIONS.alias`), "Rüstung" steht auf der Seite der Talentbäume (`talente`, der
+  alte Link `ruestung` gilt weiter). Ranglisten bekamen den Reiter "Zeitvergleich"; die Talentbäume liegen als
+  strukturierte Daten in `site/js/talents.mjs`, die geteilten Helfer in `site/js/app.mjs` - `src/build.py` kopiert
+  `site/js` in jede Ausgabe, auch in das Beta-Archiv, weil die geteilte Index-Seite die Module in jeder Saison lädt.
 
 ## Entwicklung
 

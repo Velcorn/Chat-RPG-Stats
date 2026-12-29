@@ -42,6 +42,42 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 | 0.45.10 | 2026.10.15 |
 | 0.45.9 | 2026.10.15 |
 
+## 2026.12.29 (29.12.2026)
+
+### Neu
+
+- Ranglisten > Zeitvergleich: zwei erfasste Tage direkt vergleichen, die offizielle Rangliste (Ausrüstungswert) oder
+  die verifizierte Kampfkraft - mit der Bewegung jedes Spielers, Neuzugängen, Abgängen, den Tagen in den Top 100 und
+  einem Filter nach Mindestbewegung.
+- Spiel > Klassen: "Verteilung im Trend" vergleicht Klassen und Spezialisierungen unter Aktiven sowie in den
+  Top 10, 25, 50 und 100 nach AW oder KK. Mit Gildenfilter für die Spitze, stufenbereinigtem Faktor und Tages-CSV.
+- CSV-Export mit Berliner Datum und Schutz vor Formeln in Textfeldern.
+- Tabellen als CSV-Datei: Ranglisten, Zeitvergleich, Gildenvergleich, Gildenseiten, Spielerseiten und Kampfseiten.
+  Semikolon als Trenner, ISO-Datum, deutsche Zahlen; jede Tabelle lädt genau die Zeilen, die sie gerade zeigt.
+- Spielerseiten: "Vergleich mit ähnlichen Spielern" (Klasse, Spezialisierung, Gilde: Median, 90-%-Wert, eigene
+  Position, zusätzlich stufengleich) und "Zuwachs im Vergleich" (7 Tage, 14 Tage und die Saison gegen den Median
+  derselben Gruppen).
+- Spiel > Regeln: "Kämpfe um Regeländerungen" beschreibt zu den neuesten Regeländerungen die Kämpfe davor und
+  danach (volle Tage, Kämpfe, Siege, Ø Silber der Überlebenden) - eine Beschreibung ohne Aussage über die Ursache.
+- Die Kopfzeile nennt den letzten Sammellauf; ein Klick darauf lädt die Daten neu. Veraltete Daten und die
+  Nachtpause stehen dort. Bei Rückkehr zum Live-Tab werden Daten nach zehn Minuten neu geladen.
+
+### Oberfläche
+
+- Kämpfe: "Beute" und "Auszahlung" stehen auf einer Seite; alte Links bleiben gültig.
+- Spiel: "Rüstung" gehört zur Seite der Talentbäume; alte Links bleiben gültig.
+- Gilden > Vergleich: Die Tabelle beginnt in der offiziellen Reihenfolge der Gesamt-Kampfkraft mit dem Rang; die
+  Kampfkraft-Spalte sagt, ob der Wert von der Gildenseite kommt oder aus der Summe der Mitglieder.
+
+### Geändert
+
+- Ranglisten > Kampfkraft: zählt nur noch verifizierte Kampfkraft von den Gildenseiten. Spieler, die nur auf dem
+  Spielbrett stehen oder deren Gilde sie verlassen haben, fallen heraus; Gleichstand entscheidet sich nach Silber,
+  dann nach Namen. Auf Spielerseiten erscheint die Kampfkraft nur noch bei Spielern, die aktuell in einer
+  Gilde stehen.
+- Gilden > Vergleich: Reihenfolge nach dem offiziellen Kampfkraft-Gesamtwert; Gleichstand entscheidet sich nach
+  Silberschatz, dann nach Namen.
+
 ## 2026.12.22 (22.12.2026)
 
 ### Neu

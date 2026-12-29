@@ -111,7 +111,7 @@
   .rules dd { margin: 0; display: grid; gap: 1px; }
   .rules dd .muted { font-size: 12px; }
   @media (max-width: 600px) { .rules { grid-template-columns: 1fr; } .rules dd { margin-bottom: 6px; } }
-  .pill { padding: 1px 9px; border-radius: 10px; font-size: 12px; border: 1px solid var(--border); color: var(--text-muted); }
+  .pill { padding: 1px 9px; border-radius: 10px; font-size: 12px; border: 1px solid var(--border); color: var(--text-muted); cursor: pointer; }
   .pill.on { background: var(--good); border-color: var(--good); color: #fff; }
   .search { position: relative; flex: 1; min-width: 200px; max-width: 360px; }
   .search input { width: 100%; }
@@ -175,6 +175,9 @@
   .up { color: var(--good); } .down { color: var(--critical); }
   .tag { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--surface-2);
          border: 1px solid var(--border); color: var(--text-secondary); white-space: nowrap; margin-left: 6px; }
+  .tag.help { cursor: help; }
+  .ver .pill { font-size: 10.5px; padding: 0 7px; margin-left: 6px; }
+  .ver .pill.warn { color: var(--warning); border-color: var(--warning); }
   .bars { display: grid; gap: 6px; margin: 12px 0 8px; }
   .bar-row { display: grid; grid-template-columns: minmax(110px, 220px) 1fr 48px; gap: 10px; align-items: center; font-size: 13px; }
   .bar-label { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -529,36 +532,12 @@
   <footer id="footer"></footer>
 </main>
 
-<script>
+<script type="module">
 "use strict";
-const $ = (id) => document.getElementById(id);
-function el(tag, props = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (v == null) continue;
-    if (k === "class") node.className = v;
-    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
-    else node.setAttribute(k, v);
-  }
-  for (const c of children.flat()) if (c != null) node.append(c instanceof Node ? c : document.createTextNode(String(c)));
-  return node;
-}
-const fmtInt = (n) => n == null ? "-" : Math.round(n).toLocaleString("de-DE");
-const fmtDec = (n, d = 1) => n == null ? "-" : n.toLocaleString("de-DE", { maximumFractionDigits: d });
-const count = (n, one, many) => `${fmtInt(n)} ${n == 1 ? one : many}`;  // count(1, "Punkt", "Punkte") -> "1 Punkt"
-// Every amount in silver (never gold), with the German thousands separator: 1234 -> "1.234".
-const fmtSilver = (s) => s == null ? "-" : fmtInt(s);
-const signed = (n, d = 0) => n == null ? "-" : (n > 0 ? "+" : "") + (d ? fmtDec(n, d) : fmtInt(n));
-const TZ = "Europe/Berlin";  // the game runs on Berlin time, whatever device views the page
-const fmtTime = (t) => new Date(t * 1000).toLocaleString("de-DE", { timeZone: TZ, weekday: "short", day: "2-digit",
-  month: "2-digit", hour: "2-digit", minute: "2-digit" });
-const GAME = "https://rpg.sola.rip";
-const gameLink = (path, text) => el("a", { href: GAME + path, target: "_blank", rel: "noopener" }, text);
-const fmtSince = (t) => new Date(t * 1000).toLocaleString("de-DE", { timeZone: TZ, day: "2-digit", month: "2-digit",
-  year: "numeric", hour: "2-digit", minute: "2-digit" }) + " Uhr";
-const fmtClock = (t) => new Date(t * 1000).toLocaleTimeString("de-DE", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
-const iso = (s) => s ? Date.parse(s) / 1000 : null;
-const pct = (a, b) => b ? `${fmtDec(100 * a / b, 0)} %` : "-";
+import { $, el, fmtInt, fmtDec, count, fmtSilver, signed, pct, TZ, fmtTime, fmtSince, fmtClock, iso, gameLink,
+  berlinDay, card, delta, playerLink, table, seg, help, CLASS_LABELS, classLabel, specLabel, getMe, setMe,
+  csvButton, compareDays, daysInTop, topTrend, trendDays, needsReturnRefresh } from "./js/app.mjs";
+import { TALENT_TREES, viewTalents } from "./js/talents.mjs";
 // "in weniger als einem Tag" / "in etwa 3 Tagen"
 const inDays = (d) => d < 1 ? "in weniger als einem Tag" : `in etwa ${count(Math.ceil(d), "Tag", "Tagen")}`;
 const KINDS = { BOSS: "Boss", ADVENTURE: "Abenteuer", RAID: "Überfall" };
@@ -584,6 +563,11 @@ const isBetaView = () => SEASON_ID === "beta";
 const dataRoot = () => SEASON_ID ? `seasons/${SEASON_ID}/` : "";  // the season the page shows, for direct links
 let SEASONS = { current: { id: "current", label: "Aktuelle Saison" }, archives: [] };
 const cache = {};
+let loadedSummary, dataLoadedAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && !SEASON_ID && loadedSummary && !loadedSummary.season?.archived &&
+      needsReturnRefresh(dataLoadedAt, Date.now() / 1000)) refreshData();
+});
 function load(path) {
   const key = SEASON_ID ? `seasons/${SEASON_ID}/${path}` : path;
   if (!cache[key]) {
@@ -617,46 +601,6 @@ function tile(label, value, sub, power) {
     el("div", { class: "label" }, label), power == null ? null : el("div", { class: "label pwl", title: "Ausrüstung plus Talente; der Rang zählt nur die Ausrüstung" }, "Kampfkraft"),
     fitValue(el("div", { class: "value", title: typeof value === "string" ? value : null }, value)), power == null ? null : el("div", { class: "pwv" }, fmtInt(power)),
     el("div", { class: "sub" }, sub ?? ""));
-}
-function card(title, ...body) { return el("section", { class: "card" }, title ? el("h2", {}, title) : null, ...body); }
-function delta(n, d = 0) { return el("span", { class: n > 0 ? "up" : n < 0 ? "down" : "muted" }, signed(n, d)); }
-function playerLink(r) { return el("a", { href: `#/spieler/${r.login}` }, r.name || r.login); }
-// Columns: `num` right-aligned, `sm: false` hidden on a phone, `short` the heading on a phone (the long one is the
-// tooltip), `stick` stays in view while the table scrolls sideways (several may; none given: the first column that is
-// no number and no rank).
-function table(cols, rows, opts = {}) {
-  const saved = getMe();
-  const first = cols.findIndex((c) => !c.num && c.label !== "#");
-  const pinned = cols.some((c) => c.stick) ? cols.map((c) => !!c.stick) : cols.map((_, i) => i === first);
-  const cls = (c, i) => [c.num ? "num" : "", c.sm === false ? "hide-sm" : "", pinned[i] ? "stick" : ""].filter(Boolean).join(" ") || null;
-  const head = (c) => c.short ? [el("span", { class: "lg" }, c.label), el("span", { class: "st" }, c.short)] : c.label;
-  const box = el("div", { class: "wide-table" }, el("table", { class: opts.cards ? "cards" : null },
-    el("thead", {}, el("tr", {}, cols.map((c, i) => el("th", { class: cls(c, i), title: c.title || (c.short ? c.label : null) }, head(c))))),
-    el("tbody", {}, rows.map((r) => el("tr", { class: saved && r.login === saved ? "mine" : null }, cols.map((c, i) => el("td", { class: cls(c, i), "data-label": c.short || c.label }, c.get(r))))))));
-  // Pinned columns sit next to each other: each one starts where the pinned ones before it end.
-  if (pinned.filter(Boolean).length > 1) requestAnimationFrame(() => {
-    const row = box.querySelector("tr");
-    if (!row) return;
-    let left = 0;
-    cols.forEach((c, i) => {
-      if (!pinned[i] || row.children[i].offsetParent === null) return;
-      for (const tr of box.querySelectorAll("tr")) tr.children[i].style.left = `${left}px`;
-      left += row.children[i].offsetWidth;
-    });
-  });
-  return box;
-}
-function seg(options, current, onPick) {
-  const box = el("div", { class: "seg" });
-  for (const [key, label] of options) {
-    const b = el("button", { "aria-pressed": String(key === current) }, label);
-    b.addEventListener("click", () => {
-      for (const o of box.children) o.setAttribute("aria-pressed", String(o === b));
-      onPick(key);
-    });
-    box.append(b);
-  }
-  return box;
 }
 
 // ---- charts ----
@@ -1356,8 +1300,11 @@ function roleMixCard(s) {
 }
 function viewRanks(s, sub) {
   if (sub === "umfeld") return nearby(s);
+  if (sub === "zeitvergleich") return viewCompare(s);
   if (sub === "zeitraffer") return viewTopLapse();
-  const scroll = (title, cols, rows) => [card(title, el("div", { class: "scroll" }, table(cols, rows)))];
+  // The ranking tables offer their rows as a CSV file; the filename names the metric and the day of the build.
+  const scroll = (title, cols, rows, csv = null) => [el("section", { class: "card" },
+    el("div", { class: "head" }, el("h2", {}, title), csv), el("div", { class: "scroll" }, table(cols, rows)))];
   if (sub === "kampfkraft") return [
     ...scroll("Rangliste Kampfkraft (Top 100)", [
       { label: "#", num: true, get: (r) => r.rank },
@@ -1367,11 +1314,13 @@ function viewRanks(s, sub) {
       { label: "Abstand", num: true, title: "Rückstand auf den Platz davor. Bei gleicher Kampfkraft in Silber", get: gapCell },
       { label: "24 h", num: true, title: "Änderung der Kampfkraft", get: (r) => delta(r.power_day) },
       { label: "Ausrüstungswert", num: true, sm: false, title: "Ohne Talente; danach ordnet das Spiel", get: (r) => fmtInt(r.gear) },
-    ], s.power_board),
-    el("p", { class: "note" }, "Kampfkraft = Ausrüstung plus Talente. Das Spiel selbst ordnet nach dem Ausrüstungswert. Bei gleicher Kampfkraft steht weiter oben, wer mehr Silber hat.")];
+    ], s.power_board, csvButton(`chat-rpg-kampfkraft-top100-daily-${berlinDay(s.generated)}.csv`,
+      ["Platz", "Spieler", "Gilde", "Kampfkraft", "Änderung 24 h", "Ausrüstungswert"],
+      s.power_board.map((r) => [r.rank, r.name || r.login, r.guild || "", r.power, r.power_day, r.gear]))),
+    el("p", { class: "note" }, "Kampfkraft = Ausrüstung plus Talente. Gelistet sind nur Spieler, die aktuell in einer Gilde stehen (der Wert stammt von den Gildenseiten); Spieler nur vom Spielbrett oder nach einem Gildenwechsel fehlen. Das Spiel selbst ordnet nach dem Ausrüstungswert. Bei gleicher Kampfkraft steht weiter oben, wer mehr Silber hat.")];
   if (sub === "aufsteiger") {
     let span = "day", order = "gain";
-    const riserBox = el("div");
+    const riserBox = el("div"), csvSpot = el("span");
     const renderRisers = () => {
       const rows = [...s.risers[span]].sort((a, b) => order === "gear" ? (b.gear - a.gear) || ((b.silver || 0) - (a.silver || 0)) || (b.gain - a.gain) : 0);  // by gain is the order they come in
       riserBox.replaceChildren(rows.length ? table([
@@ -1380,12 +1329,16 @@ function viewRanks(s, sub) {
         { label: "Ausrüstungswert", short: "AW", num: true, get: (r) => fmtInt(r.gear) },
         { label: span === "day" ? "24 Stunden" : "7 Tage", num: true, title: "Über dem eigenen Höchstwert der Vorwoche", get: (r) => delta(r.gain) },
       ], rows) : el("p", { class: "note" }, span === "day" ? "Aufsteiger gibt es nach einem Tag Datensammlung." : "Aufsteiger der Woche gibt es nach sieben Tagen Datensammlung."));
+      csvSpot.replaceChildren(rows.length ? csvButton(`chat-rpg-aufsteiger-${span === "day" ? "24-stunden" : "7-tage"}-${berlinDay(s.generated)}.csv`,
+        ["Spieler", "Gilde", "Ausrüstungswert", span === "day" ? "Zuwachs 24 Stunden" : "Zuwachs 7 Tage"],
+        rows.map((r) => [r.name || r.login, r.guild || "", r.gear, r.gain])) : "");
     };
     renderRisers();
     return [el("section", { class: "card" }, el("div", { class: "head" }, el("h2", {}, "Aufsteiger (Ausrüstungswert)"),
       el("div", { class: "head" },
         seg([["day", "24 Stunden"], ["week", "7 Tage"]], span, (k) => { span = k; renderRisers(); }),
-        seg([["gain", "Nach Zuwachs"], ["gear", "Nach AW"]], order, (k) => { order = k; renderRisers(); }))), riserBox,
+        seg([["gain", "Nach Zuwachs"], ["gear", "Nach AW"]], order, (k) => { order = k; renderRisers(); }),
+        csvSpot)), riserBox,
       el("p", { class: "note" }, "Gezählt wird nur, was über dem eigenen Höchstwert der Vorwoche liegt; ein Einbruch mit Wiederanstieg zählt nicht."))];
   }
   return [
@@ -1403,12 +1356,271 @@ function viewRanks(s, sub) {
       ...(isBetaView() ? [{ label: "ATK", num: true, sm: false, get: (r) => fmtInt(r.atk) },
         { label: "DEF", num: true, sm: false, get: (r) => fmtInt(r.def) },
         { label: "SUP", num: true, sm: false, get: (r) => fmtInt(r.sup) }] : []),
-    ], s.board),
+    ], s.board, csvButton(`chat-rpg-rangliste-ausruestungswert-${berlinDay(s.generated)}.csv`,
+      ["Platz", "Spieler", "Gilde", "Ausrüstungswert", "Änderung 24 h", "Pro Tag"],
+      s.board.map((r) => [r.rank, r.name || r.login, r.guild || "", r.gear, r.day, r.pace]))),
     el("p", { class: "note" }, "Bei gleichem Ausrüstungswert entscheidet das Silber: wer mehr hat, steht weiter oben. Der Abstand zeigt, wie weit es bis zum Platz davor fehlt, bei Gleichstand in Silber. Platz 1 hat keinen: sein Vorsprung ist der Rückstand von Platz 2."),
     thresholdsCard(s),
     distributionCard("Ausrüstungswert der aktiven Spieler", [{ v: s.top100.gear, label: `Platz 100: ${fmtInt(s.top100.gear)}`, cls: "ref" }],
       "Jeder Balken zählt die aktiven Spieler mit diesem Ausrüstungswert; der Strich ist die Grenze zur Top 100 (aller Spieler). Alle Reiter haben dieselbe Achse der Ausrüstungswerte.", s.guilds),
   ];
+}
+
+// ---- Zeitvergleich: two collected days of daily.json against each other ----
+const fmtDay = (iso) => iso ? iso.split("-").reverse().join(".") : "";  // "2026-12-29" -> "29.12.2026"
+
+async function viewCompare(s) {
+  let daily;
+  try { daily = await load("daily.json"); } catch { /* the Beta archive and a build before the first run */ }
+  const days = daily?.days || [];
+  if (days.length < 2) return [card("Zeitvergleich", el("p", { class: "note" },
+    days.length === 1 ? "Für den Vergleich ist erst ein Tag erfasst." : "Die Tagesstände liegen noch nicht vor; sie entstehen mit jedem Sammellauf der laufenden Saison."))];
+  let metric = "aw", minMove = 0;
+  let from = days[days.length - 2].date, to = days[days.length - 1].date;
+  const dayPick = (label, value, onPick) => el("label", {}, label + " ",
+    el("select", { class: "cmp pick", "aria-label": label, onchange: (ev) => onPick(ev.target.value) },
+      ...days.map((d) => el("option", { value: d.date, ...(d.date === value ? { selected: "" } : {}) }, fmtDay(d.date)))));
+  const body = el("div", { class: "grid" });
+  const render = () => {
+    if (from === to) {
+      body.replaceChildren(el("p", { class: "note" }, "Wähle zwei verschiedene Tage."));
+      return;
+    }
+    const prevDay = days.find((d) => d.date === from), nowDay = days.find((d) => d.date === to);
+    const key = metric === "kk" ? "kk_top" : "aw_top";
+    const cmp = compareDays(prevDay[key] || [], nowDay[key] || []);
+    const moved = cmp.rows.filter((r) => !r.entry && (minMove === 0 || Math.abs(r.delta) >= minMove));
+    const entries = cmp.rows.filter((r) => r.entry);
+    const between = days.filter((d) => d.date > from && d.date < to).length;  // the collected days strictly between the two picks
+    const cutoff = (day) => day[metric === "kk" ? "kk_cutoff" : "aw_cutoff"];
+    const file = (what) => `chat-rpg-zeitvergleich-${what}-${metric === "kk" ? "kampfkraft" : "ausruestungswert"}-${from}_bis_${to}.csv`;
+    const guildCell = (r) => r.guild || "-";
+    const valueChange = (r) => r.value == null || r.prev_value == null ? "-" : delta(r.value - r.prev_value);
+    body.replaceChildren(
+      el("section", { class: "card" }, el("div", { class: "head" },
+        el("h2", {}, `Veränderung (${count(moved.length, "Spieler", "Spieler")})`),
+        moved.length ? csvButton(file("bewegung"),
+          ["Platz", "Bewegung", "Spieler", "Gilde", "Wert", "Wert vorher", "Wertänderung", "Tage in den Top 100"],
+          moved.map((r) => [r.rank, r.delta, r.login, r.guild || "", r.value, r.prev_value,
+            r.value == null || r.prev_value == null ? "" : r.value - r.prev_value, daysInTop(days, metric, r.login, to)])) : null),
+        moved.length ? el("div", { class: "scroll" }, table([
+          { label: "#", num: true, get: (r) => r.rank },
+          { label: "Bewegung", num: true, title: "Plätze zwischen den beiden Tagen; positiv: geklettert", get: (r) => delta(r.delta) },
+          { label: "Spieler", get: playerLink },
+          { label: "Gilde", sm: false, get: guildCell },
+          { label: "Wert", num: true, get: (r) => fmtInt(r.value) },
+          { label: "± Wert", num: true, title: "Wertänderung zwischen den beiden Tagen", get: valueChange },
+          { label: "Tage oben", num: true, sm: false, title: "Erfasste Tage in den Top 100 dieser Rangliste bis zum zweiten Tag", get: (r) => daysInTop(days, metric, r.login, to) },
+        ], moved)) : el("p", { class: "note" }, minMove ? `Keine Bewegung um mindestens ${minMove} Plätze.` : "Keine Bewegung."),
+        el("p", { class: "note" }, `${fmtDay(from)} gegen ${fmtDay(to)}, ${count(between, "erfasster Tag", "erfasste Tage")} dazwischen. Bewegung: Plätze, positiv heißt geklettert. Platz-100-Grenze: ${cutoff(prevDay) == null ? "keine 100 Spieler" : fmtInt(cutoff(prevDay))} am ersten, ${cutoff(nowDay) == null ? "keine 100 Spieler" : fmtInt(cutoff(nowDay))} am zweiten Tag.`)),
+      el("section", { class: "card" }, el("div", { class: "head" }, el("h2", {}, `Neu in den Top 100 (${entries.length})`),
+        entries.length ? csvButton(file("neu"), ["Platz", "Spieler", "Gilde", "Wert", "Klasse", "Spezialisierung", "Stufe"],
+          entries.map((r) => [r.rank, r.login, r.guild || "", r.value, classLabel(r.cls), specLabel(r.spec), r.lvl])) : null),
+        entries.length ? el("div", { class: "scroll" }, table([
+          { label: "#", num: true, get: (r) => r.rank },
+          { label: "Spieler", get: playerLink },
+          { label: "Gilde", sm: false, get: guildCell },
+          { label: "Wert", num: true, get: (r) => fmtInt(r.value) },
+          { label: "Klasse", sm: false, get: (r) => r.cls ? classLabel(r.cls) : "-" },
+        ], entries)) : el("p", { class: "note" }, "Niemand ist neu dazugekommen.")),
+      el("section", { class: "card" }, el("div", { class: "head" }, el("h2", {}, `Raus aus den Top 100 (${cmp.exits.length})`),
+        cmp.exits.length ? csvButton(file("raus"), ["Platz", "Spieler", "Gilde", "Wert", "Tage in den Top 100"],
+          cmp.exits.map((r) => [r.rank, r.login, r.guild || "", r.value, daysInTop(days, metric, r.login, from)])) : null),
+        cmp.exits.length ? el("div", { class: "scroll" }, table([
+          { label: "Platz", num: true, title: "Der Platz am ersten Tag", get: (r) => r.rank },
+          { label: "Spieler", get: playerLink },
+          { label: "Gilde", sm: false, get: guildCell },
+          { label: "Wert", num: true, get: (r) => fmtInt(r.value) },
+          { label: "Tage oben", num: true, sm: false, title: "Erfasste Tage in den Top 100 bis zum ersten Tag", get: (r) => daysInTop(days, metric, r.login, from) },
+        ], cmp.exits)) : el("p", { class: "note" }, "Niemand ist rausgefallen.")));
+  };
+  render();
+  return [el("div", { class: "head" }, el("h1", {}, "Zeitvergleich"),
+      help("Zwei erfasste Tage direkt vergleichen: die offizielle Rangliste des Spiels (Ausrüstungswert) oder die verifizierte Kampfkraft der Gilden. Bewegung zählt Plätze, Neuzugänge und Abgänge stehen in eigenen Tabellen."),
+      el("div", { class: "head" },
+        dayPick("Erster Tag", from, (v) => { from = v; render(); }),
+        dayPick("Zweiter Tag", to, (v) => { to = v; render(); }))),
+    el("div", { class: "grid" },
+      seg([["aw", "Ausrüstungswert"], ["kk", "Kampfkraft"]], metric, (k) => { metric = k; render(); }),
+      seg([["0", "Alle Bewegung"], ["5", "±5 Plätze"], ["10", "±10 Plätze"], ["25", "±25 Plätze"], ["50", "±50 Plätze"]],
+        String(minMove), (k) => { minMove = Number(k); render(); })),
+    body];
+}
+
+// Spiel > Klassen: the class, spec and guild shares of the active players and the Top brackets of the official
+// board, today against a day 7 or 14 days back or the season start (daily.json, one entry per Berlin day).
+async function trendsCard(s) {
+  let daily;
+  try { daily = await load("daily.json"); } catch { return null; }
+  const days = daily?.days || [];
+  if (!days.length) return null;
+  const names = new Map(s.guilds.map((g) => [g.login, g.name || g.login]));
+  let kind = "spec", bracket = 100, span = 7, metric = "aw", guild = null;
+  let guildPick = null;  // built below; the first render runs without it
+  const body = el("div", { class: "grid" });
+  const csvSpot = el("span"), csvDays = el("span");
+  const render = () => {
+    // "Aktiv" compares the known values only, like the static table it replaced; the top circles
+    // count every row of the day list. A guild filters the top rows (they carry the guild); the
+    // active aggregates hold no class split per guild.
+    const knownOnly = bracket == null;
+    const t = topTrend(days, { metric, bracket, span, kind, guild, knownOnly });
+    const keyLabel = (key) => {
+      const [cls, spec] = key.split("/");
+      if (kind === "class" || !spec) return classLabel(cls);
+      return spec === "UNBEKANNT" ? `${classLabel(cls)} - ohne Angabe` : `${classLabel(cls)} - ${specLabel(spec)}`;
+    };
+    const thenLabel = span === "season" ? "Saisonbeginn" : `vor ${span} Tagen`;
+    const cols = [
+      { label: kind === "class" ? "Klasse" : "Klasse - Spezialisierung", get: (r) => keyLabel(r.key) },
+      { label: "Heute", num: true, title: `Zahl und Anteil am ${fmtDay(t.now)}`, get: (r) => `${fmtInt(r.n)} (${r.pct == null ? "-" : fmtDec(r.pct, 1)} %)` },
+      { label: thenLabel, num: true, title: t.then ? `Zahl und Anteil am ${fmtDay(t.then)}` : "Die Daten reichen noch nicht so weit zurück",
+        get: (r) => r.n_then == null ? "-" : `${fmtInt(r.n_then)} (${r.pct_then == null ? "-" : fmtDec(r.pct_then, 1)} %)` },
+      { label: "Änderung", num: true, title: "Anteil in Prozentpunkten, plus heißt gewachsen", get: (r) => r.pp == null ? "-" : delta(r.pp, 1) },
+      ...(bracket == null ? [] : [
+        { label: "Aktiv", num: true, sm: false, title: "Anteil unter allen aktiven Spielern mit bekanntem Wert derselben Gruppe",
+          get: (r) => r.pct_active == null ? "-" : `${fmtDec(r.pct_active, 1)} %` },
+        { label: "Faktor", num: true, sm: false, title: "Anteil im Kreis durch Anteil unter den Aktiven; über 1: in der Spitze stärker vertreten als insgesamt",
+          get: (r) => r.factor == null ? "-" : fmtDec(r.factor, 2) + "x" },
+        { label: "Stufenbereinigt", num: true, sm: false, title: "Anzahl geteilt durch die erwartete Anzahl bei gleicher Stufenverteilung. Nur bekannte Gruppen und vergleichbare Stufen.",
+          get: (r) => r.matchedFactor == null ? "-" : fmtDec(r.matchedFactor, 2) + "×" }]),
+      { label: "Median Stufe", num: true, sm: false,
+        title: bracket == null ? "Median der Stufen der aktiven Spieler der Gruppe" : "Median der Stufen der Gruppe in diesem Kreis",
+        get: (r) => r.lvl == null ? "-" : fmtDec(r.lvl, 1) },
+      ...(bracket == null ? [] : [
+        { label: "Median Stufe aktiv", num: true, sm: false,
+          title: "Median der Stufen der aktiven Spieler der Gruppe",
+          get: (r) => r.lvl_active == null ? "-" : fmtDec(r.lvl_active, 1) }]),
+      ...(guild || bracket == null ? [] : [
+        { label: "Gilden", num: true, sm: false, title: "Wie viele Gilden die Gruppe in diesen Kreis stellt", get: (r) => r.guilds == null ? "-" : fmtInt(r.guilds) }]),
+    ];
+    const circle = bracket == null ? `Alle aktiven Spieler mit bekannter ${kind === "class" ? "Klasse" : "Spezialisierung"}`
+      : `Top ${bracket} nach ${metric === "kk" ? "Kampfkraft" : "Ausrüstungswert"}${guild ? `, davon Gilde ${names.get(guild) || guild}` : ""}`;
+    body.replaceChildren(el("div", { class: "scroll" }, table(cols, t.rows)),
+      el("p", { class: "note" }, `${circle}: ${fmtDay(t.now)}${t.then ? ` im Vergleich zum ${fmtDay(t.then)}` : " (kein früherer Vergleichswert)"}.${bracket == null ? "" : " Der Faktor teilt den Anteil in der Auswahl durch den Anteil unter allen Aktiven. Stufenbereinigt zählen nur vergleichbare Stufen."} Häufigkeit allein sagt nichts über die Stärke aus.`));
+    const fileBase = `chat-rpg-${bracket === null ? "aktiv" : `top${bracket}`}-${kind === "class" ? "klassen" : "spezialisierungen"}${metric === "kk" ? "-kampfkraft" : ""}${guild ? `-gilde-${guild}` : ""}`;
+    csvSpot.replaceChildren(t.rows.length ? csvButton(
+      `${fileBase}-${t.then ? `${t.then}_bis_${t.now}` : t.now}.csv`,
+      [cols[0].label, "Anzahl heute", "Anteil heute (%)", `Anzahl ${thenLabel}`, `Anteil ${thenLabel} (%)`, "Änderung (Prozentpunkte)",
+        ...(bracket == null ? [] : ["Anteil aktiv (%)", "Faktor", "Stufenbereinigt"]), "Median Stufe",
+        ...(bracket == null ? [] : ["Median Stufe aktiv"]), ...(guild || bracket == null ? [] : ["Gilden"])],
+      t.rows.map((r) => [keyLabel(r.key), r.n, r.pct, r.n_then, r.pct_then, r.pp,
+        ...(bracket == null ? [] : [r.pct_active, r.factor, r.matchedFactor]), r.lvl,
+        ...(bracket == null ? [] : [r.lvl_active]), ...(guild || bracket == null ? [] : [r.guilds])])) : "");
+    // The day-by-day file: one row per collected day and group, the whole season in one file.
+    const series = trendDays(days, { metric, bracket, kind, guild, knownOnly });
+    csvDays.replaceChildren(series.length ? csvButton(
+      `${fileBase}-${days[0].date}_bis_${days[days.length - 1].date}-tage.csv`,
+      [cols[0].label, "Datum", "Anzahl", "Anteil (%)", "Median Stufe"],
+      series.map((r) => [keyLabel(r.key), r.date, r.n, r.pct, r.lvl])) : "");
+    if (csvDays.firstElementChild) csvDays.firstElementChild.textContent = "Tages-CSV";
+    if (guildPick) guildPick.disabled = bracket == null;
+  };
+  render();
+  guildPick = el("select", { class: "cmp pick", "aria-label": "Gilde nachfiltern",
+    onchange: (ev) => { guild = ev.target.value || null; render(); } },
+    el("option", { value: "" }, "Alle Gilden"),
+    ...s.guilds.map((g) => el("option", { value: g.login }, g.name || g.login)));
+  guildPick.disabled = bracket == null;
+  return el("section", { class: "card" }, el("div", { class: "head" }, el("h2", {}, "Verteilung im Trend"),
+    el("div", { class: "head" },
+      seg([["class", "Klassen"], ["spec", "Spezialisierungen"]], kind, (k) => { kind = k; render(); }),
+      seg([["aw", "Ausrüstungswert"], ["kk", "Kampfkraft"]], metric, (k) => { metric = k; render(); }),
+      seg([["null", "Aktiv"], ["10", "Top 10"], ["25", "Top 25"], ["50", "Top 50"], ["100", "Top 100"]], String(bracket),
+        (k) => { bracket = k === "null" ? null : Number(k); if (bracket == null) { guild = null; guildPick.value = ""; } render(); }),
+      seg([[7, "7 Tage"], [14, "14 Tage"], ["season", "Saison"]], span, (k) => { span = k === "season" ? "season" : Number(k); render(); }),
+      guildPick, csvSpot, csvDays)), body);
+}
+
+// ---- Spielerseiten: benchmarks and peer growth from the player pages (Season 1) ----
+function benchmarksCard(p) {
+  const b = p.benchmarks || {}, pr = p.profile || {};
+  const rows = [
+    ["class", "Klasse", pr.cls ? classLabel(pr.cls) : "deiner Klasse"],
+    ["spec", "Spezialisierung", pr.cls && pr.spec ? `${classLabel(pr.cls)} - ${specLabel(pr.spec)}` : "deiner Spezialisierung"],
+    ["guild", "Gilde", p.guild?.name || "deiner Gilde"],
+  ].flatMap(([kind, label, group]) => b[kind] ? [{ kind, label, group, ...b[kind] }] : []);
+  if (!rows.length) return null;
+  return card("Vergleich mit ähnlichen Spielern", el("div", { class: "scroll" }, table([
+    { label: "Gruppe", title: "Aktive Spieler mit bekanntem Ausrüstungswert", get: (r) => `${r.group} (${fmtInt(r.n)})` },
+    { label: "Median", num: true, get: (r) => fmtInt(r.aw_p50) },
+    { label: "90 %", num: true, title: "90 Prozent der Gruppe liegen auf oder unter diesem Wert", get: (r) => fmtInt(r.aw_p90) },
+    { label: "Du besser als", num: true, title: "Anteil der Gruppe auf oder unter deinem Ausrüstungswert", get: (r) => `${fmtDec(r.aw_pct, 1)} %` },
+    { label: "Median (Stufe passt)", num: true, sm: false, title: "Median der Gruppe, höchstens zwei Stufen von dir entfernt", get: (r) => r.lvl_matched ? `${fmtInt(r.lvl_matched.aw_p50)} (${fmtInt(r.lvl_matched.n)})` : "-" },
+  ], rows)), el("p", { class: "note" }, "Verglichen wird der Ausrüstungswert (ohne Talente). Gruppen unter 8 Spielern fehlen."));
+}
+
+function peerGrowthCard(p) {
+  const g = p.peer_growth || {};
+  const rows = [["7d", "7 Tage"], ["14d", "14 Tage"], ["season", "Saison"]].flatMap(([span, label]) =>
+    g[span] && (g[span].me != null || g[span].class_median != null || g[span].spec_median != null || g[span].guild_median != null)
+      ? [{ span, label, ...g[span] }] : []);
+  if (!rows.length) return null;
+  return card("Zuwachs im Vergleich", el("div", { class: "scroll" }, table([
+    { label: "Zeitraum", get: (r) => r.label },
+    { label: "Du", num: true, title: "Dein Ausrüstungswert-Zuwachs im Zeitraum", get: (r) => r.me == null ? "-" : delta(r.me) },
+    { label: "Klasse", num: true, sm: false, title: "Median des Zuwachses deiner Klasse", get: (r) => r.class_median == null ? "-" : delta(r.class_median) },
+    { label: "Spezialisierung", num: true, sm: false, title: "Median des Zuwachses deiner Spezialisierung", get: (r) => r.spec_median == null ? "-" : delta(r.spec_median) },
+    { label: "Gilde", num: true, sm: false, title: "Median des Zuwachses deiner Gilde", get: (r) => r.guild_median == null ? "-" : delta(r.guild_median) },
+  ], rows)), el("p", { class: "note" }, "Median des Zuwachses aktiver Spieler derselben Gruppe, du mitgezählt. Unter 8 Werten oder ohne Daten alt genug fehlt er; die Saison nimmt sonst den ersten bekannten Wert."));
+}
+
+// The player page as a CSV file: the core numbers of the hero and forecast cards.
+function playerCsv(p, login, s) {
+  const f = p.forecast, pr = p.profile || {};
+  return csvButton(`chat-rpg-spieler-${login}-${berlinDay(s.generated)}.csv`, ["Feld", "Wert"], [
+    ["Name", p.name], ["Login", login], ["Ausrüstungswert", p.gear],
+    ...(p.power != null ? [["Kampfkraft", p.power]] : []),
+    ...(pr.cls ? [["Klasse", classLabel(pr.cls)]] : []), ...(pr.spec ? [["Spezialisierung", specLabel(pr.spec)]] : []),
+    ...(pr.lvl != null ? [["Stufe", pr.lvl]] : []),
+    ...(p.guild ? [["Gilde", p.guild.name]] : []),
+    ["Rang", f.exact ? f.rank : `etwa ${fmtInt(f.rank)}`],
+    ["Mehr Ausrüstung als", `${fmtDec(p.standing.better, 1)} % der erfassten Spieler`],
+    ...(p.pace != null ? [["Pro Tag", p.pace]] : []),
+    ...(p.day != null ? [["Änderung 24 h", p.day]] : []),
+  ]);
+}
+
+// Spiel > Regeln: the fights before and after the newest observed rule changes (summary.patch_stats) -
+// descriptive numbers, no claim about causes.
+function patchStatsCard(s) {
+  const rows = s.patch_stats || [];
+  if (!rows.length) return null;
+  const statTable = (m) => table([
+    { label: "Seite", get: (r) => r[0] },
+    { label: "Tage", num: true, title: "Volle Berliner Tage mit Kämpfen je Seite", get: (r) => r[1].days },
+    { label: "Kämpfe", num: true, get: (r) => fmtInt(r[1].fights) },
+    { label: "Siege", num: true, get: (r) => r[1].win_pct == null ? "-" : fmtDec(r[1].win_pct, 1) + " %" },
+    { label: "Median Silber", num: true, sm: false, title: "Median des mittleren Silbers der Überlebenden je Kampf", get: (r) => fmtSilver(r[1].payout_median) },
+  ], [["davor", m.before], ["danach", m.after]]);
+  return el("section", { class: "card" },
+    el("div", { class: "head" }, el("h2", {}, "Kämpfe um Regeländerungen"),
+      csvButton(`chat-rpg-regelnderungen-kaempfe-${berlinDay(s.generated)}.csv`,
+        ["Regeländerung", "Datum", "Seite", "Tage", "Kämpfe", "Siege %", "Median Silber"],
+        rows.flatMap((m) => [
+          [m.title, fmtDay(berlinDay(m.ts)), "davor", m.before.days, m.before.fights, m.before.win_pct, m.before.payout_median],
+          [m.title, fmtDay(berlinDay(m.ts)), "danach", m.after.days, m.after.fights, m.after.win_pct, m.after.payout_median]]))),
+    el("div", { class: "log" }, ...rows.flatMap((m) => [el("h3", {}, `${fmtDay(berlinDay(m.ts))} - ${m.title}`), statTable(m)])),
+    el("p", { class: "note" }, "Beschreibt die Kämpfe je Seite der Regeländerung: volle Tage, 3 wo die Daten reichen, sonst 2. Das ist keine Aussage über die Ursache einer Veränderung."));
+}
+
+// The collector's freshness in the header: the chip names the last run, a click reloads the files of the page.
+// Manual or on return to a live tab; no polling.
+function freshChip(f) {
+  const title = f.paused ? "Nachts (0:05 bis 8:55 Uhr) läuft der Sammler nicht, nichts ist veraltet. Ein Klick lädt die Daten neu."
+    : f.stale ? `Seit ${fmtClock(f.last_run)} Uhr ohne neuen Lauf. Ein Klick lädt die Daten neu.`
+    : `Letzter Sammellauf um ${fmtClock(f.last_run)} Uhr. Ein Klick lädt die Daten neu.`;
+  const b = el("button", { class: "pill fresh" + (f.stale ? " warn" : ""), type: "button", title, "data-tip": title },
+    f.paused ? "Nachtpause" : f.stale ? "veraltet" : `Lauf ${fmtClock(f.last_run)}`);
+  b.addEventListener("click", refreshData);
+  return b;
+}
+
+function refreshData() {
+  // Forget every remembered file, then render again - the current view included (a player page, progress).
+  loadedSummary = null;
+  for (const k of Object.keys(cache)) delete cache[k];
+  route();
 }
 
 const gapCell = (r) => {
@@ -1556,11 +1768,6 @@ function shareText(p, login) {
     `${f.exact ? "Rang" : "etwa Rang"} ${fmtInt(f.rank)}, mehr Ausrüstung als ${fmtDec(Math.min(99.9, p.standing.better), 1)} % der erfassten Spieler` + (g ? `, Gilde ${g.name}` : ""),
     `${location.origin}${location.pathname}?s=${SEASON_ID || "current"}#/spieler/${encodeURIComponent(login)}`].join("\n");
 }
-// "Das bin ich": the player's login stays in this browser only (localStorage, never sent anywhere); the start page then
-// shows the player's own line first.
-const ME_KEY = "chat-rpg-me";
-function getMe() { try { return localStorage.getItem(ME_KEY) || ""; } catch { return ""; } }
-function setMe(login) { try { if (login) localStorage.setItem(ME_KEY, login); else localStorage.removeItem(ME_KEY); } catch { /* no storage: the button does nothing */ } }
 function meButton(login) {
   const text = () => getMe() === login ? "Nicht ich" : "Das bin ich";
   const b = el("button", { class: "pill", type: "button", style: "cursor:pointer;background:none", title: "Merkt sich deinen Namen nur in diesem Browser" }, text());
@@ -1783,10 +1990,13 @@ async function viewPlayer(s, login) {
   const out = [
     el("div", { class: "head start" }, el("h1", {}, p.name), g ? el("a", { href: `#/gilden/${g.login}` }, g.name) : null,
       p.active === false ? el("span", { class: "tag" }, "laut Gilde inaktiv") : null,
-      gameLink(`/spieler/${login}`, "Im Spiel"), el("a", { href: `#/abspann/${encodeURIComponent(login)}` }, "Abspann"), shareButton(p, login), meButton(login)),
+      gameLink(`/spieler/${login}`, "Im Spiel"), el("a", { href: `#/abspann/${encodeURIComponent(login)}` }, "Abspann"), shareButton(p, login), meButton(login),
+      playerCsv(p, login, s)),
     el("div", { class: "grid two" }, hero, chartCard("Ausrüstungswert", p.series.gear, { until: s.generated, compare: gearCompare(s, p, login), initial: f.rank > 1 && f.rank < 100 ? "next" : "border" })),
     // Prognose (Endstand once the season is over) and Gilde in one card, side by side
     el("section", { class: "card" }, el("div", { class: "grid two" }, el("div", {}, el("h2", {}, ended ? "Endstand" : "Prognose"), forecast), el("div", {}, el("h2", {}, "Gilde"), guild))),
+    benchmarksCard(p),
+    peerGrowthCard(p),
     goal ? card("Nächstes Ziel", goal) : null,
     !isBetaView() && p.watch && p.watch.items ? itemsCard(p.watch.items, p.profile?.benchmarks) : null,
     hasGear ? gearCard(p.watch.slots, p.power) : null,
@@ -1891,11 +2101,17 @@ function guildTiles(s) {
 
 async function viewGuildRace(s) {
   const buildings = isBetaView() ? null : (await loadProgress())?.buildings;
+  const kkTip = (g) => {
+    const text = g.kk_source === "sum" ? `Summe der verifizierten Mitglieder: ${fmtInt(g.kk_sum)}` : "Offizieller Gesamtwert der Gildenseite";
+    return { title: text, "data-tip": text };
+  };
   const cols = [
+    { label: "#", num: true, title: "Rang nach offizieller Gesamt-Kampfkraft (bei Gleichstand Kasse, dann Name)", get: (g) => g.kk_rank ?? "-" },
     { label: "Gilde", get: (g) => el("a", { href: `#/gilden/${g.login}` }, g.name) },
     { label: "Mitglieder", num: true, get: (g) => `${fmtInt(g.members)} (${fmtInt(g.active)} aktiv)` },
     { label: "Ø Ausrüstungswert", short: "Ø AW", num: true, title: "Durchschnitt der aktiven Mitglieder", get: (g) => fmtDec(g.avg_gear, 1) },
-    { label: "Kampfkraft", num: true, get: (g) => fmtInt(g.gear) },
+    { label: "Kampfkraft", num: true, title: "Offizieller Gesamtwert der Gildenseite; ohne eigenen Wert die Summe der verifizierten Mitglieder",
+      get: (g) => el("span", kkTip(g), (g.kk_source === "sum" ? "≈ " : "") + fmtInt(g.kk_source === "sum" ? g.kk_sum : g.gear)) },
     { label: "24 h", num: true, get: (g) => g.day == null ? "-" : delta(g.day) },
     { label: "Kasse", num: true, get: (g) => fmtSilver(g.treasury) },
     { label: "Kasse je Mitglied", num: true, sm: false, get: (g) => fmtSilver(perMember(g, g.treasury)) },
@@ -1906,17 +2122,26 @@ async function viewGuildRace(s) {
   ];
   // Small guilds would top every average, so they only count from 10 active members and stand last in the table.
   const big = (g) => g.active >= 10;
-  const guildTable = el("div", { class: "scroll" });
+  const guildTable = el("div", { class: "scroll" }), csvSpot = el("span");
   function sortGuilds(key) {
     const ranked = [...s.guilds].sort((a, b) => (key === "avg_gear" ? big(b) - big(a) : 0) ||
       (b[key] ?? -Infinity) - (a[key] ?? -Infinity));
     guildTable.replaceChildren(table(cols, ranked, { cards: true }));
+    // The CSV follows the current sorting: every switch of the segment rewrites it.
+    csvSpot.replaceChildren(csvButton(`chat-rpg-gilden-${berlinDay(s.generated)}.csv`,
+      ["Rang", "Gilde", "Mitglieder", "Aktiv", "Ø Ausrüstungswert", "Kampfkraft", "Kasse", "Kasse je Mitglied", "Gespendet", "Gespendet je Mitglied", "Bossiege", "Bossniederlagen"],
+      ranked.map((g) => [g.kk_rank ?? "", g.name || g.login, g.members, g.active, g.avg_gear,
+        g.kk_source === "sum" ? g.kk_sum : g.gear,
+        g.treasury, perMember(g, g.treasury), g.donated, perMember(g, g.donated), g.boss_wins, g.boss_losses])));
   }
-  sortGuilds("avg_gear");
+  // The official order: the total Kampfkraft of the guild page (matches the ranking the data carries, kk_rank).
+  sortGuilds("gear");
   return [el("section", { class: "grid" },
     el("div", { class: "head" }, el("h1", {}, "Gilden im Vergleich")),
     guildTiles(s),
-    card("Alle Gilden", seg([["avg_gear", "Ø AW"], ["gear", "Kampfkraft"], ["day", "Zuwachs 24 h"]], "avg_gear", sortGuilds), guildTable,
+    el("section", { class: "card" }, el("div", { class: "head" }, el("h2", {}, "Alle Gilden"),
+      el("div", { class: "head" },
+        seg([["gear", "Kampfkraft"], ["avg_gear", "Ø AW"], ["day", "Zuwachs 24 h"]], "gear", sortGuilds), csvSpot)), guildTable,
       !s.season?.archived && s.open_boss !== false && s.guilds.some((g) => g.limit)
         ? el("p", { class: "note" }, "Grenze für den Welterst-Sieg: steht auf der Seite jeder Gilde.") : null,
       el("p", { class: "note" }, "Kampfkraft zählt die ganze Gilde einschließlich Talenten. Ein- und Austritte beeinflussen den Zuwachs."),
@@ -2023,10 +2248,15 @@ function viewGuild(s, login) {
       chartCard("Aktive Mitglieder", g.series.map((r) => [r[0], r[3]]), { until: s.generated })),
     firstKillsCard(s, g.login),
     el("div", { class: "grid two" },
-      card("Höchster Ausrüstungswert", table([
+      el("section", { class: "card" }, el("div", { class: "head" }, el("h2", {}, "Höchster Ausrüstungswert"),
+        csvButton(`chat-rpg-gilde-${login}-ausruestungswert.csv`, ["Spieler", "Ausrüstungswert", "Änderung 24 h"],
+          g.top.map((r) => [r.name || r.login, r.gear, r.day]))),
+        table([
         { label: "Spieler", get: playerLink }, { label: "Ausrüstungswert", short: "AW", num: true, get: (r) => fmtInt(r.gear) },
         { label: "24 h", num: true, get: (r) => delta(r.day) }], g.top)),
-      card("Größte Spender", table([
+      el("section", { class: "card" }, el("div", { class: "head" }, el("h2", {}, "Größte Spender"),
+        csvButton(`chat-rpg-gilde-${login}-spender.csv`, ["Spieler", "Gespendet"], g.donors.map((r) => [r.name || r.login, r.donated]))),
+        table([
         { label: "Spieler", get: playerLink }, { label: "Gespendet", num: true, get: (r) => fmtSilver(r.donated) }], g.donors))))];
 }
 
@@ -2319,7 +2549,13 @@ function viewLoot(s) {
       "Gezählt wird, was der Kampfbericht als Beute der Spieler nennt (ohne die garantierten Stücke des Boss-Schicksals), je Kampfart, ohne Namen. ",
       "\"Je 100\" sind Stücke je 100 Spieler, die an der Beute teilnehmen (Begleiter ohne Beute zählen nicht mit). Überfälle droppen nichts."),
       bars, el("p", { class: "note" }, "Stücke je 100 Teilnehmer. Blau: Boss, gelb: Abenteuer.")),
-    card("Beute je Kampf", el("div", { class: "scroll" }, table([
+    el("section", { class: "card" }, el("div", { class: "head" }, el("h2", {}, "Beute je Kampf"),
+      csvButton(`chat-rpg-beute-arten-${berlinDay(s.generated)}.csv`,
+        ["Kampf", "Kämpfe", "Teilnehmer", "Stücke", "Je 100", "Spieler mit Stück %", "Ø je Kampf", "Std", "Min", "Max", "Schicksalsstücke", "Stufen"],
+        types.map((t) => [fightLabel(t), t.n, t.eligible, t.items, t.per100,
+          t.eligible ? Math.round(1000 * t.winners / t.eligible) / 10 : null, t.per_fight?.mean, t.per_fight?.std,
+          t.per_fight?.min, t.per_fight?.max, t.guaranteed, tiers(t)]))),
+      el("div", { class: "scroll" }, table([
       { label: "Kampf", get: fightLabel },
       { label: "Kämpfe", num: true, get: (t) => fmtInt(t.n) },
       { label: "Teilnehmer", num: true, sm: false, title: "Spieler mit Anteil an der Beute, über alle Kämpfe", get: (t) => fmtInt(t.eligible) },
@@ -2410,7 +2646,12 @@ function viewPayout(s) {
       "Silber je Kämpfer, so wie der Kampfbericht es nennt (Gold und Silber zusammen). Jeder Kampf zählt einmal, mit dem Mittel derer, die am Ende standen; ",
       "Std und Varianz zeigen, wie stark dieses Mittel von Kampf zu Kampf schwankt, nicht wie stark einzelne Spieler streuen (die stehen weiter unten, sobald Kämpfe mit allen Einzelwerten da sind). Überfälle zahlen nichts."),
       box, el("p", { class: "note" }, "Punkt: ein Kampf. Strich: Mittel. Band: Mittel ± eine Std. Dünne Linie: kleinster bis größter Wert. Blau: Boss, gelb: Abenteuer.")),
-    card("Mittel je Kampf", el("div", { class: "scroll" }, table([
+    el("section", { class: "card" }, el("div", { class: "head" }, el("h2", {}, "Mittel je Kampf"),
+      csvButton(`chat-rpg-auszahlung-arten-${berlinDay(s.generated)}.csv`,
+        ["Kampf", "Kämpfe", "Ø Silber", "Std", "Varianz", "Std in %", "Min", "Median", "Max", "Spanne", "Ø Sieg", "Ø Niederlage", "Ø Gefallene"],
+        byMean.map((t) => [fightLabel(t), t.n, t.alive.mean, t.alive.std, t.alive.var, t.alive.cv, t.alive.min, t.alive.med,
+          t.alive.max, t.alive.max - t.alive.min, t.win, t.loss, t.fallen?.mean ?? null]))),
+      el("div", { class: "scroll" }, table([
       { label: "Kampf", get: fightLabel },
       { label: "Kämpfe", num: true, get: (t) => fmtInt(t.n) },
       { label: "Ø Silber", num: true, title: "Mittel der Kämpfer, die am Ende standen, über alle Kämpfe", get: (t) => el("strong", {}, fmtInt(t.alive.mean)) },
@@ -2477,17 +2718,22 @@ function limitEstimate(boss) {
       el("p", { class: "note" }, "Schätzung aus den aktiven Spielern ab dieser Kampfkraft und den letzten Kämpfen gegen den Boss. Empfohlen wird keine Grenze unter der niedrigsten, die zuletzt versucht wurde. Wer wirklich kommt, Met und Tränke verschieben sie, meist um etwa 4 %. Ab 110 % der Empfehlung wurden im Test 58 von 61 Kämpfen gewonnen, zwischen 100 und 110 % 24 von 33, darunter 10 von 19 (Stand 22.12.2026).")))];
 }
 
-function bossFights(boss) {
+function bossFights(boss, s) {
   if (!boss.fights.length) return el("p", { class: "note" }, "Für eine Einschätzung der Siegchance gibt es noch keine Kämpfe.");
-  return card(`Letzte Kämpfe gegen ${boss.name}`, el("div", { class: "scroll" }, table([
-    { label: "Ende", get: (r) => r[0] == null ? "-" : fmtTime(r[0]) },
-    { label: "Kanal", get: (r) => (r[1] ? "#" + r[1] : "-") + (r[8] ? " (nur Gilde)" : "") },
-    { label: "Grenze", num: true, get: (r) => r[2] === 0 ? "keine" : fmtInt(r[2]) },
-    { label: "Teilnehmer", num: true, get: (r) => fmtInt(r[3]) },
-    { label: "Gruppenstärke", num: true, get: (r) => fmtDec(r[5]) },
-    { label: "% der Empfehlung", num: true, get: (r) => r[6] == null ? "-" : fmtDec(100 * r[6]) + " %" },
-    { label: "Ergebnis", get: (r) => r[7] == null ? "-" : r[7] ? "Sieg" : "Niederlage" },
-  ], boss.fights)));
+  return el("section", { class: "card" }, el("div", { class: "head" }, el("h2", {}, `Letzte Kämpfe gegen ${boss.name}`),
+    csvButton(`chat-rpg-grenze-${boss.name}-${berlinDay(s.generated)}.csv`,
+      ["Ende", "Kanal", "Grenze", "Teilnehmer", "Gruppenstärke", "% der Empfehlung", "Ergebnis"],
+      boss.fights.map((r) => [r[0] != null ? new Date(r[0] * 1000) : null, (r[1] ? "#" + r[1] : "-") + (r[8] ? " (nur Gilde)" : ""),
+        r[2], r[3], r[5], r[6], r[7] == null ? "" : r[7] ? "Sieg" : "Niederlage"]))),
+    el("div", { class: "scroll" }, table([
+      { label: "Ende", get: (r) => r[0] == null ? "-" : fmtTime(r[0]) },
+      { label: "Kanal", get: (r) => (r[1] ? "#" + r[1] : "-") + (r[8] ? " (nur Gilde)" : "") },
+      { label: "Grenze", num: true, get: (r) => r[2] === 0 ? "keine" : fmtInt(r[2]) },
+      { label: "Teilnehmer", num: true, get: (r) => fmtInt(r[3]) },
+      { label: "Gruppenstärke", num: true, get: (r) => fmtDec(r[5]) },
+      { label: "% der Empfehlung", num: true, get: (r) => r[6] == null ? "-" : fmtDec(100 * r[6]) + " %" },
+      { label: "Ergebnis", get: (r) => r[7] == null ? "-" : r[7] ? "Sieg" : "Niederlage" },
+    ], boss.fights)));
 }
 
 function viewLimits(s) {
@@ -2508,7 +2754,7 @@ function viewLimits(s) {
         guild?.limit ? firstKillLimitCard(guild, [boss.name, boss.rec])
           : el("p", { class: "note" }, "Zu wenige aktive Mitglieder mit bekannter Kampfkraft für eine Grenze."));
     }
-    body.replaceChildren(...parts.filter(Boolean), bossFights(boss));
+    body.replaceChildren(...parts.filter(Boolean), bossFights(boss, s));
   }
   bossPick.addEventListener("change", render);
   guildPick.addEventListener("change", render);
@@ -2521,17 +2767,26 @@ function viewFights(s, sub) {
   const since = s.since ? el("p", { class: "note" }, `Erfasst seit ${fmtSince(s.since)}.`) : null;
   if (sub === "vergleich" && s.comparisons) return [fightComparison(s)];
   if (sub === "kraft") return [eraBar(s), ...viewPower(s)];
-  if (sub === "auszahlung") return viewPayout(s);
-  if (sub === "beute") return viewLoot(s);
+  // Beute and Auszahlung share one page since the loot table moved in; the old links stay valid (SECTIONS alias).
+  if (sub === "beute" || sub === "auszahlung") return [...viewLoot(s), ...viewPayout(s)];
   if (sub === "letzte") return [
-    card("Letzte Kämpfe", el("div", { class: "scroll" }, table(RECENT_COLS(s), s.fights.recent)),
+    el("section", { class: "card" }, el("div", { class: "head" }, el("h2", {}, "Letzte Kämpfe"),
+      csvButton(`chat-rpg-letzte-kaempfe-${berlinDay(s.generated)}.csv`,
+        ["Ende", "Kanal", "Kampf", "Gilde", "Teilnehmer", "Kassenänderung", "Gefallen %", "Met", "Ausgang"],
+        s.fights.recent.map((f) => [f.endedAt, f.channel, fightLabel(f), f.gn || "", f.fighters, f.gc, f.death, f.met,
+          f.outcome === "VICTORY" ? "gewonnen" : "verloren"]))),
+      el("div", { class: "scroll" }, table(RECENT_COLS(s), s.fights.recent)),
       el("p", { class: "note" }, "Der Kampfname führt zum Bericht im Spiel; ", gameLink("/kampf", "alle Kämpfe"), "."), since)];
   // Sorted by the number of fights; kinds with less than FEW fights say little and go into one line below.
   const all = [...stFor(s).types].sort((a, b) => b.n - a.n || b.wins / b.n - a.wins / a.n), FEW = fewLimit(all, 5);
   const types = all.filter((g) => g.n >= FEW), few = all.filter((g) => g.n < FEW);
   return [
     eraBar(s),
-    card(`Kämpfe (${stFor(s).days} Tage)`, types.length ? el("div", { class: "scroll" }, table([
+    el("section", { class: "card" }, el("div", { class: "head" }, el("h2", {}, `Kämpfe (${stFor(s).days} Tage)`),
+      types.length ? csvButton(`chat-rpg-kaempfe-arten-${berlinDay(s.generated)}.csv`,
+        ["Kampf", "Kämpfe", "Siege", "Siege %", "Ø Teilnehmer", "Gefallen in Siegen %"],
+        types.map((g) => [fightLabel(g), g.n, g.wins, g.n ? Math.round(1000 * g.wins / g.n) / 10 : null, g.fighters, g.death_win])) : null),
+      types.length ? el("div", { class: "scroll" }, table([
       { label: "Kampf", get: fightLabel },
       { label: "Kämpfe", num: true, get: (g) => fmtInt(g.n) },
       { label: "Siege", num: true, get: (g) => `${fmtInt(g.wins)} (${pct(g.wins, g.n)})` },
@@ -2699,7 +2954,6 @@ function ruleImpact([, key, before, after]) {
 const ruleName = (key) => ruleInfo(key).label || key;
 
 // The rule changes the collector measured, by day.
-const berlinDay = (t) => new Date(t * 1000).toLocaleDateString("sv-SE", { timeZone: TZ });
 function viewChanges(s) {
   const log = s.rules.log;
   const intro = el("p", { class: "note" }, "Geänderte Regeln, oft ohne Eintrag im ", gameLink("/changelog", "Changelog des Spiels"),
@@ -2709,7 +2963,8 @@ function viewChanges(s) {
   for (const r of log) { const k = berlinDay(r[0]); (days.get(k) || days.set(k, []).get(k)).push(r); }
   const heading = (k) => k.split("-").reverse().join(".");
   const rule = (r) => el("div", { class: "rule" }, `${fmtClock(r[0])} Uhr: ${ruleName(r[1])} ${ruleText(r[1], r[2])} -> ${ruleText(r[1], r[3])}${ruleImpact(r)}`);
-  return [card("Changelog", intro, el("div", { class: "log" }, [...days.keys()].sort().reverse().flatMap((k) => [el("h3", {}, heading(k)), ...days.get(k).map(rule)])))];
+  return [card("Changelog", intro, el("div", { class: "log" }, [...days.keys()].sort().reverse().flatMap((k) => [el("h3", {}, heading(k)), ...days.get(k).map(rule)]))),
+    patchStatsCard(s)].filter(Boolean);
 }
 
 // Item forms (the name suffix fixes how a piece splits its points). Observed 09.10.2026 (worn gear of the watched
@@ -3044,8 +3299,7 @@ async function viewGame(s, sub) {
   if (sub === "verbessern") return viewUpgrade(s);
   if (sub === "regeln") return [...viewRules(s), ...await viewChanges(s)];
   if (!isBetaView() && sub === "klassen") return viewClasses(s);
-  if (!isBetaView() && sub === "talente") return viewTalents();
-  if (!isBetaView() && sub === "ruestung") return viewArmor();
+  if (!isBetaView() && (sub === "talente" || sub === "ruestung")) return [...viewTalents(), ...viewArmor()];
   if (!isBetaView() && sub === "stufen") return viewLevels();
   if (!isBetaView() && sub === "gegenstaende") return viewItems();
 }
@@ -3080,14 +3334,8 @@ function itemsCard(items, benchmarks) {
     { label: "Haltbarkeit", sm: false, num: true, get: ([, it]) => it[11] == null ? "-" : `${fmtInt(it[11])} %` },
   ], rows)), el("p", { class: "note" }, `${rows.length} von 9 Plätzen belegt. Nur für Spieler auf der Beobachtungsliste.`));
 }
-const CLASS_LABELS = { KRIEGER: "Krieger", SCHURKE: "Schurke", JAEGER: "Jäger", MAGIER: "Magier", PRIESTER: "Priester" };
-const SPEC_LABELS = { SCHUTZ: "Schutz", WAFFEN: "Waffen", MEUCHELN: "Meucheln", TAEUSCHUNG: "Täuschung",
-  TREFFSICHERHEIT: "Treffsicherheit", TIERHERRSCHAFT: "Tierherrschaft", FEUER: "Feuer", FROST: "Frost",
-  HEILIG: "Heilig", SCHATTEN: "Schatten" };
 // The role follows the spec; the colors are the Beta's (DEF tank, ATK damage, SUP support/heal).
 const S1_ROLES = [["TANK", "Schutz", "def"], ["FIGHTER", "Schaden", "atk"], ["HEAL", "Heilung", "sup"]];
-const classLabel = (c) => CLASS_LABELS[c] || c || "-";
-const specLabel = (s) => SPEC_LABELS[s] || s || "-";
 function roleBar(label, roles, n) {
   const pc = wholePercents(S1_ROLES.map(([k]) => roles[k] || 0));
   return el("div", { class: "rolebar wide" }, el("span", { class: "rl", title: label }, label),
@@ -3101,65 +3349,16 @@ async function viewClasses(s) {
   const known = list.filter((r) => r[7]), board = new Map(s.board.map((r) => [r.login, r.rank]));
   const specs = [...new Set(known.map((r) => r[7]))].sort();
   const columns = [null, 100, 25].map((limit) => {
-    const rows = limit ? known.filter((r) => board.get(r[0]) <= limit) : known;
-    return { label: (limit ? "Top " + limit : "Alle") + " (" + rows.length + ")", num: true,
+    const rows = limit ? known.filter((r) => board.get(r[0]) <= limit) : known.filter((r) => r[4]);
+    return { label: (limit ? "Top " + limit : "Aktiv") + " (" + rows.length + ")", num: true,
       get: (spec) => pct(rows.filter((r) => r[7] === spec).length, rows.length) };
   });
   const mix = known.length ? card("Spezialisierungen im Vergleich", el("div", { class: "scroll" },
     table([{ label: "Spezialisierung", get: specLabel }, ...columns], specs)),
     el("p", { class: "note" }, "Anteil unter den bekannten Spezialisierungen der jeweiligen Gruppe. Häufigkeit allein sagt nichts über die Stärke aus.")) : null;
-  return [...classOverview(s.classes), mix, classHistoryCard(progress), classFightsCard(progress)];
+  const trends = await trendsCard(s);  // the daily snapshots replace the static table once they exist
+  return [...classOverview(s.classes), trends ?? mix, classHistoryCard(progress), classFightsCard(progress)];
 }
-// Talent trees per class, written by hand from the game's talent pages: [name, ranks, cost per rank, keystone, effect per rank,
-// the one specialization that sees it (null: both)]. Krieger and Priester show 10 or 12 of their talents per specialization.
-// Row n opens with 5 * (n - 1) points spent in the class.
-const TALENT_TREES = [
-  ["KRIEGER", "Stärke, Ausdauer und Rüstung - mit Keystones für Schutz und Waffen.", [
-    [["Eiserner Wille", 5, 1, 0, ["+3 Ausdauer.", "+6 Ausdauer.", "+9 Ausdauer.", "+12 Ausdauer.", "+15 Ausdauer."], null], ["Kraftprotz", 3, 1, 0, ["+3 Stärke.", "+6 Stärke.", "+9 Stärke."], null]],
-    [["Schildhieb", 3, 1, 0, ["+2 Stärke, +1 Rüstung.", "+4 Stärke, +2 Rüstung.", "+6 Stärke, +3 Rüstung."], null], ["Drachenschild", 3, 1, 0, ["+4 Rüstung im Bosskampf.", "+8 Rüstung im Bosskampf.", "+12 Rüstung im Bosskampf."], "SCHUTZ"], ["Henkershieb", 3, 1, 0, ["+4 Stärke im Bosskampf.", "+8 Stärke im Bosskampf.", "+12 Stärke im Bosskampf."], "WAFFEN"]],
-    [["Berserker", 1, 3, 1, ["+16 Stärke, -6 Ausdauer. Mehr Stärke, aber du fällst früher."], "WAFFEN"], ["Panzer", 1, 3, 1, ["-6 Stärke, +11 Rüstung. Du hältst mehr aus, teilst aber weniger aus."], null], ["Gegenschlag", 1, 3, 1, ["+3 Rüstung. Als Schutz teilst du 82 % aus statt 60 %."], "SCHUTZ"], ["Zähigkeit", 3, 1, 0, ["+1 Stärke, +1 Ausdauer, +1 Rüstung.", "+2 Stärke, +2 Ausdauer, +2 Rüstung.", "+3 Stärke, +3 Ausdauer, +3 Rüstung."], null]],
-    [["Torwache", 3, 1, 0, ["+5 Rüstung in Abenteuern und bei Überfällen.", "+10 Rüstung in Abenteuern und bei Überfällen.", "+15 Rüstung in Abenteuern und bei Überfällen."], "SCHUTZ"], ["Streifzug", 3, 1, 0, ["+5 Stärke in Abenteuern und bei Überfällen.", "+10 Stärke in Abenteuern und bei Überfällen.", "+15 Stärke in Abenteuern und bei Überfällen."], "WAFFEN"]],
-    [["Wächter", 1, 3, 1, ["+3 Rüstung. Als Schutz schützt du die Gruppe 155 % so stark, teilst aber nur 40 % aus statt 60 %."], "SCHUTZ"], ["Klingenmeister", 1, 3, 1, ["+4 Stärke. Als Waffen teilst du 103 % aus statt 100 %."], "WAFFEN"], ["Fels in der Brandung", 1, 3, 1, ["+3 Rüstung. Dazu nutzt sich deine Ausrüstung im Bosskampf nur halb so stark ab."], null]],
-  ]],
-  ["SCHURKE", "Beweglichkeit und Ausdauer - Gift, Finten und Klingen.", [
-    [["Giftklinge", 5, 1, 0, ["+3 Beweglichkeit.", "+6 Beweglichkeit.", "+9 Beweglichkeit.", "+12 Beweglichkeit.", "+15 Beweglichkeit."], null], ["Schattenschritt", 3, 1, 0, ["+3 Ausdauer.", "+6 Ausdauer.", "+9 Ausdauer."], null]],
-    [["Hinterhalt", 3, 1, 0, ["+2 Beweglichkeit, +1 Ausdauer.", "+4 Beweglichkeit, +2 Ausdauer.", "+6 Beweglichkeit, +3 Ausdauer."], null], ["Meuchelmord", 3, 1, 0, ["+4 Beweglichkeit im Bosskampf.", "+8 Beweglichkeit im Bosskampf.", "+12 Beweglichkeit im Bosskampf."], null]],
-    [["Kaltblütig", 1, 3, 1, ["+16 Beweglichkeit, -6 Ausdauer. Mehr Beweglichkeit, aber du fällst früher."], null], ["Ausweichen", 1, 3, 1, ["-3 Beweglichkeit, +10 Ausdauer. Du hältst mehr aus, teilst aber weniger aus."], null], ["Wachsamkeit", 3, 1, 0, ["+1 Beweglichkeit, +1 Ausdauer, +1 Rüstung.", "+2 Beweglichkeit, +2 Ausdauer, +2 Rüstung.", "+3 Beweglichkeit, +3 Ausdauer, +3 Rüstung."], null]],
-    [["Beutezug", 3, 1, 0, ["+5 Beweglichkeit in Abenteuern und bei Überfällen.", "+10 Beweglichkeit in Abenteuern und bei Überfällen.", "+15 Beweglichkeit in Abenteuern und bei Überfällen."], null]],
-    [["Klingentanz", 1, 3, 1, ["+4 Beweglichkeit. Du teilst 103 % aus statt 100 %."], null], ["Diebesglück", 1, 3, 1, ["+3 Beweglichkeit. Dazu ein Siegel mehr nach jedem Bosssieg."], null]],
-  ]],
-  ["JAEGER", "Beweglichkeit und Ausdauer - Pfeile, Fallen und der Begleiter.", [
-    [["Adlerauge", 5, 1, 0, ["+3 Beweglichkeit.", "+6 Beweglichkeit.", "+9 Beweglichkeit.", "+12 Beweglichkeit.", "+15 Beweglichkeit."], null], ["Wildnishärte", 3, 1, 0, ["+3 Ausdauer.", "+6 Ausdauer.", "+9 Ausdauer."], null]],
-    [["Tiergefährte", 3, 1, 0, ["+2 Beweglichkeit, +1 Rüstung.", "+4 Beweglichkeit, +2 Rüstung.", "+6 Beweglichkeit, +3 Rüstung."], null], ["Bestienjäger", 3, 1, 0, ["+4 Beweglichkeit im Bosskampf.", "+8 Beweglichkeit im Bosskampf.", "+12 Beweglichkeit im Bosskampf."], null]],
-    [["Scharfschütze", 1, 3, 1, ["+16 Beweglichkeit, -6 Ausdauer. Mehr Beweglichkeit, aber du fällst früher."], null], ["Fallensteller", 1, 3, 1, ["-3 Beweglichkeit, +10 Ausdauer. Du hältst mehr aus, teilst aber weniger aus."], null], ["Spurenlesen", 3, 1, 0, ["+1 Beweglichkeit, +1 Ausdauer, +1 Rüstung.", "+2 Beweglichkeit, +2 Ausdauer, +2 Rüstung.", "+3 Beweglichkeit, +3 Ausdauer, +3 Rüstung."], null]],
-    [["Fernschuss", 3, 1, 0, ["+5 Beweglichkeit in Abenteuern und bei Überfällen.", "+10 Beweglichkeit in Abenteuern und bei Überfällen.", "+15 Beweglichkeit in Abenteuern und bei Überfällen."], null]],
-    [["Meisterschütze", 1, 3, 1, ["+4 Beweglichkeit. Du teilst 103 % aus statt 100 %."], null], ["Fährtensucher", 1, 3, 1, ["+3 Beweglichkeit. Dazu 10 % mehr Erfahrung aus Kämpfen."], null]],
-  ]],
-  ["MAGIER", "Intelligenz und Ausdauer - Feuer und Frost.", [
-    [["Arkane Macht", 5, 1, 0, ["+3 Intelligenz.", "+6 Intelligenz.", "+9 Intelligenz.", "+12 Intelligenz.", "+15 Intelligenz."], null], ["Manaschild", 3, 1, 0, ["+3 Ausdauer.", "+6 Ausdauer.", "+9 Ausdauer."], null]],
-    [["Feuerball", 3, 1, 0, ["+2 Intelligenz, +1 Ausdauer.", "+4 Intelligenz, +2 Ausdauer.", "+6 Intelligenz, +3 Ausdauer."], null], ["Drachenfeuer", 3, 1, 0, ["+4 Intelligenz im Bosskampf.", "+8 Intelligenz im Bosskampf.", "+12 Intelligenz im Bosskampf."], null]],
-    [["Pyromant", 1, 3, 1, ["+16 Intelligenz, -6 Ausdauer. Mehr Intelligenz, aber du fällst früher."], null], ["Eisblock", 1, 3, 1, ["-3 Intelligenz, +10 Ausdauer. Du hältst mehr aus, teilst aber weniger aus."], null], ["Konzentration", 3, 1, 0, ["+1 Intelligenz, +1 Ausdauer, +1 Rüstung.", "+2 Intelligenz, +2 Ausdauer, +2 Rüstung.", "+3 Intelligenz, +3 Ausdauer, +3 Rüstung."], null]],
-    [["Flächenbrand", 3, 1, 0, ["+5 Intelligenz in Abenteuern und bei Überfällen.", "+10 Intelligenz in Abenteuern und bei Überfällen.", "+15 Intelligenz in Abenteuern und bei Überfällen."], null]],
-    [["Erzmagier", 1, 3, 1, ["+4 Intelligenz. Du teilst 103 % aus statt 100 %."], null], ["Zeitkrümmung", 1, 3, 1, ["+3 Intelligenz. Dazu nutzt sich deine Ausrüstung im Bosskampf nur halb so stark ab."], null]],
-  ]],
-  ["PRIESTER", "Intelligenz und Ausdauer - mit Keystones für Heilig und Schatten.", [
-    [["Gebet", 5, 1, 0, ["+3 Intelligenz.", "+6 Intelligenz.", "+9 Intelligenz.", "+12 Intelligenz.", "+15 Intelligenz."], null], ["Glaubensstärke", 3, 1, 0, ["+3 Ausdauer.", "+6 Ausdauer.", "+9 Ausdauer."], null]],
-    [["Feldscher", 3, 1, 0, ["+2 Intelligenz, +1 Rüstung.", "+4 Intelligenz, +2 Rüstung.", "+6 Intelligenz, +3 Rüstung."], null], ["Schattenwort", 3, 1, 0, ["Als Heiliger gehen 10 % mehr deiner Intelligenz in Schaden statt in Heilung.", "Als Heiliger gehen 20 % mehr deiner Intelligenz in Schaden statt in Heilung.", "Als Heiliger gehen 30,0 % mehr deiner Intelligenz in Schaden statt in Heilung."], "HEILIG"], ["Lichtschild", 3, 1, 0, ["+4 Intelligenz im Bosskampf.", "+8 Intelligenz im Bosskampf.", "+12 Intelligenz im Bosskampf."], null]],
-    [["Inbrunst", 1, 3, 1, ["+16 Intelligenz, -6 Ausdauer. Mehr Intelligenz, aber du fällst früher."], null], ["Feldlazarett", 1, 3, 1, ["+3 Intelligenz. Als Heiliger heilst du 125 %, verstärkst aber nur 96 %."], "HEILIG"], ["Schattenschleier", 1, 3, 1, ["-3 Intelligenz, +10 Ausdauer."], "SCHATTEN"], ["Andacht", 3, 1, 0, ["+1 Intelligenz, +1 Ausdauer, +1 Rüstung.", "+2 Intelligenz, +2 Ausdauer, +2 Rüstung.", "+3 Intelligenz, +3 Ausdauer, +3 Rüstung."], null]],
-    [["Pilgerschaft", 3, 1, 0, ["+5 Intelligenz in Abenteuern und bei Überfällen.", "+10 Intelligenz in Abenteuern und bei Überfällen.", "+15 Intelligenz in Abenteuern und bei Überfällen."], null]],
-    [["Märtyrer", 1, 3, 1, ["+3 Intelligenz. Als Heiliger verstärkst du die Gruppe 124 %, teilst selbst aber nur noch 70 % aus."], "HEILIG"], ["Kampfprediger", 1, 3, 1, ["+9 Intelligenz. Als Heiliger gehen 50 % deiner Intelligenz in Schaden statt 30 %."], "HEILIG"], ["Heiliger", 1, 3, 1, ["+3 Intelligenz. Dazu 10 % mehr Erfahrung aus Kämpfen."], null], ["Schattengestalt", 1, 3, 1, ["+4 Intelligenz. Du teilst 103 % aus statt 100 %."], "SCHATTEN"]],
-  ]],
-];
-const TALENT_TITLE = { 0: "Ab Anfang" };
-const TALENT_SPECS = { KRIEGER: ["SCHUTZ", "WAFFEN"], PRIESTER: ["HEILIG", "SCHATTEN"] };
-function talentCell(t, inSpec) {
-  const [name, ranks, cost, key, fx, only] = t;
-  const effect = ranks === 1 ? fx[0] : `${fx[0].replace(/\.$/, "")} je Rang, am Ende ${fx[ranks - 1].replace(/\.$/, "")}.`;
-  return el("div", { class: key ? "tl key" : "tl", title: fx.map((f, i) => `Rang ${i + 1}: ${f}`).join("\n") },
-    el("div", { class: "tn" }, el("b", {}, name), el("span", { class: "tc" }, `${only && !inSpec ? `nur ${specLabel(only)} | ` : ""}${key ? "Keystone | " : ""}${cost} ${cost === 1 ? "Punkt" : "Punkte"} | ${count(ranks, "Rang", "Ränge")}`)),
-    el("div", { class: "te" }, effect));
-}
-
 // [label, K, fights, K band, base %]: one K per fight type fitted over all its fights (band: within 3 % of the best
 // fit), measured 16./17.12.2026, see docs/funktionsweise.md
 const ARMOR_FIGHTS = [
@@ -3179,8 +3378,8 @@ function viewArmor() {
     { label: "Bereich K", num: true, get: (r) => r[3] ?? "-" },
     { label: "Grundminderung", num: true, get: (r) => r[4] ? r[4] + " %" : "-" },
   ], ARMOR_FIGHTS, { cards: true });
-  const talents = TALENT_TREES.map(([cls, , rows]) => {
-    const bonuses = rows.flat().flatMap(([name, , , , effects, spec]) => {
+  const talents = Object.entries(TALENT_TREES).map(([cls, tree]) => {
+    const bonuses = tree.rows.flat().flatMap(({ name, effects, spec }) => {
       const effect = effects.at(-1);
       if (/Rüstung (im Bosskampf|in Abenteuern)/.test(effect)) return [];  // only there, not in the profile's value
       const match = effect.match(/\+(\d+) Rüstung/);
@@ -3203,23 +3402,6 @@ function viewArmor() {
   ];
 }
 
-function viewTalents() {
-  const box = el("div");
-  let cls = TALENT_TREES[0][0];
-  const tree = (title, desc, rows, spec) => card(title, ...(desc ? [el("p", { class: "note" }, desc)] : []),
-    ...rows.map((talents, i) => [i, talents.filter((t) => !spec || !t[5] || t[5] === spec)]).filter(([, talents]) => talents.length).map(([i, talents]) =>
-      el("div", { class: "trow" }, el("div", { class: "tg" }, `Reihe ${i + 1}`, el("small", {}, i ? `ab ${5 * i} Punkten` : TALENT_TITLE[0])),
-        el("div", { class: "tcells" }, ...talents.map((t) => talentCell(t, !!spec))))));
-  const show = () => {
-    const [, desc, rows] = TALENT_TREES.find(([k]) => k === cls);
-    const specs = TALENT_SPECS[cls] || [];
-    box.replaceChildren(...(specs.length ? specs.map((k, n) => tree(`${classLabel(cls)} - ${specLabel(k)}`, n ? "" : desc, rows, k)) : [tree(classLabel(cls), desc, rows, "")]),
-      el("p", { class: "note" }, "Jede Reihe öffnet sich, wenn du in der Klasse 5 Punkte mehr verteilt hast. Keystones kosten 3 Punkte, alle anderen 1 Punkt je Rang. Fahre über ein Talent, um alle Ränge zu sehen." + (specs.length ? " Talente, die beide Spezialisierungen sehen, stehen in beiden Bäumen." : "")));
-  };
-  show();
-  return [el("div", { class: "head" }, el("h1", {}, "Talentbäume"),
-    seg(TALENT_TREES.map(([k]) => [k, classLabel(k)]), cls, (k) => { cls = k; show(); })), box];
-}
 function classOverview(c) {
   if (!c) return [card("Klassen", el("p", { class: "note" }, "Noch keine Klassen erfasst."))];
   const legend = el("div", { class: "legend" }, ...S1_ROLES.map(([, name, cls]) => el("span", {}, el("i", { class: `rkey ${cls}` }), name)));
@@ -4412,14 +4594,15 @@ const SECTIONS = {
     return d.season?.ended || d.season?.archived ? tabs : tabs.reverse();
   }, render: (d, sub) => sub === "abspann" ? viewAbspann(d) : viewSeason(d) },
   start: { subs: () => [], render: (s) => s.board ? viewStart(s) : viewCurrentStart() },
-  rangliste: { subs: () => [["ausruestungswert", "Top 100"], ["umfeld", "Rund um mich"], ["kampfkraft", "Kampfkraft"], ["aufsteiger", "Aufsteiger"], ["zeitraffer", "Zeitraffer"]],
+  rangliste: { subs: () => [["ausruestungswert", "Top 100"], ["umfeld", "Rund um mich"], ["kampfkraft", "Kampfkraft"],
+               ["aufsteiger", "Aufsteiger"], ...(isBetaView() ? [] : [["zeitvergleich", "Zeitvergleich"]]), ["zeitraffer", "Zeitraffer"]],
                render: viewRanks },
   gilden: { subs: (s) => [["vergleich", "Vergleich"], ["zeitraffer", "Zeitraffer"], ...s.guilds.map((g) => [g.login, g.name || g.login])], render: viewGuild,
             dropdown: true },
-  spiel: { subs: () => [["regeln", "Regeln"], ...(isBetaView() ? [["hoechstwerte", "Höchstwerte"], ["formen", "Formen"], ["spezial", "Spezialitems"], ["verbessern", "Verbessern"]] : [["klassen", "Klassen"], ["talente", "Talente"], ["ruestung", "Rüstung"], ["stufen", "Stufen"], ["gegenstaende", "Gegenstände"], ["formen", "Formen"]])],
-           alias: { aenderungen: "regeln", ausruestung: "hoechstwerte", maximum: "hoechstwerte" }, render: viewGame },
-  kaempfe: { subs: (s) => [...(s.comparisons ? [["vergleich", "Vergleich"]] : []), ["uebersicht", "Statistik"], ["kraft", "Kampfkraft"], ...(s.boss_limits?.length ? [["grenze", "Grenze"]] : []), ["auszahlung", "Auszahlung"], ["beute", "Beute"], ["letzte", "Letzte Kämpfe"]],
-             render: viewFights },
+  spiel: { subs: () => [["regeln", "Regeln"], ...(isBetaView() ? [["hoechstwerte", "Höchstwerte"], ["formen", "Formen"], ["spezial", "Spezialitems"], ["verbessern", "Verbessern"]] : [["klassen", "Klassen"], ["talente", "Talente & Rüstung"], ["stufen", "Stufen"], ["gegenstaende", "Gegenstände"], ["formen", "Formen"]])],
+           alias: { aenderungen: "regeln", ausruestung: "hoechstwerte", maximum: "hoechstwerte", ruestung: "talente" }, render: viewGame },
+  kaempfe: { subs: (s) => [...(s.comparisons ? [["vergleich", "Vergleich"]] : []), ["uebersicht", "Statistik"], ["kraft", "Kampfkraft"], ...(s.boss_limits?.length ? [["grenze", "Grenze"]] : []), ["beute", "Beute & Auszahlung"], ["letzte", "Letzte Kämpfe"]],
+             alias: { auszahlung: "beute" }, render: viewFights },
 };
 async function initSeasons() {
   try { SEASONS = await loadBase("seasons.json"); } catch { /* first build before the season index exists */ }
@@ -4444,6 +4627,7 @@ async function route() {
   let s;
   try { s = await load("summary.json"); }
   catch { $("view").replaceChildren(card("Keine Daten", el("p", { class: "note" }, "Die Daten konnten nicht geladen werden."))); return; }
+  if (loadedSummary !== s) { loadedSummary = s; dataLoadedAt = Date.now() / 1000; }
   const full = Boolean(s.board);  // false only before the first collection run of a season
   let view = "start";
   if (full && name === "spieler") view = "player";
@@ -4484,12 +4668,13 @@ async function route() {
   $("view").replaceChildren(...parts.filter(Boolean));
   if (full && view === "start") $("hero-search").replaceWith(search);
   $("repo-link").href = `https://github.com/${REPO}`;
-  $("ver").textContent = [s.version ? `v${s.version}` : "", `Stand ${fmtTime(s.generated)}`].filter(Boolean).join(" | ");
+  $("ver").replaceChildren([s.version ? `v${s.version}` : "", `Stand ${fmtTime(s.generated)}`].filter(Boolean).join(" | "),
+    s.freshness ? freshChip(s.freshness) : null);
   document.title = view === "player" ? `${login} | Chat-RPG Statistik`
     : view === "saison" ? `${s.season?.label || "Saisonbericht"} | Chat-RPG Statistik` : "Chat-RPG Statistik";
   const ld = s.load;
   const requests = ld && ld.per_run ? `, zusammen etwa ${fmtInt(ld.per_run * ld.runs_per_day)} Anfragen am Tag: ${fmtInt(ld.per_run)} pro Lauf, ${fmtInt(ld.runs_per_day)} Läufe` : "";
-  $("footer").replaceChildren(`${s.season?.archived ? "Archivstand" : "Stand"} ${fmtTime(s.generated)}${s.since ? `, Daten seit ${fmtSince(s.since)}` : ""}. Liest nur öffentliche Daten von `,
+  $("footer").replaceChildren(`${s.season?.archived ? "Archivstand" : "Stand"} ${fmtTime(s.generated)}${s.since ? `, Daten seit ${fmtSince(s.since)}` : ""}${s.freshness ? `, letzter Sammellauf ${fmtSince(s.freshness.last_run)}` : ""}. Liest nur öffentliche Daten von `,
     el("a", { href: "https://rpg.sola.rip" }, "rpg.sola.rip"),
     !full ? " (ohne Anmeldung). Kein offizielles Angebot des Spiels. Fast komplett vibe-coded (von einer KI geschrieben, nur stichprobenartig geprüft). "
     : s.season?.ended ? ` (ohne Anmeldung). Die Sammlung ist beendet, die Zahlen sind der letzte Stand.`

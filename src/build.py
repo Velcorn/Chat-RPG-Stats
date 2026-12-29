@@ -16,6 +16,7 @@ import tomllib
 from collections import defaultdict
 from pathlib import Path
 
+import analytics
 import collect
 import fightstats
 from fightstats import SPEC_ROLES
@@ -23,7 +24,7 @@ from finale import abspann, finale
 from limits import boss_limits
 from observed import observed
 from progress import progress
-from seasons import BETA_END, COLLECTIONS, collection_dir
+from seasons import BETA_END, COLLECTIONS, STARTS, collection_dir
 from timelapse import timelapse, top_lapse
 
 DAY = 86400
@@ -371,9 +372,18 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
     # The Kampfkraft ranking (gear plus talents): the game ranks by the gear score, but its guild pages give the
     # Kampfkraft of every member, so this is the top 100 of everyone known, not only of the game's board.
     power = {login: p["gear"] for login, p in players.items() if p.get("gear") is not None}
-    by_power = sorted(power, key=lambda x: (-power[x], -(details.get(x, {}).get("silver") or 0)))  # ties: silver
+    # Season 1 ranks only verified Kampfkraft: the value comes from a guild page, so the player has to be in one
+    # now (board-only players and guild leavers stay out); ties by silver, then login.
+    if season == "season1":
+        power = {x: v for x, v in power.items() if players[x].get("guild")}
+        by_power = sorted(power, key=lambda x: (-power[x], -(details.get(x, {}).get("silver") or 0), x))
+    else:
+        by_power = sorted(power, key=lambda x: (-power[x], -(details.get(x, {}).get("silver") or 0)))  # ties: silver
+    # The 24-hour change only counts when the player was in a guild then too: a board-only value from yesterday
+    # is the gear score, not the Kampfkraft, and the delta would mix the two.
     power_rows = [{**row(login), "rank": i + 1, "power": power[login],
-                   "power_day": change(h.power[login], now, DAY)}
+                   "power_day": change(h.power[login], now, DAY)
+                   if season != "season1" or value_at(h.guild.get(login, []), now - DAY) is not None else None}
                   for i, login in enumerate(by_power[:100])]
     for i, r in enumerate(power_rows):
         r["gap"] = board_gap(i, [x["power"] for x in power_rows], power_rows)
@@ -403,6 +413,23 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
                            "donors": [{**row(m), "donated": players[m].get("donated")}
                                       for m in sorted(members, key=lambda m: -(players[m].get("donated") or 0))[:10]],
                            "series": h.guilds.get(g, [])})
+
+    def guild_sort(g):
+        """Season 1: official total Kampfkraft, then treasury, then login; else the official total, as before."""
+        if season == "season1":
+            return (-(g.get("gear") or 0), -(g.get("treasury") or 0), g["login"])
+        return -(g.get("gear") or 0)
+
+    if season == "season1":
+        # The guild table gets one order (official total Kampfkraft, then treasury, then login) with its rank in
+        # it, the sum of the verified Kampfkraft of its members and where its Kampfkraft value comes from.
+        for g in guild_rows:
+            kk = [players[m]["gear"] for m in guild_members[g["login"]] if players[m].get("gear") is not None]
+            g["kk_sum"] = sum(kk) if kk else None
+            g["kk_source"] = "page" if g.get("gear") is not None else "sum"
+        guild_rows.sort(key=guild_sort)
+        for i, g in enumerate(guild_rows):
+            g["kk_rank"] = i + 1
 
     boss_rec = state.get("boss_rec", {})
     prior_scores = {x: v for x, series in h.gs.items() if (v := value_at(series, now - DAY)) is not None}
@@ -434,7 +461,7 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
                "risers": {"day": risers(DAY), "week": risers(7 * DAY)},
                "top100": {"gear": top100_gear, "pace": rounded(top100_pace), "series": border_series,
                           "roles": top_roles},
-               "guilds": sorted(guild_rows, key=lambda g: -(g.get("gear") or 0)),
+               "guilds": sorted(guild_rows, key=guild_sort),
                "fights": {"recent": recent_fights(h),
                           "total": len(h.fights)},
                "stats": summary_stats,
@@ -459,9 +486,18 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
                "abspann": abspann(h, {g["login"]: g for g in guild_rows}),
                "classes": class_mix(players, details)}
 
+    daily = None
+    if season == "season1":
+        # Patch markers from the observed rule changes, their fight numbers, the freshness and the daily snapshots.
+        summary["patches"] = analytics.patches(h.rules_log, now)
+        summary["patch_stats"] = analytics.patch_stats(h.fights, h.fightx, now, summary["patches"], h.first)
+        summary["freshness"] = analytics.freshness(now, h.last)
+        daily = {"version": 1, "days": analytics.daily_snapshots(collection / "days")}
     target = prepare_output(out, summary, items)
     (target / "p").mkdir()
     write(target / "limits.json", limits)
+    if season == "season1" and daily is not None:
+        write(target / "daily.json", daily)
     write(target / "players.json", [
         [login, p.get("name") or login, p["gs"], p.get("guild"), bool(p.get("active")),
          day.get(login), details.get(login, {}).get("cls"), details.get(login, {}).get("spec")]
@@ -483,9 +519,16 @@ def build(data: Path, out: Path, now: float | None = None, include_archives: boo
         write(target / "toplapse.json", top)
     gear_sorted = sorted(gear.values())
     equipped = {x: w["items"] for x, w in state.get("watch", {}).items() if w.get("items") and x in gear}
+    bench_groups = analytics.benchmark_groups(players, details) if season == "season1" else None
+    growth = analytics.peer_gains(h, players, now, STARTS.get(season)) if season == "season1" else None
+    medians = analytics.growth_medians(players, details, growth) if season == "season1" else None
     for login in gear:
         page = player_page(login, h, state, now, rank, paces, with_split, top100_gear, top100_pace,
-                           guild_members, gear_sorted, equipped)
+                           guild_members, gear_sorted, equipped, verified_kk=season == "season1")
+        if season == "season1":  # verified Kampfkraft, benchmarks against the active players, growth against peers
+            page["kk_verified"] = bool(players[login].get("guild")) and players[login].get("gear") is not None
+            page["benchmarks"] = analytics.benchmarks(login, bench_groups, players, details)
+            page["peer_growth"] = analytics.peer_growth(login, players, details, growth, medians)
         if login in previous:
             page["forecast"]["change"] = previous[login] - page["forecast"]["rank"]
             page["forecast"]["change_exact"] = login in on_board and previous[login] <= 100
@@ -708,7 +751,7 @@ def slot_benchmarks(login, equipped, details):
 
 
 def player_page(login, h, state, now, rank, paces, with_split, top100_gear, top100_pace, guild_members,
-                gear_sorted, equipped=None) -> dict:
+                gear_sorted, equipped=None, verified_kk: bool = False) -> dict:
     players, details = state["players"], state["details"]
     p = players[login]
     g = p["gs"]
@@ -775,7 +818,10 @@ def player_page(login, h, state, now, rank, paces, with_split, top100_gear, top1
         profile["benchmarks"] = slot_benchmarks(login, equipped, details)
     standing = {"better": rounded(100 * bisect.bisect_left(gear_sorted, g) / len(gear_sorted), 1),
                 "of": len(gear_sorted)}
-    return {"login": login, "standing": standing, "name": p.get("name") or login, "gear": g, "power": p.get("gear"),
+    # Season 1: the Kampfkraft row only while the player is in a guild - a board-only value is the gear score,
+    # not Kampfkraft, and a leaver keeps a stale one (the ranking agrees, `verified_kk`).
+    power = p.get("gear") if not verified_kk or p.get("guild") is not None else None
+    return {"login": login, "standing": standing, "name": p.get("name") or login, "gear": g, "power": power,
             "guild": guild,
             "active": p.get("active"),
             "pace": rounded(my_pace), "day": change(h.gs[login], now, DAY),
@@ -805,6 +851,11 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     shutil.copy(Path(__file__).parent.parent / "site" / "index.html", args.out / "index.html")
     shutil.copytree(Path(__file__).parent.parent / "site" / "fonts", args.out / "fonts", dirs_exist_ok=True)
+    js_dir = Path(__file__).parent.parent / "site" / "js"
+    if js_dir.exists():
+        for mjs in sorted(js_dir.glob("*.mjs")):  # the shared page imports the modules, in every season
+            (args.out / "js").mkdir(exist_ok=True)
+            shutil.copy(mjs, args.out / "js" / mjs.name)
     summary = build(args.data, args.out, season=args.season, season_end=args.season_end, items=args.items)
     if "players" in summary:
         print(f"{summary['players']} Spieler, {summary['runs']} Läufe, {summary['fights']['total']} Kämpfe")

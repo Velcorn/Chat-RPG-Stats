@@ -43,5 +43,8 @@ class SiteTests(unittest.TestCase):
         tests = ROOT / "tests"
         if not tests.exists():
             self.skipTest("no site/tests directory yet")
-        result = subprocess.run(["node", "--test", str(tests)], capture_output=True, text=True)
+        # Node 22 treats a directory argument as a module path.
+        modules = sorted(tests.glob("*.test.mjs"))
+        self.assertTrue(modules, "no module tests found")
+        result = subprocess.run(["node", "--test", *modules], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, (result.stdout + result.stderr)[-2000:])

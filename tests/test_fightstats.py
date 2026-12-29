@@ -250,6 +250,31 @@ class WhoseTests(unittest.TestCase):
 
 
 class WinOddsTests(unittest.TestCase):
+    def test_supported_crossings_and_pointwise_intervals(self):
+        points = [[x / 100, int(i < wins), "A"] for x, wins in
+                  [(80, 1), (90, 4), (100, 10), (110, 16), (120, 19)] for i in range(20)]
+        model = fightstats.odds_model(points)
+        self.assertEqual(model["targets"]["50"], 100)
+        self.assertNotIn("99", model["targets"])
+        self.assertEqual((model["curve"][0][0], model["curve"][-1][0]), (.8, 1.2))
+        self.assertTrue(all(0 <= low <= y <= high <= 100 for _, y, low, high in model["curve"]))
+        self.assertFalse(fightstats.odds_model([[x, 1 - y] for x, y, _ in points])["targets"])
+        self.assertFalse(fightstats.odds_model(points[:19])["curve"])
+        self.assertFalse(fightstats.odds_model(points[40:60])["curve"])
+
+    def test_boss_models_use_the_same_basis_and_keep_unrounded_ratios(self):
+        now = fightstats.iso_ts("2026-10-11T12:00:00Z")
+        fights = [{"id": i, "kind": "BOSS", "name": "A" if i < 30 else "B",
+                   "outcome": "VICTORY" if i % 2 else "DEFEAT", "endedAt": "2026-10-11T10:00:00Z"}
+                  for i in range(32)]
+        extra = {i: {"power": 100, "gg": 9999 + i, "rec": 10000, "roles": [2, 3, 4], "dead": [1, 0, 1]}
+                 for i in range(32)}
+        odds = fightstats.win_odds(fights, extra, now)
+        self.assertEqual(odds["points"][0][0], .9999)
+        self.assertEqual(odds["casualties"][:2], [None, [2, 9]])
+        self.assertTrue(odds["bosses"]["A"]["curve"])
+        self.assertFalse(odds["bosses"]["B"]["curve"])
+
     def test_the_curve_rises_through_the_fights_and_crosses_half_between_them(self):
         now = fightstats.iso_ts("2026-10-11T12:00:00Z")
         fights, extra = [], {}

@@ -46,6 +46,8 @@ Die letzten 30 bisherigen Versionen sind diesen Tagesversionen zugeordnet:
 
 ### Neu
 
+- Kämpfe > Kampfkraft: Siegquoten je Boss mit wählbaren Abständen zur Empfehlung, Siegen, Niederlagen,
+  95-%-Intervallen und CSV. Die Kurve zeigt bei ausreichenden Daten geschätzte Schwellen für 50 bis 99 % Siegchance.
 - Ranglisten > Zeitvergleich: zwei erfasste Tage direkt vergleichen, die offizielle Rangliste (Ausrüstungswert) oder
   die verifizierte Kampfkraft - mit der Bewegung jedes Spielers, Neuzugängen, Abgängen, den Tagen in den Top 100 und
   einem Filter nach Mindestbewegung.

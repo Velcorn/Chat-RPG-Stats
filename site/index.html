@@ -538,6 +538,7 @@ import { $, el, fmtInt, fmtDec, count, fmtSilver, signed, pct, TZ, fmtTime, fmtS
   berlinDay, card, delta, playerLink, table, seg, help, CLASS_LABELS, classLabel, specLabel, getMe, setMe,
   csvButton, compareDays, daysInTop, topTrend, trendDays, needsReturnRefresh } from "./js/app.mjs";
 import { TALENT_TREES, viewTalents } from "./js/talents.mjs";
+import { oddsExplorer, wilson } from "./js/odds.mjs";
 // "in weniger als einem Tag" / "in etwa 3 Tagen"
 const inDays = (d) => d < 1 ? "in weniger als einem Tag" : `in etwa ${count(Math.ceil(d), "Tag", "Tagen")}`;
 const KINDS = { BOSS: "Boss", ADVENTURE: "Abenteuer", RAID: "Überfall" };
@@ -1199,11 +1200,6 @@ function oddsCard(odds, summary = "") {
     : "Gemessen wird die Kampfkraft (Ausrüstung plus Talente). Met, Tränke und andere Boosts im Kampf zählen nicht mit, deshalb liegen die Gruppen meist unter der Empfehlung und die Kurve kreuzt 50 % deutlich unter 100 %.";
   return card("Siegchance nach Gruppenstärke", box, legend, el("p", { class: "note" },
     `${count(odds.n, "Bosskampf", "Bosskämpfe")} in 30 Tagen: oben gewonnen, unten verloren, die Kurve schätzt die Siegchance. ${basis} ${summary}`));
-}
-function wilson(k, n, z = 1.96) {
-  if (!n) return [0, 100];
-  const p = k / n, d = 1 + z * z / n, c = p + z * z / (2 * n), e = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n));
-  return [100 * Math.max(0, (c - e) / d), 100 * Math.min(1, (c + e) / d)];
 }
 function fallChart(box, rows, { color, statName }) {
   box.replaceChildren();
@@ -2501,13 +2497,14 @@ function viewPower(s) {
   // The headline: the win chance by group strength, with the averages in one line; the table by bucket below it.
   const summary = p.n ? `Ø Gruppe ${fmtInt(p.avg)} Kampfkraft${p.rec ? `, empfohlen ${fmtInt(p.rec)}` : ""} (gemessen bei ${fmtInt(p.n)} von ${fmtInt(st.fights)} Kämpfen).` : "";
   return [
+    ...(s.win_odds?.model && s.win_odds.n ? [oddsExplorer(s.win_odds, { sv, niceTicks, placeTip })] : [
     oddsCard(s.win_odds, summary),
     card("Siegquote nach Abstand zur Empfehlung", p.margins.some((m) => m.n) ? el("div", { class: "scroll" }, table([
       { label: p.basis === "gg" ? "Gruppenausrüstung / Empfehlung" : "Kampfkraft / Empfehlung", get: bucket },
       { label: "Kämpfe", num: true, get: (m) => fmtInt(m.n) },
       { label: "Siege", num: true, get: (m) => m.n ? pct(m.wins, m.n) : "-" },
       { label: "Gefallen", num: true, title: "in gewonnenen Kämpfen", get: (m) => pctv(m.death_win) },
-    ], p.margins)) : el("p", { class: "note" }, "Noch keine Kämpfe mit Empfehlung.")),
+    ], p.margins)) : el("p", { class: "note" }, "Noch keine Kämpfe mit Empfehlung."))]),
     powered.length ? el("details", { class: "card fold" }, el("summary", {}, "Kampfkraft je Kampf"), el("div", { class: "scroll" }, table([
       { label: "Kampf", get: fightLabel },
       { label: "Ø Kampfkraft", num: true, get: (r) => fmtInt(r.power) },

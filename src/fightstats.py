@@ -468,6 +468,41 @@ def logistic_fit(xs: list[float], ys: list[int], ridge: float = 0.001, steps: in
     return a, b
 
 
+def odds_model(points: list) -> dict:
+    """Unbinned logistic fit. Pointwise Wald limits on the logit scale, within observed support only."""
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    wins = sum(ys)
+    model: dict = {"curve": [], "targets": {}}
+    if len(xs) < 20 or min(wins, len(xs) - wins) < 5 or len(set(xs)) < 3:
+        return model
+    a, b = logistic_fit(xs, ys)
+
+    def probability(z):
+        return 1 / (1 + math.exp(-max(-30, min(30, z))))
+
+    weights = [p * (1 - p) for p in (probability(a + b * x) for x in xs)]
+    mass = sum(weights)
+    center = sum(w * x for w, x in zip(weights, xs, strict=True)) / mass
+    spread = sum(w * (x - center) ** 2 for w, x in zip(weights, xs, strict=True))
+    if spread < 1e-10:
+        return model
+    lo, hi = min(xs), max(xs)
+    for i in range(81):
+        x = lo + (hi - lo) * i / 80
+        z = a + b * x
+        err = 1.96 * math.sqrt(1 / mass + (x - center) ** 2 / spread)
+        model["curve"].append([x, *(round(100 * probability(v), 2) for v in (z, z - err, z + err))])
+    # Avoid thresholds on a weak trend, outside the data, in gaps, or supported by only a few tail fights.
+    if b * math.sqrt(spread) > 1.96:
+        for target in (50, 75, 90, 95, 99):
+            x = (math.log(target / (100 - target)) - a) / b
+            if sum(v <= x for v in xs) >= 5 and sum(v >= x for v in xs) >= 5 and \
+                    sum(abs(v - x) <= 0.05 for v in xs) >= 10:
+                model["targets"][str(target)] = round(100 * x, 1)
+    return model
+
+
 def win_odds(fights: list[dict], extra: dict[int, dict], now: float, days: int = 30,
              boss_rec: dict | None = None) -> dict:
     """Boss fights of the last `days` whose live view gave the group's strength and the recommendation (the game's
@@ -481,9 +516,19 @@ def win_odds(fights: list[dict], extra: dict[int, dict], now: float, days: int =
                 and current(f, d, boss_rec):
             seen.append((f, d))
     basis = strength_basis([d for _, d in seen])
-    points = [[round(d[basis] / d["rec"], 3), int(f.get("outcome") == "VICTORY"), f.get("name")]
-              for f, d in seen if d.get(basis)]
-    out: dict = {"n": len(points), "points": points, "fit": [], "mid": None, "basis": basis}
+    points, casualties = [], []
+    bosses: dict[str, list] = defaultdict(list)
+    for f, d in seen:
+        if not d.get(basis):
+            continue
+        name = f.get("name") or "Unbekannt"
+        point = [d[basis] / d["rec"], int(f.get("outcome") == "VICTORY"), name]
+        points.append(point)
+        bosses[name].append(point)
+        casualties.append([sum(d["dead"]), sum(d["roles"])] if point[1] and d.get("roles") and "dead" in d else None)
+    out: dict = {"n": len(points), "points": points, "fit": [], "mid": None, "basis": basis,
+                 "casualties": casualties, "model": odds_model(points),
+                 "bosses": {name: odds_model(rows) for name, rows in bosses.items()}}
     if len(points) < 8 or len({p[1] for p in points}) < 2:
         return out
     a, b = logistic_fit([p[0] for p in points], [p[1] for p in points])

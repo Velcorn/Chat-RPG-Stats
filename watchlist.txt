@@ -21,6 +21,7 @@ fireworker2k
 # --- Top 100 (automatisch, bitte hier nichts eintragen) ---
 kleinescupcake
 simplymoritz
+anonymenichtraucher
 kingdexx
 steamboat_itchy
 secrety0
@@ -47,7 +48,6 @@ daskobar
 allowain_
 bananensalat
 twice_tft
-anonymenichtraucher
 playliket4ctix
 viiccyyy
 olympikares
@@ -102,8 +102,8 @@ maruayee
 kamelotan
 mxxffyns
 legiahn
-xuthoz
 sukituary
+xuthoz
 derrukasu
 freddobert
 scamdalf_the_stealthy

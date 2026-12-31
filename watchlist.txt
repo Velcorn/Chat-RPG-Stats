@@ -20,7 +20,6 @@ shado2mobile
 fireworker2k
 # --- Top 100 (automatisch, bitte hier nichts eintragen) ---
 kleinescupcake
-simplymoritz
 anonymenichtraucher
 kingdexx
 steamboat_itchy
@@ -41,6 +40,7 @@ afterlifezz
 rexalfar
 rayofthedark
 failix01
+schara
 leo050719
 twice_tft
 mprostacks
@@ -48,7 +48,6 @@ kibnautilus
 chylthia
 daskobar
 robo_ente
-schara
 kirnehlol
 lezko
 singeridoo
@@ -60,7 +59,6 @@ bananensalat
 cptjackspearrow
 tubakarte
 playliket4ctix
-olympikares
 viiccyyy
 nyara01
 lyn008
@@ -84,9 +82,8 @@ diejulex3
 roan_teeks
 mortili
 h0usi
-fxbiks
 rothausbaron
-koriai_
+fxbiks
 janhungerland
 chi11kroetesteve
 pxv3to
@@ -99,14 +96,14 @@ frankydude
 unleasher1
 tillizz
 sukituary
-strenblume
 derrotesh4nks
+strenblume
 trim4ck
 lechef85
 leallku
 gringish
-hatedlul
 kaishira3107
+hatedlul
 baochicawaowao
 tahnduron
 lemsi9429
@@ -118,3 +115,6 @@ tmoor204
 kamelotan
 mxxffyns
 xuthoz
+legiahn
+derrukasu
+freddobert
